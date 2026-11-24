@@ -67,7 +67,7 @@ export function Recorder() {
   const scriptTokens = useMemo(() => tokenizeScript(script, planLanguage), [script, planLanguage]);
   const scriptNorms = useMemo(() => scriptTokens.map((token) => token.norm), [scriptTokens]);
   const voiceFollow = useVoiceFollow({
-    active: phase === "recording",
+    active: phase === "recording" && scrollMode === "voice",
     language: planLanguage,
     scriptNorms,
     stream: liveStream,
