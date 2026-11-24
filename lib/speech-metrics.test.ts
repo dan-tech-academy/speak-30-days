@@ -46,6 +46,12 @@ describe("speech metrics", () => {
     expect(contraction.script_coverage).toBe(1);
   });
 
+  it("matches contractions across apostrophe styles", () => {
+    const metrics = computeMetrics({ words: words(["don't", "stop"]), script: "Don’t stop", language: "en", durationMs: 60_000 });
+    expect(metrics.script_coverage).toBe(1);
+    expect(metrics.extra_words).toEqual([]);
+  });
+
   it("counts um and ừm but keeps à when it is in the script", () => {
     const metrics = computeMetrics({ words: words(["um", "ừm", "à"]), script: "à", language: "vi", durationMs: 1200 });
     expect(metrics.fillers.map((filler) => filler.text)).toEqual(["um", "ừm"]);
