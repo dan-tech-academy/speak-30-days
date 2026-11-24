@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useLocale } from "@/lib/i18n";
+import { useConfirm } from "./confirm-dialog";
 
 export type Recording = {
   id: string;
@@ -16,9 +17,19 @@ export type Recording = {
 export function RecordingPlayer({ recording, onDelete }: { recording: Recording; onDelete?: () => void }) {
   const locale = useLocale();
   const vi = locale === "vi";
+  const confirm = useConfirm();
   const [busy, setBusy] = useState(false);
   async function remove() {
-    if (!confirm(vi ? "Bạn có chắc muốn xóa bản ghi này không?" : "Delete this recording?")) return;
+    const shouldDelete = await confirm({
+      title: vi ? "Xóa bản ghi này?" : "Delete this recording?",
+      message: vi
+        ? "Bản ghi sẽ bị xóa vĩnh viễn và giải phóng dung lượng lưu trữ."
+        : "The take is permanently deleted and its storage is freed.",
+      confirmLabel: vi ? "Xóa" : "Delete",
+      cancelLabel: vi ? "Hủy" : "Cancel",
+      tone: "danger",
+    });
+    if (!shouldDelete) return;
     setBusy(true);
     await fetch(`/api/recordings/${recording.id}`, { method: "DELETE" });
     setBusy(false);

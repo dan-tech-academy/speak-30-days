@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PERSONA_EXPORT_PROMPT } from "@/lib/prompts";
 import { useLocale } from "@/lib/i18n";
+import { useConfirm } from "./confirm-dialog";
 
 type Persona = {
   display_name: string; detected_language: string; profession: string; current_work: string;
@@ -85,6 +86,7 @@ function updatePersona(persona: PersonaDraft, key: keyof PersonaDraft, value: st
 
 export function Onboarding() {
   const router = useRouter();
+  const confirm = useConfirm();
   const locale = useLocale();
   const vi = locale === "vi";
   const [step, setStep] = useState(1);
@@ -139,9 +141,17 @@ export function Onboarding() {
   }
 
   async function saveAndGenerate() {
-    if (hasPlan && !confirm(vi
-      ? "Tạo lộ trình mới sẽ lưu trữ lộ trình hiện tại. Tiếp tục?"
-      : "Creating a new plan will archive your current plan. Continue?")) return;
+    if (hasPlan) {
+      const shouldCreate = await confirm({
+        title: vi ? "Tạo lộ trình mới?" : "Create a new plan?",
+        message: vi
+          ? "Tạo lộ trình mới sẽ lưu trữ lộ trình hiện tại. Tiếp tục?"
+          : "Creating a new plan will archive your current plan. Continue?",
+        confirmLabel: vi ? "Tạo lộ trình mới" : "Create new plan",
+        cancelLabel: vi ? "Hủy" : "Cancel",
+      });
+      if (!shouldCreate) return;
+    }
     if (!persona) return;
     const savedPersona = fromPersonaDraft(persona);
     setBusy(true); setError("");

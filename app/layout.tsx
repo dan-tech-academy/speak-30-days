@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { ConfirmProvider } from "./components/confirm-dialog";
 import { SiteNav } from "./components/site-nav";
 
 export const metadata: Metadata = {
@@ -10,7 +11,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="vi">
-      <body className="page-shell"><SiteNav />{children}</body>
+      <body className="page-shell">
+        <ConfirmProvider><SiteNav />{children}</ConfirmProvider>
+      </body>
     </html>
   );
 }

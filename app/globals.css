@@ -23,10 +23,24 @@ button { cursor: pointer; }
 .button { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 19px; border: 1px solid transparent; border-radius: 12px; font-weight: 700; transition: .16s ease; }
 .button-primary { background: #176e43; color: white; box-shadow: 0 5px 12px #176e4325; }
 .button-primary:hover { background: #105a36; transform: translateY(-1px); }
+.button-danger { background: #b43a34; color: white; box-shadow: 0 5px 12px #8d282525; }
+.button-danger:hover { background: #982e29; transform: translateY(-1px); }
 .button-secondary { border-color: #d9e1d8; background: white; color: #26352c; }
 .button-secondary:hover { background: #f3f7f1; }
 .button-quiet { min-height: 38px; padding: 0 10px; color: #45564b; background: transparent; }
 .button:disabled { opacity: .48; cursor: not-allowed; transform: none; }
+.confirm-dialog { width: min(420px,calc(100vw - 32px)); max-width: 420px; margin: auto; padding: 0; overflow: visible; border: 1px solid #e6ece5; border-radius: 20px; background: #fff; color: #17231f; box-shadow: 0 24px 80px #06130d55; animation: confirm-dialog-in .18s ease-out; }
+.confirm-dialog::backdrop { background: #06130d99; backdrop-filter: blur(5px); animation: confirm-backdrop-in .18s ease-out; }
+.confirm-dialog-panel { padding: 28px; }
+.confirm-dialog-title { margin: 0; color: #1d3025; font-size: 22px; line-height: 1.25; letter-spacing: -.04em; }
+.confirm-dialog-message { margin: 14px 0 0; color: #64746a; font-size: 15px; line-height: 1.6; }
+.confirm-dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 26px; }
+.confirm-dialog-actions .button:focus-visible { outline: 3px solid #7acb91; outline-offset: 3px; }
+@keyframes confirm-dialog-in { from { opacity: 0; transform: translateY(8px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes confirm-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .confirm-dialog,.confirm-dialog::backdrop { animation: none; }
+}
 .content { width: min(1080px, 90vw); margin: 0 auto; padding: 48px 0 80px; }
 .card { border: 1px solid #e1e8df; border-radius: 20px; background: white; box-shadow: 0 8px 28px #1b382209; }
 .eyebrow { color: #26774b; font-size: 12px; letter-spacing: .13em; text-transform: uppercase; font-weight: 800; }
@@ -123,4 +137,10 @@ button { cursor: pointer; }
   .camera-stage,.audio-stage { min-height: 60vh; }
   .teleprompter { height: 31%; font-size: 16px; }
   .teleprompter.audio { font-size: 23px; }
+}
+@media (max-width: 480px) {
+  .confirm-dialog { width: calc(100vw - 28px); }
+  .confirm-dialog-panel { padding: 23px; }
+  .confirm-dialog-actions { flex-direction: column; }
+  .confirm-dialog-actions .button { width: 100%; }
 }
