@@ -25,6 +25,11 @@ export function Recorder() {
   }, []);
   const mediaRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<BlobPart[]>([]);
+  const analysisMediaRef = useRef<MediaRecorder | null>(null);
+  const analysisChunksRef = useRef<BlobPart[]>([]);
+  const analysisBlobRef = useRef<Blob | null>(null);
+  const analysisDoneRef = useRef<Promise<void> | null>(null);
+  const resolveAnalysisDoneRef = useRef<(() => void) | null>(null);
   const frameRef = useRef<number | null>(null);
   const countdownTimerRef = useRef<number | null>(null);
   const secondTimerRef = useRef<number | null>(null);
@@ -96,6 +101,7 @@ export function Recorder() {
         mediaRef.current.onstop = null;
         if (mediaRef.current.state !== "inactive") mediaRef.current.stop();
       }
+      if (analysisMediaRef.current?.state !== "inactive") analysisMediaRef.current?.stop();
       stopStream();
       if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
       if (countdownTimerRef.current !== null) clearInterval(countdownTimerRef.current);
@@ -179,6 +185,8 @@ export function Recorder() {
             recorder.ondataavailable = (event) => { if (event.data.size > 0) chunksRef.current.push(event.data); };
             recorder.onstop = async () => {
               if (navigatingRef.current) return;
+              if (analysisMediaRef.current?.state === "recording") analysisMediaRef.current.stop();
+              if (analysisDoneRef.current) await analysisDoneRef.current;
               const recorded = new Blob(chunksRef.current, { type: recorder.mimeType || (kind === "video" ? "video/webm" : "audio/webm") });
               elapsedMsRef.current = Date.now() - startedAtRef.current;
               setElapsedSeconds(Math.floor(elapsedMsRef.current / 1000));
@@ -197,6 +205,39 @@ export function Recorder() {
               }
             };
             recorder.start(1000);
+            analysisMediaRef.current = null;
+            analysisBlobRef.current = null;
+            analysisDoneRef.current = null;
+            resolveAnalysisDoneRef.current = null;
+            if (kind === "video" && streamRef.current!.getAudioTracks().length) {
+              try {
+                const audioMime = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm"]
+                  .find((type) => MediaRecorder.isTypeSupported(type));
+                if (audioMime) {
+                  const analysisRecorder = new MediaRecorder(
+                    new MediaStream(streamRef.current!.getAudioTracks()),
+                    { mimeType: audioMime, audioBitsPerSecond: 48_000 },
+                  );
+                  analysisMediaRef.current = analysisRecorder;
+                  analysisChunksRef.current = [];
+                  analysisDoneRef.current = new Promise((resolve) => { resolveAnalysisDoneRef.current = resolve; });
+                  analysisRecorder.ondataavailable = (event) => {
+                    if (event.data.size > 0) analysisChunksRef.current.push(event.data);
+                  };
+                  analysisRecorder.onstop = () => {
+                    analysisBlobRef.current = new Blob(analysisChunksRef.current, { type: analysisRecorder.mimeType || audioMime });
+                    resolveAnalysisDoneRef.current?.();
+                    resolveAnalysisDoneRef.current = null;
+                  };
+                  analysisRecorder.start(1000);
+                }
+              } catch {
+                analysisMediaRef.current = null;
+                analysisBlobRef.current = null;
+                resolveAnalysisDoneRef.current = null;
+                analysisDoneRef.current = Promise.resolve();
+              }
+            }
             startedAtRef.current = Date.now();
             elapsedMsRef.current = 0;
             lastFrameAtRef.current = 0;
@@ -222,6 +263,7 @@ export function Recorder() {
   function stopRecording() {
     if (secondTimerRef.current !== null) clearInterval(secondTimerRef.current);
     secondTimerRef.current = null;
+    if (analysisMediaRef.current?.state === "recording") analysisMediaRef.current.stop();
     if (mediaRef.current?.state === "recording") mediaRef.current.stop();
   }
 
@@ -260,6 +302,10 @@ export function Recorder() {
     resetTeleprompter();
     if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
     blobUrlRef.current = "";
+    analysisBlobRef.current = null;
+    analysisChunksRef.current = [];
+    analysisMediaRef.current = null;
+    analysisDoneRef.current = null;
     setBlob(null); setElapsedSeconds(0); setPhase("preview");
   }
 
@@ -282,10 +328,22 @@ export function Recorder() {
       xhr.setRequestHeader("Content-Type", blob.type || "application/octet-stream");
       xhr.upload.onprogress = (event) => { if (event.lengthComputable) setProgress(Math.round(event.loaded / event.total * 100)); };
       xhr.onerror = () => { setPhase("review"); setError("upload_failed"); };
-      xhr.onload = () => {
+      xhr.onload = async () => {
         if (xhr.status >= 200 && xhr.status < 300) {
+          if (kind === "video" && analysisBlobRef.current?.size) {
+            try {
+              const sidecar = await fetch(`/api/recordings/${created.id}/analysis-audio`, {
+                method: "PUT",
+                headers: { "content-type": analysisBlobRef.current.type || "audio/webm" },
+                body: analysisBlobRef.current,
+              });
+              if (!sidecar.ok) console.error("Analysis audio upload failed", sidecar.status);
+            } catch (cause) {
+              console.error("Analysis audio upload failed", cause);
+            }
+          }
           navigatingRef.current = true;
-          location.href = `/day/${day}`;
+          location.href = `/day/${day}?feedback=${created.id}`;
         }
         else {
           setPhase("review");

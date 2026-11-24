@@ -8,8 +8,8 @@ export async function DELETE(request: Request, context: RouteContext) {
   const { id } = await context.params;
   const bindings = appEnv();
   const recording = await bindings.DB.prepare(
-    "SELECT r2_key, size_bytes FROM recordings WHERE id = ? AND user_id = ? AND status = 'ready'",
-  ).bind(id, user.id).first<{ r2_key: string; size_bytes: number }>();
+    "SELECT r2_key, size_bytes, analysis_size_bytes FROM recordings WHERE id = ? AND user_id = ? AND status = 'ready'",
+  ).bind(id, user.id).first<{ r2_key: string; size_bytes: number; analysis_size_bytes: number }>();
   if (!recording) return json({ error: "recording_not_found" }, 404);
   const version = await bindings.DB.prepare(
     "SELECT id, r2_key, size_bytes FROM recording_versions WHERE recording_id = ? AND user_id = ?",
@@ -29,10 +29,11 @@ export async function DELETE(request: Request, context: RouteContext) {
       `UPDATE users SET storage_used_bytes = MAX(0, storage_used_bytes - ? - COALESCE(
          (SELECT SUM(size_bytes) FROM recording_versions WHERE recording_id = ? AND status = 'ready'), 0
        ))
-       WHERE id = ? AND EXISTS (
+         WHERE id = ? AND EXISTS (
          SELECT 1 FROM recordings WHERE id = ? AND user_id = ? AND status = 'ready'
        )`,
-    ).bind(recording.size_bytes, id, user.id, id, user.id),
+    ).bind(recording.size_bytes + recording.analysis_size_bytes, id, user.id, id, user.id),
+    bindings.DB.prepare("DELETE FROM recording_feedback WHERE recording_id = ? AND user_id = ?").bind(id, user.id),
     bindings.DB.prepare("DELETE FROM recordings WHERE id = ? AND user_id = ? AND status = 'ready'").bind(id, user.id),
   ]);
   const prefix = `users/${user.id}/recordings/${id}/`;
