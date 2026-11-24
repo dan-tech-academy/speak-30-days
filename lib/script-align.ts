@@ -118,11 +118,12 @@ export function advanceCursor(
   cursor: number,
   spoken: string[],
   language = "",
+  window?: number,
 ): number {
   const current = Math.max(0, Math.min(script.length, Math.floor(cursor)));
   if (!script.length || current >= script.length) return current;
   const characterRate = language ? isCharacterRate(language) : script.every((token) => Array.from(token).length === 1);
-  const windowSize = characterRate ? 60 : 30;
+  const windowSize = window ?? (characterRate ? 60 : 30);
   const tailSize = characterRate ? 8 : 6;
   const threshold = characterRate ? 3 : 2;
   const scriptTokenSet = new Set(script);
