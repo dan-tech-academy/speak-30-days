@@ -322,6 +322,7 @@ export function Recorder() {
           href={`/day/${day}`}
           onClick={async (event) => {
             if (phase !== "countdown" && phase !== "recording" && phase !== "review" && phase !== "uploading") return;
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
             event.preventDefault();
             const shouldLeave = await confirm({
               title: vi ? "Rời khỏi trang ghi?" : "Leave the recorder?",
