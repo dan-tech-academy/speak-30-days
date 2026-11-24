@@ -25,29 +25,48 @@ export async function PUT(request: Request, context: RouteContext) {
     await bindings.RECORDINGS.delete(recording.r2_key);
     return json({ error: "invalid_upload_size" }, object.size > 60 * 1024 * 1024 ? 413 : 400);
   }
-  const duration = Number(new URL(request.url).searchParams.get("duration_ms")) || null;
-  const ready = await bindings.DB.prepare(
-    `UPDATE recordings SET status = 'ready', size_bytes = ?, duration_ms = ?
-     WHERE id = ? AND user_id = ? AND status = 'pending'`,
-  ).bind(object.size, duration, id, user.id).run();
-  if (!ready.meta.changes) {
-    await bindings.RECORDINGS.delete(recording.r2_key);
-    return json({ error: "already_uploaded" }, 409);
-  }
-  const usage = await bindings.DB.prepare(
+  const reservation = await bindings.DB.prepare(
     `UPDATE users SET storage_used_bytes = storage_used_bytes + ?
      WHERE id = ? AND storage_used_bytes + ? <= storage_quota_bytes`,
   ).bind(object.size, user.id, object.size).run();
-  if (!usage.meta.changes) {
-    await bindings.DB.prepare(
-      "UPDATE recordings SET status = 'pending', size_bytes = 0, duration_ms = NULL WHERE id = ? AND status = 'ready'",
-    ).bind(id).run();
+  if (!reservation.meta.changes) {
     await bindings.RECORDINGS.delete(recording.r2_key);
     return json({ error: "quota_exceeded" }, 413);
   }
-  await bindings.DB.prepare(
-    `UPDATE plan_days SET completed_at = ?, completed_local_date = ?
-     WHERE plan_id = ? AND day_number = ? AND completed_at IS NULL`,
-  ).bind(Date.now(), todayForUser(user), recording.plan_id, recording.day_number).run();
+
+  const duration = Number(new URL(request.url).searchParams.get("duration_ms")) || null;
+  let readyChanges = 0;
+  try {
+    const finalized = await bindings.DB.batch([
+      bindings.DB.prepare(
+        `UPDATE recordings SET status = 'ready', size_bytes = ?, duration_ms = ?
+         WHERE id = ? AND user_id = ? AND status = 'pending'`,
+      ).bind(object.size, duration, id, user.id),
+      bindings.DB.prepare(
+        `UPDATE plan_days SET completed_at = ?, completed_local_date = ?
+         WHERE plan_id = ? AND day_number = ? AND completed_at IS NULL
+           AND EXISTS (SELECT 1 FROM recordings WHERE id = ? AND status = 'ready')`,
+      ).bind(Date.now(), todayForUser(user), recording.plan_id, recording.day_number, id),
+    ]);
+    readyChanges = finalized[0]?.meta.changes ?? 0;
+  } catch (error) {
+    await Promise.allSettled([
+      bindings.DB.prepare(
+        "UPDATE users SET storage_used_bytes = MAX(0, storage_used_bytes - ?) WHERE id = ?",
+      ).bind(object.size, user.id).run(),
+      bindings.RECORDINGS.delete(recording.r2_key),
+    ]);
+    console.error("Recording upload finalization failed", error);
+    return json({ error: "upload_finalize_failed" }, 500);
+  }
+  if (!readyChanges) {
+    await Promise.allSettled([
+      bindings.DB.prepare(
+        "UPDATE users SET storage_used_bytes = MAX(0, storage_used_bytes - ?) WHERE id = ?",
+      ).bind(object.size, user.id).run(),
+      bindings.RECORDINGS.delete(recording.r2_key),
+    ]);
+    return json({ error: "already_uploaded" }, 409);
+  }
   return json({ ok: true, size_bytes: object.size });
 }
