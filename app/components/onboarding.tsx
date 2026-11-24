@@ -79,8 +79,26 @@ export function Onboarding() {
   useEffect(() => {
     setLocale(getLocale());
     setTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Ho_Chi_Minh");
-    fetch("/api/me").then((response) => { if (response.status === 401) location.href = "/login"; });
-    fetch("/api/plan").then((response) => response.json() as Promise<{ plan: unknown }>).then((result) => setHasPlan(Boolean(result.plan))).catch(() => undefined);
+    let cancelled = false;
+    async function resume() {
+      const me = await fetch("/api/me");
+      if (me.status === 401) { location.href = "/login"; return; }
+      const [planResponse, personaResponse] = await Promise.all([fetch("/api/plan"), fetch("/api/persona")]);
+      if (!planResponse.ok || !personaResponse.ok) return;
+      const planResult = await planResponse.json() as { plan: unknown };
+      const personaResult = await personaResponse.json() as { persona: Persona | null; raw_text: string };
+      if (cancelled) return;
+      const activePlan = Boolean(planResult.plan);
+      setHasPlan(activePlan);
+      if (!activePlan && personaResult.persona) {
+        setRawText(personaResult.raw_text || "");
+        setPersona(toPersonaDraft(personaResult.persona));
+        setLanguage(personaResult.persona.detected_language || "vi");
+        setStep(2);
+      }
+    }
+    void resume().catch(() => undefined);
+    return () => { cancelled = true; };
   }, []);
 
   async function normalize() {
