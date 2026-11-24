@@ -65,6 +65,8 @@ npx cf workers secrets update ANTHROPIC_API_KEY --worker speak-30-days --text '<
 npm run deploy
 ```
 
+Media cleaning is enabled by default in development and disabled by default in production. To deploy the media stack, the Cloudflare account must be on Workers Paid; build/deploy with `ENABLE_MEDIA=1`. The media worker and container deploy with the main app's build. Apply migration `0003_recording_versions.sql` to the remote D1 database before deploying.
+
 Configure the D1 and R2 bindings using the names in `cloudflare.config.ts`. Add the production sender address in `EMAIL_FROM` and bind Cloudflare Email Service as `EMAIL`; verify/configure the sender in the Cloudflare dashboard first. `APP_ENV` defaults to `production`, where email OTP delivery is enabled. Claude defaults to `claude-opus-5-5` with high reasoning effort; set `ANTHROPIC_MODEL` as a Worker text binding to override the model.
 
 For a build-time sender override, run deploy with `EMAIL_FROM='Speak 30 Days <verified-sender@example.com>' npm run deploy`, or change the binding value in `cloudflare.config.ts`. The email sender domain must be onboarded and verified with Cloudflare Email Sending.
