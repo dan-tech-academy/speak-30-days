@@ -1,6 +1,5 @@
 import { bindings, defineConfig, defineContainer, defineWorker, exports } from "cf/config";
-
-const environment = process.env.APP_ENV || "production";
+import { environment } from "../lib/media-config.ts";
 const localD1Id = "00000000-0000-4000-8000-000000000001";
 const productionD1Id = "f8a34a5f-636f-4873-bd06-c75fb10e75a5";
 
