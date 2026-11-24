@@ -80,11 +80,15 @@ describe("validation and quotas", () => {
     expect(isWithinStorageQuota(1, 100, -1)).toBe(false);
   });
 
-  it("accepts supported recording MIME types and rejects mismatched or unsafe types", () => {
+  it("accepts Chrome and Safari recording MIME types and rejects mismatched or unsafe types", () => {
     const base = { day_number: 1, kind: "video", size_bytes: 1024 };
     expect(recordingCreateSchema.safeParse({ ...base, mime_type: "video/webm;codecs=vp8,opus" }).success).toBe(true);
-    expect(recordingCreateSchema.safeParse({ ...base, mime_type: "audio/webm" }).success).toBe(false);
+    expect(recordingCreateSchema.safeParse({ ...base, mime_type: "video/webm;codecs=vp9,opus" }).success).toBe(true);
+    expect(recordingCreateSchema.safeParse({ ...base, mime_type: 'video/mp4; codecs="avc1.42E01E, mp4a.40.2"' }).success).toBe(true);
+    expect(recordingCreateSchema.safeParse({ ...base, mime_type: "image/png" }).success).toBe(false);
+    expect(recordingCreateSchema.safeParse({ ...base, kind: "audio", mime_type: "video/webm" }).success).toBe(false);
     expect(recordingCreateSchema.safeParse({ ...base, mime_type: "text/html" }).success).toBe(false);
+    expect(recordingCreateSchema.safeParse({ ...base, mime_type: `video/mp4;${"x".repeat(160)}` }).success).toBe(false);
   });
 
   it("returns script-length guidance for common writing systems", () => {

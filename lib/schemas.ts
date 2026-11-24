@@ -37,7 +37,7 @@ export const requestPlanSchema = z.object({
 export const recordingCreateSchema = z.object({
   day_number: z.number().int().min(1).max(30),
   kind: z.enum(["audio", "video"]),
-  mime_type: z.string().regex(/^(audio|video)\/(mp4|webm)(?:;codecs=[a-z0-9.,_-]+)?$/i),
+  mime_type: z.string().max(160).regex(/^(audio|video)\/(mp4|webm|ogg)(\s*;.*)?$/i),
   size_bytes: z.number().int().positive().max(60 * 1024 * 1024),
 }).refine((recording) => recording.mime_type.toLowerCase().startsWith(`${recording.kind}/`), {
   message: "Recording kind and MIME type must match",
