@@ -1,3 +1,7 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
 export type Locale = "vi" | "en";
 
 export const messages = {
@@ -18,6 +22,17 @@ export const messages = {
 export function getLocale(): Locale {
   if (typeof document === "undefined") return "vi";
   return document.cookie.split(";").map((part) => part.trim()).includes("s30_locale=en") ? "en" : "vi";
+}
+
+export function useLocale(): Locale {
+  const [locale, setLocale] = useState<Locale>("vi");
+  useEffect(() => {
+    const syncLocale = () => setLocale(getLocale());
+    syncLocale();
+    window.addEventListener("s30-locale", syncLocale);
+    return () => window.removeEventListener("s30-locale", syncLocale);
+  }, []);
+  return locale;
 }
 
 export function text(locale: Locale, key: keyof typeof messages.vi): string {

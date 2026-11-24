@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PERSONA_EXPORT_PROMPT } from "@/lib/prompts";
-import { getLocale, type Locale } from "@/lib/i18n";
+import { useLocale } from "@/lib/i18n";
 
 type Persona = {
   display_name: string; detected_language: string; profession: string; current_work: string;
@@ -65,7 +65,7 @@ function updatePersona(persona: PersonaDraft, key: keyof PersonaDraft, value: st
 
 export function Onboarding() {
   const router = useRouter();
-  const [locale, setLocale] = useState<Locale>("vi");
+  const locale = useLocale();
   const vi = locale === "vi";
   const [step, setStep] = useState(1);
   const [rawText, setRawText] = useState("");
@@ -77,7 +77,6 @@ export function Onboarding() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    setLocale(getLocale());
     setTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Ho_Chi_Minh");
     let cancelled = false;
     async function resume() {
