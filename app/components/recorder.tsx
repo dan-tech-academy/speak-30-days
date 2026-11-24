@@ -191,18 +191,29 @@ export function Recorder() {
   }
 
   function scrollTeleprompter(time: number) {
+    const previousFrameAt = lastFrameAtRef.current;
+    lastFrameAtRef.current = time;
     if (phase === "recording" && !pausedScroll && teleprompterRef.current) {
       const element = teleprompterRef.current;
       const maxScroll = Math.max(0, element.scrollHeight - element.clientHeight);
-      const elapsed = Math.min(90_000, time - startedAtRef.current);
-      element.scrollTop = Math.min(maxScroll, elapsed / 90_000 * maxScroll * speed);
+      const elapsed = previousFrameAt === 0 ? 0 : Math.max(0, time - previousFrameAt);
+      element.scrollTop = Math.min(maxScroll, element.scrollTop + elapsed / (MAX_SECONDS * 1000) * maxScroll * speed);
     }
     frameRef.current = requestAnimationFrame(scrollTeleprompter);
   }
   useEffect(() => {
-    if (phase === "recording") frameRef.current = requestAnimationFrame(scrollTeleprompter);
-    else if (frameRef.current !== null) { cancelAnimationFrame(frameRef.current); frameRef.current = null; }
-    return () => { if (frameRef.current !== null) cancelAnimationFrame(frameRef.current); };
+    if (phase === "recording" && !pausedScroll) {
+      lastFrameAtRef.current = 0;
+      frameRef.current = requestAnimationFrame(scrollTeleprompter);
+    } else if (frameRef.current !== null) {
+      cancelAnimationFrame(frameRef.current);
+      frameRef.current = null;
+      lastFrameAtRef.current = 0;
+    }
+    return () => {
+      if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
+      lastFrameAtRef.current = 0;
+    };
   }, [phase, pausedScroll, speed]);
 
   function retake() {

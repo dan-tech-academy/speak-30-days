@@ -80,8 +80,8 @@ button { cursor: pointer; }
 .mirror { transform: scaleX(-1); }
 .audio-stage { min-height: 540px; display: grid; place-items: center; background: radial-gradient(circle,#274b38,#0b1711 72%); }
 .audio-orb { width: 176px; aspect-ratio: 1; border: 1px solid #96d6a954; border-radius: 50%; display: grid; place-items: center; color: #a1e2ae; font-size: 45px; box-shadow: 0 0 0 22px #89d79c0d,0 0 0 46px #89d79c08; }
-.teleprompter { position: absolute; z-index: 2; top: 14px; left: 5%; width: 90%; height: 34%; overflow: auto; padding: 18px 20px; border-radius: 14px; background: #06100de0; color: white; scrollbar-width: none; line-height: 1.55; }
-.teleprompter.audio { top: 0; left: 0; width: 100%; height: 100%; padding: 28px 26px 82px; border-radius: 0; background: #06100db8; font-size: 27px; }
+.teleprompter { position: absolute; z-index: 2; top: 14px; left: 5%; width: 90%; height: 34%; overflow: auto; padding: clamp(24px,8vh,58px) 20px; border-radius: 14px; background: #06100de0; color: white; scrollbar-width: none; line-height: 1.55; }
+.teleprompter.audio { top: 0; left: 0; width: 100%; height: 100%; padding: 20vh 26px; border-radius: 0; background: #06100db8; font-size: 27px; }
 .teleprompter.mirror-text { transform: scaleX(-1); }
 .teleprompter p { margin: 0; }
 .recorder-controls { padding: 22px; border-radius: 20px; background: #1a2b21; }
