@@ -25,7 +25,7 @@ export function SiteNav() {
         }
       }
     }).catch(() => setSignedIn(false));
-  }, []);
+  }, [pathname]);
 
   async function switchLocale() {
     const next = locale === "vi" ? "en" : "vi";
@@ -38,6 +38,7 @@ export function SiteNav() {
   }
 
   async function signOut() {
+    setSignedIn(false);
     await fetch("/api/auth/logout", { method: "POST" });
     router.push("/");
     router.refresh();
