@@ -5,6 +5,12 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useLocale } from "@/lib/i18n";
 
+function localizedError(error: string, vi: boolean) {
+  if (error === "rate_limited") return vi ? "Vui lòng đợi 30 giây trước khi yêu cầu mã mới." : "Please wait 30 seconds before requesting another code.";
+  if (error === "invalid_code") return vi ? "Mã không đúng hoặc đã hết hạn." : "That code is invalid or expired.";
+  return vi ? "Không thể gửi mã. Hãy kiểm tra email và thử lại." : "Couldn't send a code. Check the email and try again.";
+}
+
 export function LoginForm() {
   const router = useRouter();
   const locale = useLocale();
@@ -22,7 +28,7 @@ export function LoginForm() {
     const result = await response.json() as { error?: string };
     setBusy(false);
     if (!response.ok) {
-      setError(result.error === "rate_limited" ? (vi ? "Vui lòng đợi 30 giây trước khi yêu cầu mã mới." : "Please wait 30 seconds before requesting another code.") : (vi ? "Không thể gửi mã. Hãy kiểm tra email và thử lại." : "Couldn't send a code. Check the email and try again."));
+      setError(result.error === "rate_limited" ? "rate_limited" : "request_error");
       return;
     }
     setSent(true);
@@ -34,7 +40,7 @@ export function LoginForm() {
     });
     const result = await response.json() as { error?: string };
     setBusy(false);
-    if (!response.ok) { setError(vi ? "Mã không đúng hoặc đã hết hạn." : "That code is invalid or expired."); return; }
+    if (!response.ok) { setError("invalid_code"); return; }
     const plan = await fetch("/api/plan");
     const details = await plan.json() as { plan: unknown };
     router.push(details.plan ? "/dashboard" : "/onboarding");
@@ -48,7 +54,7 @@ export function LoginForm() {
         <p className="muted" style={{ lineHeight: 1.65, marginBottom: 26 }}>
           {sent ? (vi ? `Chúng tôi đã gửi mã 6 số tới ${email}.` : `We sent a 6-digit code to ${email}.`) : (vi ? "Đăng nhập an toàn bằng mã dùng một lần qua email." : "Sign in securely with a one-time email code.")}
         </p>
-        {error && <p className="error">{error}</p>}
+        {error && <p className="error">{localizedError(error, vi)}</p>}
         {!sent ? (
           <form onSubmit={submitEmail}>
             <label className="label" htmlFor="email">{vi ? "Địa chỉ email" : "Email address"}</label>

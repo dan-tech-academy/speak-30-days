@@ -208,7 +208,7 @@ export function Recorder() {
               if (elapsed >= MAX_SECONDS) stopRecording();
             }, 200);
           } catch {
-            setError(vi ? "Trình duyệt không hỗ trợ ghi hình trên thiết bị này." : "Recording is not supported by this browser.");
+            setError("recording_unsupported");
             setPhase("preview");
           }
           return 0;
@@ -272,16 +272,14 @@ export function Recorder() {
       const created = await create.json() as { id?: string; error?: string };
       if (!create.ok) {
         setPhase("review");
-        setError(created.error === "quota_exceeded"
-          ? (vi ? "Dung lượng lưu trữ đã hết. Hãy xóa bản ghi cũ để tiếp tục." : "Storage quota exceeded. Delete an older take to continue.")
-          : (vi ? "Không thể chuẩn bị bản ghi để tải lên." : "Couldn't prepare this recording for upload."));
+        setError(created.error === "quota_exceeded" ? "quota_exceeded" : "recording_prepare_error");
         return;
       }
       const xhr = new XMLHttpRequest();
       xhr.open("PUT", `/api/recordings/${created.id}/upload?duration_ms=${elapsedMsRef.current}`);
       xhr.setRequestHeader("Content-Type", blob.type || "application/octet-stream");
       xhr.upload.onprogress = (event) => { if (event.lengthComputable) setProgress(Math.round(event.loaded / event.total * 100)); };
-      xhr.onerror = () => { setPhase("review"); setError(vi ? "Tải lên thất bại. Hãy thử lại." : "Upload failed. Please try again."); };
+      xhr.onerror = () => { setPhase("review"); setError("upload_failed"); };
       xhr.onload = () => {
         if (xhr.status >= 200 && xhr.status < 300) {
           navigatingRef.current = true;
@@ -290,13 +288,11 @@ export function Recorder() {
         else {
           setPhase("review");
           const result = JSON.parse(xhr.responseText || "{}");
-          setError(result.error === "quota_exceeded"
-            ? (vi ? "Dung lượng lưu trữ đã hết." : "Storage quota exceeded.")
-            : (vi ? "Không thể lưu bản ghi." : "Couldn't save the recording."));
+          setError(result.error === "quota_exceeded" ? "quota_exceeded" : "recording_save_error");
         }
       };
       xhr.send(blob);
-    })().catch(() => { setPhase("review"); setError(vi ? "Tải lên thất bại." : "Upload failed."); });
+    })().catch(() => { setPhase("review"); setError("upload_failed"); });
   }
 
   const source = blobUrlRef.current;
@@ -331,9 +327,19 @@ export function Recorder() {
                 ? (vi ? "Bạn chưa cấp quyền micro/camera. Hãy cho phép truy cập trong cài đặt trình duyệt." : "Microphone or camera permission was denied. Allow access in browser settings.")
                 : error === "camera_not_found"
                   ? (vi ? "Không tìm thấy micro hoặc camera phù hợp trên thiết bị." : "No compatible microphone or camera was found.")
-                  : error === "camera_unavailable"
-                    ? (vi ? "Không thể mở micro/camera. Hãy kiểm tra thiết bị rồi tải lại." : "Couldn't access your microphone or camera. Check your device and reload.")
-                    : error}</p>}
+              : error === "camera_unavailable"
+                ? (vi ? "Không thể mở micro/camera. Hãy kiểm tra thiết bị rồi tải lại." : "Couldn't access your microphone or camera. Check your device and reload.")
+                    : error === "recording_unsupported"
+                      ? (vi ? "Trình duyệt không hỗ trợ ghi hình trên thiết bị này." : "Recording is not supported by this browser.")
+                      : error === "quota_exceeded"
+                        ? (vi ? "Dung lượng lưu trữ đã hết. Hãy xóa bản ghi cũ để tiếp tục." : "Storage quota exceeded. Delete an older take to continue.")
+                        : error === "recording_prepare_error"
+                          ? (vi ? "Không thể chuẩn bị bản ghi để tải lên." : "Couldn't prepare this recording for upload.")
+                          : error === "recording_save_error"
+                            ? (vi ? "Không thể lưu bản ghi." : "Couldn't save the recording.")
+                            : error === "upload_failed"
+                              ? (vi ? "Tải lên thất bại. Hãy thử lại." : "Upload failed. Please try again.")
+                              : error}</p>}
       <div className="recorder-layout">
         <section className="camera-stage">
           {phase === "review" && blob && (kind === "video"
@@ -362,7 +368,7 @@ export function Recorder() {
           {phase === "uploading" && <div><p>{vi ? `Đang tải lên… ${progress}%` : `Uploading… ${progress}%`}</p><div className="progress-track"><span style={{ width: `${progress}%` }} /></div></div>}
           <div className="control-line"><span>{vi ? "Tốc độ cuộn" : "Scroll speed"}</span><div><button className="button button-secondary" onClick={() => setSpeed(Math.max(.5, speed - .25))}>−</button>　{speed.toFixed(2)}x　<button className="button button-secondary" onClick={() => setSpeed(Math.min(2, speed + .25))}>+</button></div></div>
           <div className="control-line"><span>{vi ? "Cỡ chữ" : "Text size"}</span><div><button className="button button-secondary" onClick={() => setFontSize(Math.max(15, fontSize - 2))}>−</button>　{fontSize}px　<button className="button button-secondary" onClick={() => setFontSize(Math.min(42, fontSize + 2))}>+</button></div></div>
-          <div className="control-line"><span>{vi ? "Phản chiếu chữ" : "Mirror text"}</span><button className="button button-secondary" aria-pressed={mirrorText} onClick={() => setMirrorText(!mirrorText)}>{mirrorText ? "On" : "Off"}</button></div>
+          <div className="control-line"><span>{vi ? "Phản chiếu chữ" : "Mirror text"}</span><button className="button button-secondary" aria-pressed={mirrorText} onClick={() => setMirrorText(!mirrorText)}>{mirrorText ? (vi ? "Bật" : "On") : (vi ? "Tắt" : "Off")}</button></div>
           <div className="control-line"><span>{vi ? "Cuộn tự động" : "Auto-scroll"}</span><button className="button button-secondary" aria-pressed={!pausedScroll} onClick={() => setPausedScroll(!pausedScroll)}>{pausedScroll ? (vi ? "Tiếp tục" : "Resume") : (vi ? "Tạm dừng" : "Pause")}</button></div>
           <p className="recorder-message" style={{ marginTop: 18 }}>{vi ? "Đặt mắt gần camera. Kịch bản cuộn trong 90 giây; bạn có thể dừng sớm." : "Keep your eyes near the lens. The script scrolls over 90 seconds; you can stop early."}</p>
         </aside>

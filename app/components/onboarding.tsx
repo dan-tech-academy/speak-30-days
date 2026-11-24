@@ -15,24 +15,43 @@ type PersonaDraft = Omit<Persona, "expertise" | "goals" | "stories" | "opinions"
 };
 
 const languages = [
-  ["vi", "Vietnamese"], ["en", "English"], ["ja", "Japanese"], ["zh", "Chinese"], ["es", "Spanish"],
-  ["fr", "French"], ["de", "German"], ["ko", "Korean"], ["pt", "Portuguese"], ["ar", "Arabic"],
-  ["hi", "Hindi"], ["id", "Indonesian"], ["th", "Thai"], ["it", "Italian"], ["ru", "Russian"],
-  ["tr", "Turkish"], ["pl", "Polish"], ["nl", "Dutch"], ["sv", "Swedish"], ["ms", "Malay"],
+  ["vi", "Tiếng Việt", "Vietnamese"], ["en", "Tiếng Anh", "English"], ["ja", "Tiếng Nhật", "Japanese"],
+  ["zh", "Tiếng Trung", "Chinese"], ["es", "Tiếng Tây Ban Nha", "Spanish"], ["fr", "Tiếng Pháp", "French"],
+  ["de", "Tiếng Đức", "German"], ["ko", "Tiếng Hàn", "Korean"], ["pt", "Tiếng Bồ Đào Nha", "Portuguese"],
+  ["ar", "Tiếng Ả Rập", "Arabic"], ["hi", "Tiếng Hindi", "Hindi"], ["id", "Tiếng Indonesia", "Indonesian"],
+  ["th", "Tiếng Thái", "Thai"], ["it", "Tiếng Ý", "Italian"], ["ru", "Tiếng Nga", "Russian"],
+  ["tr", "Tiếng Thổ Nhĩ Kỳ", "Turkish"], ["pl", "Tiếng Ba Lan", "Polish"], ["nl", "Tiếng Hà Lan", "Dutch"],
+  ["sv", "Tiếng Thụy Điển", "Swedish"], ["ms", "Tiếng Mã Lai", "Malay"],
 ];
 
-const fields: Array<{ key: keyof PersonaDraft; label: string; multiline?: boolean }> = [
-  { key: "display_name", label: "Name" }, { key: "detected_language", label: "Detected language" },
-  { key: "profession", label: "Profession" }, { key: "current_work", label: "Current work", multiline: true },
-  { key: "expertise", label: "Areas of expertise (one per line)", multiline: true },
-  { key: "goals", label: "Goals (one per line)", multiline: true },
-  { key: "audience", label: "Audience", multiline: true },
-  { key: "stories", label: "Stories (one per line)", multiline: true },
-  { key: "opinions", label: "Opinions (one per line)", multiline: true },
-  { key: "interests", label: "Interests (one per line)", multiline: true },
-  { key: "communication_style", label: "Communication style", multiline: true },
-  { key: "speaking_improvements", label: "Speaking improvements (one per line)", multiline: true },
+const fields: Array<{ key: keyof PersonaDraft; label: { vi: string; en: string }; multiline?: boolean }> = [
+  { key: "display_name", label: { vi: "Họ tên", en: "Name" } },
+  { key: "detected_language", label: { vi: "Ngôn ngữ phát hiện", en: "Detected language" } },
+  { key: "profession", label: { vi: "Nghề nghiệp", en: "Profession" } },
+  { key: "current_work", label: { vi: "Công việc hiện tại", en: "Current work" }, multiline: true },
+  { key: "expertise", label: { vi: "Lĩnh vực chuyên môn (mỗi dòng một mục)", en: "Areas of expertise (one per line)" }, multiline: true },
+  { key: "goals", label: { vi: "Mục tiêu (mỗi dòng một mục)", en: "Goals (one per line)" }, multiline: true },
+  { key: "audience", label: { vi: "Đối tượng", en: "Audience" }, multiline: true },
+  { key: "stories", label: { vi: "Câu chuyện (mỗi dòng một mục)", en: "Stories (one per line)" }, multiline: true },
+  { key: "opinions", label: { vi: "Quan điểm (mỗi dòng một mục)", en: "Opinions (one per line)" }, multiline: true },
+  { key: "interests", label: { vi: "Sở thích (mỗi dòng một mục)", en: "Interests (one per line)" }, multiline: true },
+  { key: "communication_style", label: { vi: "Phong cách giao tiếp", en: "Communication style" }, multiline: true },
+  { key: "speaking_improvements", label: { vi: "Điểm cần cải thiện khi nói (mỗi dòng một mục)", en: "Speaking improvements (one per line)" }, multiline: true },
 ];
+
+function localizedError(error: string, vi: boolean) {
+  const messages: Record<string, { vi: string; en: string }> = {
+    ai_unavailable: { vi: "AI chưa được cấu hình. Hãy thử lại sau.", en: "AI is not configured yet. Try again later." },
+    ai_unavailable_plan: { vi: "AI chưa được cấu hình. Persona đã được lưu; bạn có thể tạo lộ trình sau.", en: "AI is not configured. Your persona is saved; you can create the plan later." },
+    ai_rate_limited: { vi: "Bạn đã đạt giới hạn 40 lượt AI hôm nay. Hãy thử lại ngày mai.", en: "You've reached today's 40 AI calls. Try again tomorrow." },
+    invalid_persona_length: { vi: "Persona cần từ 200 đến 30.000 ký tự.", en: "Persona must be between 200 and 30,000 characters." },
+    persona_normalize_error: { vi: "Không thể xử lý persona lúc này.", en: "Couldn't process the persona right now." },
+    persona_save_error: { vi: "Không thể lưu persona.", en: "Couldn't save your persona." },
+    plan_generate_error: { vi: "Không thể tạo lộ trình lúc này.", en: "Couldn't generate your plan right now." },
+  };
+  const message = messages[error] ?? messages.persona_normalize_error;
+  return message[vi ? "vi" : "en"];
+}
 
 function toPersonaDraft(persona: Persona): PersonaDraft {
   const joinLines = (items: string[]) => items.map((item) => item.replace(/\s*\n\s*/g, " ")).join("\n");
@@ -109,13 +128,9 @@ export function Onboarding() {
     const result = await response.json() as { error?: string; persona: Persona };
     setBusy(false);
     if (!response.ok) {
-      setError(result.error === "ai_unavailable"
-        ? (vi ? "AI chưa được cấu hình. Hãy thử lại sau." : "AI is not configured yet. Try again later.")
-        : result.error === "ai_rate_limited"
-          ? (vi ? "Bạn đã đạt giới hạn 40 lượt AI hôm nay. Hãy thử lại ngày mai." : "You've reached today's 40 AI calls. Try again tomorrow.")
-        : result.error === "invalid_persona_length"
-          ? (vi ? "Persona cần từ 200 đến 30.000 ký tự." : "Persona must be between 200 and 30,000 characters.")
-          : (vi ? "Không thể xử lý persona lúc này." : "Couldn't process the persona right now."));
+      setError(result.error === "ai_unavailable" || result.error === "ai_rate_limited" || result.error === "invalid_persona_length"
+        ? result.error
+        : "persona_normalize_error");
       return;
     }
     setPersona(toPersonaDraft(result.persona));
@@ -134,7 +149,7 @@ export function Onboarding() {
       method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ raw_text: rawText, persona: savedPersona }),
     });
     const saved = await saveResponse.json() as { error?: string };
-    if (!saveResponse.ok) { setBusy(false); setError(vi ? "Không thể lưu persona." : "Couldn't save your persona."); return; }
+    if (!saveResponse.ok) { setBusy(false); setError("persona_save_error"); return; }
     const response = await fetch("/api/plan", {
       method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ language: language.trim() || savedPersona.detected_language, timezone }),
@@ -143,10 +158,10 @@ export function Onboarding() {
     setBusy(false);
     if (!response.ok) {
       setError(result.error === "ai_unavailable"
-        ? (vi ? "AI chưa được cấu hình. Persona đã được lưu; bạn có thể tạo lộ trình sau." : "AI is not configured. Your persona is saved; you can create the plan later.")
+        ? "ai_unavailable_plan"
         : result.error === "ai_rate_limited"
-          ? (vi ? "Bạn đã đạt giới hạn 40 lượt AI hôm nay. Hãy thử lại ngày mai." : "You've reached today's 40 AI calls. Try again tomorrow.")
-        : (vi ? "Không thể tạo lộ trình lúc này." : "Couldn't generate your plan right now."));
+          ? "ai_rate_limited"
+          : "plan_generate_error");
       return;
     }
     router.push("/dashboard");
@@ -157,7 +172,7 @@ export function Onboarding() {
       <span className="eyebrow">{vi ? "THIẾT LẬP · 3 BƯỚC" : "SETUP · 3 STEPS"}</span>
       <h1 className="section-title" style={{ margin: "10px 0 25px" }}>{vi ? "Tạo lộ trình phù hợp với bạn" : "Build a plan that sounds like you"}</h1>
       <div className="steps">{[1, 2, 3].map((number) => <span key={number} className={`step-dot ${step >= number ? "active" : ""}`} />)}</div>
-      {error && <p className="error" role="alert">{error}</p>}
+      {error && <p className="error" role="alert">{localizedError(error, vi)}</p>}
       {step === 1 && <section className="card" style={{ padding: "clamp(18px,4vw,32px)" }}>
         <h2 style={{ marginTop: 0 }}>{vi ? "Bước 1 · Tạo persona của bạn" : "Step 1 · Bring your story"}</h2>
         <p className="muted" style={{ lineHeight: 1.6 }}>{vi
@@ -186,7 +201,7 @@ export function Onboarding() {
         </> : <>
           <p className="muted">{vi ? "Kiểm tra và chỉnh sửa thông tin trước khi tạo lộ trình." : "Review and edit your details before creating the plan."}</p>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(240px,1fr))", gap: 14 }}>
-            {fields.map(({ key, label, multiline }) => <label key={key} className="label">{label}
+            {fields.map(({ key, label, multiline }) => <label key={key} className="label">{label[vi ? "vi" : "en"]}
               {multiline
                 ? <textarea className="input" rows={key === "stories" || key === "current_work" ? 3 : 2} value={persona[key]} onChange={(event) => setPersona(updatePersona(persona, key, event.target.value))} style={{ resize: "vertical", marginTop: 7 }} />
                 : <input className="input" value={persona[key]} onChange={(event) => setPersona(updatePersona(persona, key, event.target.value))} style={{ marginTop: 7 }} />}
@@ -203,10 +218,10 @@ export function Onboarding() {
         <p className="muted">{vi ? "Mỗi ngày bạn sẽ nhận một kịch bản hoàn chỉnh để đọc nguyên văn trong 90 giây." : "Each day you'll get a complete script to read verbatim for 90 seconds."}</p>
         <label className="label" htmlFor="language">{vi ? "Ngôn ngữ của kịch bản" : "Script language"}</label>
         <select className="input" id="language" value={languages.some(([code]) => code === language) ? language : "other"} onChange={(event) => setLanguage(event.target.value === "other" ? "" : event.target.value)}>
-          {languages.map(([code, name]) => <option key={code} value={code}>{name} ({code})</option>)}
+          {languages.map(([code, nameVi, nameEn]) => <option key={code} value={code}>{vi ? nameVi : nameEn} ({code})</option>)}
           <option value="other">{vi ? "Khác — nhập mã BCP-47" : "Other — enter BCP-47 code"}</option>
         </select>
-        {(!languages.some(([code]) => code === language) || language === "") && <input className="input" style={{ marginTop: 8 }} value={language} onChange={(event) => setLanguage(event.target.value)} placeholder="e.g. fr-CA" aria-label="BCP-47 language code" />}
+        {(!languages.some(([code]) => code === language) || language === "") && <input className="input" style={{ marginTop: 8 }} value={language} onChange={(event) => setLanguage(event.target.value)} placeholder={vi ? "Ví dụ: fr-CA" : "e.g. fr-CA"} aria-label={vi ? "Mã ngôn ngữ BCP-47" : "BCP-47 language code"} />}
         <label className="label" htmlFor="timezone" style={{ marginTop: 18 }}>{vi ? "Múi giờ của bạn" : "Your timezone"}</label>
         <input className="input" id="timezone" value={timezone} onChange={(event) => setTimezone(event.target.value)} placeholder="Asia/Ho_Chi_Minh" />
         {hasPlan && <p className="recorder-message" style={{ marginTop: 16 }}>{vi ? "Bạn đã có lộ trình đang hoạt động. Lộ trình mới sẽ lưu trữ lộ trình hiện tại." : "You already have an active plan. A new plan will archive the current one."}</p>}

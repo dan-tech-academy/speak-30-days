@@ -20,14 +20,14 @@ export function Dashboard() {
   const locale = useLocale();
   const vi = locale === "vi";
   const [data, setData] = useState<PlanData | null>(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(false);
   useEffect(() => {
     fetch("/api/plan").then(async (response) => {
       if (response.status === 401) { location.href = "/login"; return; }
       const result = await response.json() as PlanData;
       setData(result);
       if (!result.plan) location.href = "/onboarding";
-    }).catch(() => setError("Could not load your plan."));
+    }).catch(() => setError(true));
   }, []);
   const today = useMemo(() => data ? dateInTimezone(new Date(), data.user.timezone) : "", [data]);
   const completions: Completion[] = data?.days ?? [];
@@ -36,7 +36,7 @@ export function Dashboard() {
   const nextDay = data?.days.find((day) => getDayAvailability(day.day_number, data.plan!.start_date, completions, today) === "available");
   const used = data?.user.storage_used_bytes ?? 0;
   const quota = data?.user.storage_quota_bytes ?? 1_073_741_824;
-  if (error) return <main className="content"><p className="error">{error}</p></main>;
+  if (error) return <main className="content"><p className="error">{vi ? "Không thể tải lộ trình." : "Could not load your plan."}</p></main>;
   if (!data?.plan) return <main className="content"><p className="muted">{vi ? "Đang tải lộ trình…" : "Loading your plan…"}</p></main>;
   const themeOrder = ["self", "story", "opinion", "persuade"] as const;
   return (
@@ -67,12 +67,17 @@ export function Dashboard() {
               {data.days.filter((day) => day.week_theme === theme).map((day) => {
                 const status = getDayAvailability(day.day_number, data.plan!.start_date, completions, today);
                 const unlocked = status !== "locked";
+                const statusLabel = status === "completed"
+                  ? (vi ? "đã hoàn thành" : "completed")
+                  : status === "locked"
+                    ? (vi ? "đã khóa" : "locked")
+                    : (vi ? "đã mở khóa" : "available");
                 return <Link
                   key={day.day_number}
                   href={unlocked ? `/day/${day.day_number}` : "#"}
                   onClick={(event) => { if (!unlocked) event.preventDefault(); }}
                   className={`day-cell ${status}`}
-                  aria-label={`${vi ? "Ngày" : "Day"} ${day.day_number}: ${day.title} — ${status}`}
+                  aria-label={`${vi ? "Ngày" : "Day"} ${day.day_number}: ${day.title} — ${statusLabel}`}
                 >
                   <span className="day-num">{String(day.day_number).padStart(2, "0")} {status === "completed" ? "✓" : status === "locked" ? "·" : "↗"}</span>
                   <span className="day-cell-title">{day.title}</span>
