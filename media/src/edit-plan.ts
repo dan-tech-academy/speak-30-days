@@ -130,6 +130,7 @@ function fillerCuts(
   silences: [number, number][],
   words: Word[],
   script: string,
+  languageCode: string,
 ): Removed[] {
   const scriptWords = new Set((script.normalize("NFC").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).map(normalizeFiller));
   const cuts: Removed[] = [];
@@ -142,7 +143,11 @@ function fillerCuts(
     .filter((word) => word.end_ms > word.start_ms)
     .sort((a, b) => a.start_ms - b.start_ms);
   for (const word of sortedWords) {
-    if (FILLERS.has(word.text) && !scriptWords.has(word.text)) {
+    if (
+      FILLERS.has(word.text)
+      && !(languageCode === "en" && word.text === "a")
+      && !scriptWords.has(word.text)
+    ) {
       cuts.push({ start_ms: word.start_ms, end_ms: word.end_ms, reason: "filler" });
     }
   }
@@ -177,7 +182,7 @@ export function planEdit({
   silences,
   words,
   script,
-  language: _language,
+  language,
   options,
 }: {
   durationMs: number;
@@ -190,9 +195,13 @@ export function planEdit({
   const duration = Math.max(0, durationMs);
   const silence = options.cut_silence ? silenceCuts(duration, silences) : [];
   const fallback = options.cut_fillers && words.length === 0;
+  const languageCode = language.toLowerCase().split(/[-_]/, 1)[0];
   const cuts = fallback
     ? silence
-    : unionIntervals([...silence, ...(options.cut_fillers ? fillerCuts(duration, silences, words, script) : [])], duration);
+    : unionIntervals([
+      ...silence,
+      ...(options.cut_fillers ? fillerCuts(duration, silences, words, script, languageCode) : []),
+    ], duration);
   let plan = makePlan(duration, cuts);
   if (!fallback && duration > 0 && duration - plan.removed_ms < duration * 0.4) {
     plan = makePlan(duration, silence);
