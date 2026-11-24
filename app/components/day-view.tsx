@@ -51,15 +51,15 @@ export function DayView({ dayNumber }: { dayNumber: number }) {
         if (!cancelled && result.script) setScript(result.script);
       })
       .catch((cause: Error) => {
-        if (!cancelled) setError(cause.message === "ai_unavailable"
-          ? (vi ? "AI chưa được cấu hình. Hãy thử lại sau." : "AI is not configured yet. Try again later.")
-          : cause.message === "ai_rate_limited"
-            ? (vi ? "Bạn đã đạt giới hạn 40 lượt AI hôm nay. Hãy thử lại ngày mai." : "You've reached today's 40 AI calls. Try again tomorrow.")
-          : (vi ? "Không thể tạo kịch bản. Hãy thử lại." : "Couldn't generate the script. Please retry."));
+        if (!cancelled) setError(
+          cause.message === "ai_unavailable" || cause.message === "ai_rate_limited"
+            ? cause.message
+            : "script_error",
+        );
       })
       .finally(() => { if (!cancelled) setBusy(false); });
     return () => { cancelled = true; };
-  }, [day?.day_number, status, data?.plan, dayNumber, scriptVersion, vi]);
+  }, [day?.day_number, status, data?.plan, dayNumber, scriptVersion]);
 
   if (!data || !day) return <main className="content"><p className="muted">{vi ? "Đang tải ngày luyện tập…" : "Loading your day…"}</p></main>;
   if (status === "locked") return <main className="content"><div className="card" style={{ padding: 28 }}>
@@ -92,20 +92,24 @@ export function DayView({ dayNumber }: { dayNumber: number }) {
               if (response.ok && result.script) setScript(result.script);
               else {
                 retryRegenerateRef.current = true;
-                setError(result.error === "ai_rate_limited"
-                  ? (vi ? "Bạn đã đạt giới hạn 40 lượt AI hôm nay. Hãy thử lại ngày mai." : "You've reached today's 40 AI calls. Try again tomorrow.")
-                  : (vi ? "Không thể tạo lại kịch bản. Hãy thử lại." : "Couldn't regenerate the script. Please retry."));
+                setError(result.error === "ai_rate_limited" ? "ai_rate_limited" : "regenerate_error");
               }
             } catch {
               retryRegenerateRef.current = true;
-              setError(vi ? "Không thể tạo lại kịch bản. Hãy thử lại." : "Couldn't regenerate the script. Please retry.");
+              setError("regenerate_error");
             } finally {
               setBusy(false);
             }
           }}>{vi ? "Tạo lại" : "Regenerate"}</button>}
         </div>
         {busy && <p className="muted">{vi ? "Đang viết kịch bản cá nhân hóa…" : "Writing your personal script…"}</p>}
-        {error && <div><p className="error">{error}</p><button className="button button-secondary" onClick={() => { setError(""); setScriptVersion((version) => version + 1); }}>{vi ? "Thử lại" : "Retry"}</button></div>}
+        {error && <div><p className="error">{error === "ai_unavailable"
+          ? (vi ? "AI chưa được cấu hình. Hãy thử lại sau." : "AI is not configured yet. Try again later.")
+          : error === "ai_rate_limited"
+            ? (vi ? "Bạn đã đạt giới hạn 40 lượt AI hôm nay. Hãy thử lại ngày mai." : "You've reached today's 40 AI calls. Try again tomorrow.")
+            : error === "regenerate_error"
+              ? (vi ? "Không thể tạo lại kịch bản. Hãy thử lại." : "Couldn't regenerate the script. Please retry.")
+              : (vi ? "Không thể tạo kịch bản. Hãy thử lại." : "Couldn't generate the script. Please retry.")}</p><button className="button button-secondary" onClick={() => { setError(""); setScriptVersion((version) => version + 1); }}>{vi ? "Thử lại" : "Retry"}</button></div>}
         {activeScript && <p className="script-panel">{activeScript}</p>}
         <p className="muted" style={{ fontSize: 13 }}>{vi ? "Kịch bản này được đọc nguyên văn — không cần ghi nhớ hay diễn giải." : "Read the script verbatim; no memorizing or improvising needed."}</p>
       </section>
