@@ -67,10 +67,17 @@ export function Recorder() {
   const scrollModeRef = useRef(scrollMode);
   const scriptTokens = useMemo(() => tokenizeScript(script, planLanguage), [script, planLanguage]);
   const scriptNorms = useMemo(() => scriptTokens.map((token) => token.norm), [scriptTokens]);
+  const seedVoiceCursor = useCallback(() => {
+    const teleprompter = teleprompterRef.current;
+    if (!teleprompter) return 0;
+    const index = tokenSpansRef.current.findIndex((span) => span !== null && span.offsetTop >= teleprompter.scrollTop);
+    return index < 0 ? 0 : index;
+  }, []);
   const voiceFollow = useVoiceFollow({
     active: phase === "recording" && scrollMode === "voice",
     audioContext: audioContextRef.current,
     language: planLanguage,
+    seedCursor: seedVoiceCursor,
     scriptNorms,
     stream: liveStream,
   });
