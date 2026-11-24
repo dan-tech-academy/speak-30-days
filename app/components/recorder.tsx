@@ -126,6 +126,11 @@ export function Recorder() {
     streamRef.current = null;
   }
 
+  function resetTeleprompter() {
+    scrollOffsetRef.current = 0;
+    if (teleprompterRef.current) teleprompterRef.current.scrollTop = 0;
+  }
+
   function startLevelMeter(stream: MediaStream) {
     try {
       const context = new AudioContext();
@@ -145,6 +150,7 @@ export function Recorder() {
 
   function beginRecording() {
     if (!streamRef.current) return;
+    resetTeleprompter();
     setCountdown(3);
     setPhase("countdown");
     countdownTimerRef.current = window.setInterval(() => {
@@ -169,6 +175,7 @@ export function Recorder() {
               const recorded = new Blob(chunksRef.current, { type: recorder.mimeType || (kind === "video" ? "video/webm" : "audio/webm") });
               elapsedMsRef.current = Date.now() - startedAtRef.current;
               if (elapsedMsRef.current < 10_000 && confirm(vi ? "Bản ghi dưới 10 giây. Xóa và thử lại?" : "This recording is under 10 seconds. Discard and retake?")) {
+                resetTeleprompter();
                 setBlob(null); setSeconds(MAX_SECONDS); setPhase("preview"); return;
               }
               if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
