@@ -53,6 +53,7 @@ export function Recorder() {
   }, [phase, pausedScroll, speed]);
 
   useEffect(() => {
+    let cancelled = false;
     const params = new URLSearchParams(location.search);
     setDay(Number(params.get("day")) || 1);
     setKind(params.get("kind") === "audio" ? "audio" : "video");
@@ -63,18 +64,27 @@ export function Recorder() {
       setMirrorText(Boolean(saved.mirrorText));
     } catch { /* keep defaults */ }
     fetch("/api/plan").then(async (response) => {
+      if (cancelled) return;
       if (response.status === 401) { location.href = "/login"; return; }
       const result = await response.json() as { days?: Array<{ day_number: number; script?: string }> };
+      if (cancelled) return;
       const dayNumber = Number(params.get("day")) || 1;
       const entry = result.days?.find((item: { day_number: number }) => item.day_number === dayNumber);
       if (!entry) { setError("day_not_found"); return; }
       if (entry.script) { setScript(entry.script); return; }
       const generated = await fetch(`/api/plan/days/${dayNumber}/script`, { method: "POST" });
       const output = await generated.json() as { error?: string; script?: string };
+      if (cancelled) return;
       if (!generated.ok) throw new Error(output.error);
       if (output.script) setScript(output.script);
-    }).catch((cause: Error) => setError(cause.message || "script_error"));
+    }).catch((cause: Error) => {
+      if (cancelled) return;
+      setError(cause.message === "ai_unavailable" || cause.message === "ai_rate_limited"
+        ? cause.message
+        : "script_error");
+    });
     return () => {
+      cancelled = true;
       stopStream();
       if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
       if (countdownTimerRef.current !== null) clearInterval(countdownTimerRef.current);
@@ -97,11 +107,12 @@ export function Recorder() {
         if (kind === "audio") startLevelMeter(stream);
       })
       .catch((cause: DOMException) => {
+        if (disposed) return;
         setError(cause.name === "NotAllowedError"
-          ? (vi ? "Bạn chưa cấp quyền micro/camera. Hãy cho phép truy cập trong cài đặt trình duyệt." : "Microphone or camera permission was denied. Allow access in browser settings.")
+          ? "camera_permission_denied"
           : cause.name === "NotFoundError"
-            ? (vi ? "Không tìm thấy micro hoặc camera phù hợp trên thiết bị." : "No compatible microphone or camera was found.")
-            : (vi ? "Không thể mở micro/camera. Hãy kiểm tra thiết bị rồi tải lại." : "Couldn't access your microphone or camera. Check your device and reload."));
+            ? "camera_not_found"
+            : "camera_unavailable");
       });
     return () => { disposed = true; };
   }, [script, kind]);
@@ -308,7 +319,17 @@ export function Recorder() {
         ? (vi ? "AI chưa được cấu hình." : "AI is not configured.")
         : error === "ai_rate_limited"
           ? (vi ? "Bạn đã đạt giới hạn 40 lượt AI hôm nay. Hãy thử lại ngày mai." : "You've reached today's 40 AI calls. Try again tomorrow.")
-          : error}</p>}
+          : error === "day_not_found"
+            ? (vi ? "Không tìm thấy ngày luyện tập." : "Practice day not found.")
+            : error === "script_error"
+              ? (vi ? "Không thể tạo kịch bản. Hãy thử lại." : "Couldn't generate the script. Please try again.")
+              : error === "camera_permission_denied"
+                ? (vi ? "Bạn chưa cấp quyền micro/camera. Hãy cho phép truy cập trong cài đặt trình duyệt." : "Microphone or camera permission was denied. Allow access in browser settings.")
+                : error === "camera_not_found"
+                  ? (vi ? "Không tìm thấy micro hoặc camera phù hợp trên thiết bị." : "No compatible microphone or camera was found.")
+                  : error === "camera_unavailable"
+                    ? (vi ? "Không thể mở micro/camera. Hãy kiểm tra thiết bị rồi tải lại." : "Couldn't access your microphone or camera. Check your device and reload.")
+                    : error}</p>}
       <div className="recorder-layout">
         <section className="camera-stage">
           {phase === "review" && blob && (kind === "video"
