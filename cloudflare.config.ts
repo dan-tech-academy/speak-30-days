@@ -29,7 +29,7 @@ export default defineConfig({
       }),
       RECORDINGS: bindings.r2({ name: "speak-30-days-recordings" }),
       ANTHROPIC_API_KEY: bindings.secret(),
-      ANTHROPIC_MODEL: bindings.text("claude-sonnet-4-5"),
+      ANTHROPIC_MODEL: bindings.text("claude-opus-5-5"),
       EMAIL: bindings.sendEmail(),
       EMAIL_FROM: bindings.text(process.env.EMAIL_FROM || "Speak 30 Days <noreply@speak.dantech.app>"),
       APP_ENV: bindings.text(environment),
