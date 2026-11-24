@@ -75,11 +75,12 @@ type Options = {
   active: boolean;
   audioContext: AudioContext | null;
   language: string;
+  seedCursor?: () => number;
   scriptNorms: string[];
   stream: MediaStream | null;
 };
 
-export function useVoiceFollow({ active, audioContext, language, scriptNorms, stream }: Options) {
+export function useVoiceFollow({ active, audioContext, language, seedCursor, scriptNorms, stream }: Options) {
   const [cursor, setCursor] = useState(0);
   const [recognitionActive, setRecognitionActive] = useState(false);
   const [fallback, setFallback] = useState(true);
@@ -93,6 +94,9 @@ export function useVoiceFollow({ active, audioContext, language, scriptNorms, st
   const restartTimerRef = useRef<number | null>(null);
   const recordingRef = useRef(false);
   const shouldRecognizeRef = useRef(false);
+  const activationRef = useRef(false);
+  const seedCursorRef = useRef(seedCursor);
+  seedCursorRef.current = seedCursor;
 
   useEffect(() => {
     const updateFollowing = () => {
@@ -140,10 +144,18 @@ export function useVoiceFollow({ active, audioContext, language, scriptNorms, st
 
   useEffect(() => {
     if (!active) {
+      activationRef.current = false;
       stop();
       return;
     }
 
+    if (!activationRef.current) {
+      const seededCursor = seedCursorRef.current?.() ?? 0;
+      const initialCursor = Math.max(0, Math.min(scriptNorms.length, Math.floor(seededCursor)));
+      cursorRef.current = initialCursor;
+      setCursor(initialCursor);
+      activationRef.current = true;
+    }
     recordingRef.current = true;
     shouldRecognizeRef.current = false;
     speakingRef.current = false;
