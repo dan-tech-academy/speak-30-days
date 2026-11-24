@@ -365,7 +365,7 @@ export function Recorder() {
             <p>{script}</p>
           </div>}
           {phase === "countdown" && <div style={{ position: "absolute", zIndex: 3, fontSize: 100, fontWeight: 800, textShadow: "0 3px 20px #000" }}>{countdown}</div>}
-          {phase !== "review" && <VoiceWaveform stream={liveStream} active={phase === "recording"} />}
+          {(phase === "preview" || phase === "countdown" || phase === "recording") && <VoiceWaveform stream={liveStream} active={phase === "recording"} />}
           {phase === "recording" && <span style={{ position: "absolute", zIndex: 4, left: 18, bottom: 18, background: "#b63131", padding: "8px 12px", borderRadius: 99, fontSize: 12 }}>● REC</span>}
         </section>
         <aside className="recorder-controls">
