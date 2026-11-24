@@ -58,6 +58,26 @@ describe("script alignment", () => {
     expect(advanceCursor(script, 0, spoken, "en")).toBe(26);
   });
 
+  it("keeps final matches when the following interim pass uses a narrow window", () => {
+    const alphabet = "abcdefghijklmnopqrstuvwxyz";
+    const words = Array.from({ length: 40 }, (_, index) => {
+      const pair = `${alphabet[index % alphabet.length]}${alphabet[Math.floor(index / alphabet.length)]}`;
+      return `word${pair}${pair}`;
+    });
+    const script = tokenizeScript(words.join(" "), "en").map((token) => token.norm);
+    const finalText = words.slice(20, 26).join(" ");
+    const finalCursor = advanceCursor(script, 0, tokenizeSpoken(finalText, "en"), "en");
+    const interimCursor = advanceCursor(
+      script,
+      finalCursor,
+      tokenizeSpoken(`${finalText} completely unrelated`, "en"),
+      "en",
+      8,
+    );
+    expect(finalCursor).toBe(26);
+    expect(interimCursor).toBe(finalCursor);
+  });
+
   it("chooses the nearest repeated phrase", () => {
     const script = tokenizeScript("open now pause open now finish", "en").map((token) => token.norm);
     const spoken = tokenizeSpoken("open now", "en");

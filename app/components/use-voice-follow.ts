@@ -260,10 +260,13 @@ export function useVoiceFollow({ active, audioContext, language, seedCursor, scr
               if (result.isFinal) finalTranscript += `${transcript} `;
               else interimTranscript += `${transcript} `;
             }
-            const spoken = tokenizeSpoken(`${finalTranscript} ${interimTranscript}`, language);
-            const latestIsFinal = event.results[event.results.length - 1]?.isFinal ?? true;
-            const alignmentWindow = latestIsFinal ? undefined : isCharacterRate(language) ? 16 : 8;
-            const nextCursor = advanceCursor(scriptNorms, cursorRef.current, spoken, language, alignmentWindow);
+            const finalSpoken = tokenizeSpoken(finalTranscript, language);
+            let nextCursor = advanceCursor(scriptNorms, cursorRef.current, finalSpoken, language);
+            if (interimTranscript.trim()) {
+              const combinedSpoken = tokenizeSpoken(`${finalTranscript} ${interimTranscript}`, language);
+              const interimWindow = isCharacterRate(language) ? 16 : 8;
+              nextCursor = advanceCursor(scriptNorms, nextCursor, combinedSpoken, language, interimWindow);
+            }
             cursorRef.current = nextCursor;
             setCursor(nextCursor);
             lastResultAtRef.current = performance.now();
