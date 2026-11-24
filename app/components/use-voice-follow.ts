@@ -82,6 +82,7 @@ export function useVoiceFollow({ active, language, scriptNorms, stream }: Option
   const [cursor, setCursor] = useState(0);
   const [recognitionActive, setRecognitionActive] = useState(false);
   const [fallback, setFallback] = useState(true);
+  const [following, setFollowing] = useState<"voice" | "volume">("volume");
   const cursorRef = useRef(0);
   const speakingRef = useRef(false);
   const lastResultAtRef = useRef(0);
@@ -91,6 +92,18 @@ export function useVoiceFollow({ active, language, scriptNorms, stream }: Option
   const restartTimerRef = useRef<number | null>(null);
   const recordingRef = useRef(false);
   const shouldRecognizeRef = useRef(false);
+
+  useEffect(() => {
+    const updateFollowing = () => {
+      const lastResultAt = lastResultAtRef.current;
+      setFollowing(active && recognitionActiveRef.current && lastResultAt > 0
+        && performance.now() - lastResultAt <= 2500 ? "voice" : "volume");
+    };
+    updateFollowing();
+    if (!active) return;
+    const interval = window.setInterval(updateFollowing, 500);
+    return () => window.clearInterval(interval);
+  }, [active, recognitionActive]);
 
   const stop = useCallback(() => {
     recordingRef.current = false;
@@ -319,6 +332,7 @@ export function useVoiceFollow({ active, language, scriptNorms, stream }: Option
     recognitionActiveRef,
     fallback,
     fallbackRef,
+    following,
     stop,
     reset,
   };
