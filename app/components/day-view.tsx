@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { dateInTimezone, getDayAvailability, type Completion } from "@/lib/progress";
 import { getLocale, type Locale } from "@/lib/i18n";
 import { RecordingPlayer, type Recording } from "./recording-player";
+import { CameraIcon, MicrophoneIcon, TimerIcon } from "./icons";
 
 type Data = {
   plan: { id: string; language: string; start_date: string } | null;
@@ -72,7 +73,7 @@ export function DayView({ dayNumber }: { dayNumber: number }) {
           <h1 className="section-title">{day.title}</h1>
           <p className="muted" style={{ lineHeight: 1.6 }}>{day.goal}</p>
         </div>
-        <span className="card" style={{ padding: "9px 13px", fontSize: 13, whiteSpace: "nowrap" }}>⏱ 90 sec</span>
+        <span className="card" style={{ padding: "9px 13px", fontSize: 13, whiteSpace: "nowrap", display: "inline-flex", alignItems: "center", gap: 7 }}><TimerIcon />{vi ? "90 giây" : "90 sec"}</span>
       </div>
       <section className="card" style={{ padding: "clamp(18px,4vw,32px)", marginTop: 24 }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 14, alignItems: "center", marginBottom: 16 }}>
@@ -91,8 +92,8 @@ export function DayView({ dayNumber }: { dayNumber: number }) {
       <section className="card" style={{ padding: 22, marginTop: 16 }}>
         <h2 style={{ margin: "0 0 14px", fontSize: 18 }}>{vi ? "Chọn cách luyện tập" : "Choose your practice mode"}</h2>
         <div style={{ display: "flex", gap: 10, marginBottom: 18 }}>
-          <button className={`button ${mode === "audio" ? "button-primary" : "button-secondary"}`} onClick={() => setMode("audio")}>🎙 {vi ? "Audio" : "Audio"}</button>
-          <button className={`button ${mode === "video" ? "button-primary" : "button-secondary"}`} onClick={() => setMode("video")}>▣ {vi ? "Camera video" : "Camera video"}</button>
+          <button className={`button ${mode === "audio" ? "button-primary" : "button-secondary"}`} style={{ display: "inline-flex", alignItems: "center", gap: 8 }} onClick={() => setMode("audio")}><MicrophoneIcon />Audio</button>
+          <button className={`button ${mode === "video" ? "button-primary" : "button-secondary"}`} style={{ display: "inline-flex", alignItems: "center", gap: 8 }} onClick={() => setMode("video")}><CameraIcon />Camera video</button>
         </div>
         <Link className={`button button-primary ${!activeScript ? "disabled" : ""}`} href={activeScript ? `/record?day=${dayNumber}&kind=${mode}` : "#"} onClick={(event) => { if (!activeScript) event.preventDefault(); }}>
           {vi ? "Bắt đầu ghi hình" : "Start recording"}　→

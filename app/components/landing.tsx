@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getLocale, type Locale } from "@/lib/i18n";
+import { CameraIcon } from "./icons";
 
 export function Landing() {
   const [locale, setLocale] = useState<Locale>("vi");
@@ -47,7 +48,7 @@ export function Landing() {
                 {Array.from({ length: 30 }, (_, i) => <span key={i} className={`art-day ${i < 8 ? "active" : ""}`}>{i + 1}</span>)}
               </div>
               <div style={{ marginTop: 25, padding: 15, borderRadius: 13, background: "#f4f8f1", color: "#607467", fontSize: 12 }}>
-                ◉　{vi ? "Hôm nay · 90 giây" : "Today · 90 seconds"}
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}><CameraIcon size={16} />{vi ? "Hôm nay · 90 giây" : "Today · 90 seconds"}</span>
               </div>
             </div>
           </div>
