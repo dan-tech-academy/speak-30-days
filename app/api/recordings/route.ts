@@ -29,7 +29,8 @@ export async function POST(request: Request) {
     return json({ error: "quota_exceeded" }, 413);
   }
   const id = crypto.randomUUID();
-  const key = `u/${user.id}/${plan.id}/d${String(parsed.data.day_number).padStart(2, "0")}/${id}.${parsed.data.mime_type.includes("mp4") ? "mp4" : parsed.data.mime_type.includes("webm") ? "webm" : "bin"}`;
+  const extension = parsed.data.mime_type.split(";")[0].trim().split("/")[1].toLowerCase();
+  const key = `u/${user.id}/${plan.id}/d${String(parsed.data.day_number).padStart(2, "0")}/${id}.${extension}`;
   await appEnv().DB.prepare(
     `INSERT INTO recordings(id, user_id, plan_id, day_number, kind, mime_type, r2_key, size_bytes, status, created_at)
      VALUES(?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)`,
