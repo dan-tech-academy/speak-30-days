@@ -1,5 +1,5 @@
 import { appEnv } from "./server";
-import { shouldMarkWorkflowLost } from "./media-workflow-decision";
+import { shouldMarkWorkflowLost, type WorkflowObservation } from "./media-workflow-decision";
 export { shouldMarkWorkflowLost } from "./media-workflow-decision";
 
 const ACTIVE_STATUSES = new Set(["queued", "processing"]);
@@ -18,19 +18,26 @@ export async function reconcileWorkflowVersion<T extends WorkflowVersionState>(
   if (!ACTIVE_STATUSES.has(version.status)) return version;
   const bindings = appEnv();
   const now = Date.now();
-  let workflowStatus: string | undefined;
-  let workflowNotFound = false;
+  let observation: WorkflowObservation = { kind: "unavailable" };
 
   if (bindings.MEDIA_WORKFLOW) {
     try {
       const instance = await bindings.MEDIA_WORKFLOW.get(version.id);
-      workflowStatus = (await instance.status()).status;
+      try {
+        observation = { kind: "status", status: (await instance.status()).status };
+      } catch (error) {
+        observation = /not found/i.test(error instanceof Error ? error.message : String(error))
+          ? { kind: "not-found" }
+          : { kind: "status-error" };
+      }
     } catch (error) {
-      workflowNotFound = /not found/i.test(error instanceof Error ? error.message : String(error));
+      observation = /not found/i.test(error instanceof Error ? error.message : String(error))
+        ? { kind: "not-found" }
+        : { kind: "get-error" };
     }
   }
 
-  if (!shouldMarkWorkflowLost(version, workflowStatus, workflowNotFound, now)) return version;
+  if (!shouldMarkWorkflowLost(version, observation, now)) return version;
 
   await bindings.DB.prepare(
     `UPDATE recording_versions SET status = 'failed', error = 'workflow_lost', updated_at = ?

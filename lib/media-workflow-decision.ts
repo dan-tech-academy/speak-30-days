@@ -1,14 +1,22 @@
 const ACTIVE_STATUSES = new Set(["queued", "processing"]);
 const TERMINAL_STATUSES = new Set(["errored", "terminated", "complete"]);
-const WORKFLOW_TIMEOUT_MS = 30 * 60 * 1000;
+const WORKFLOW_TIMEOUT_MS = 2 * 60 * 60 * 1000;
+
+export type WorkflowObservation =
+  | { kind: "status"; status: string }
+  | { kind: "not-found" }
+  | { kind: "status-error" }
+  | { kind: "get-error" }
+  | { kind: "unavailable" };
 
 export function shouldMarkWorkflowLost(
   version: { status: string; updated_at: number },
-  workflowStatus?: string,
-  workflowNotFound = false,
+  observation: WorkflowObservation,
   now = Date.now(),
 ): boolean {
   if (!ACTIVE_STATUSES.has(version.status)) return false;
-  if (now - version.updated_at > WORKFLOW_TIMEOUT_MS || workflowNotFound) return true;
-  return workflowStatus !== undefined && TERMINAL_STATUSES.has(workflowStatus);
+  if (observation.kind === "not-found") return true;
+  if (observation.kind === "status") return TERMINAL_STATUSES.has(observation.status);
+  if (observation.kind === "get-error") return false;
+  return now - version.updated_at > WORKFLOW_TIMEOUT_MS;
 }
