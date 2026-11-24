@@ -73,12 +73,13 @@ function speechRecognitionAllowed() {
 
 type Options = {
   active: boolean;
+  audioContext: AudioContext | null;
   language: string;
   scriptNorms: string[];
   stream: MediaStream | null;
 };
 
-export function useVoiceFollow({ active, language, scriptNorms, stream }: Options) {
+export function useVoiceFollow({ active, audioContext, language, scriptNorms, stream }: Options) {
   const [cursor, setCursor] = useState(0);
   const [recognitionActive, setRecognitionActive] = useState(false);
   const [fallback, setFallback] = useState(true);
@@ -151,7 +152,6 @@ export function useVoiceFollow({ active, language, scriptNorms, stream }: Option
     fallbackRef.current = true;
     setRecognitionActive(false);
     setFallback(true);
-    let context: AudioContext | null = null;
     let source: MediaStreamAudioSourceNode | null = null;
     let analyser: AnalyserNode | null = null;
     let vadFrame = 0;
@@ -159,17 +159,15 @@ export function useVoiceFollow({ active, language, scriptNorms, stream }: Option
     let lastVoiceAt = Number.NEGATIVE_INFINITY;
 
     const audioTracks = stream?.getAudioTracks() ?? [];
-    if (audioTracks.length) {
+    if (audioTracks.length && audioContext) {
       try {
-        context = new AudioContext();
-        const analyserNode = context.createAnalyser();
+        const analyserNode = audioContext.createAnalyser();
         analyserNode.fftSize = 1024;
         analyserNode.smoothingTimeConstant = 0.2;
-        source = context.createMediaStreamSource(stream!);
+        source = audioContext.createMediaStreamSource(stream!);
         source.connect(analyserNode);
         analyser = analyserNode;
         const samples = new Float32Array(analyserNode.fftSize);
-        void context.resume().catch(() => undefined);
 
         const sampleAudio = (time: number) => {
           if (!recordingRef.current || !analyser) {
@@ -321,7 +319,7 @@ export function useVoiceFollow({ active, language, scriptNorms, stream }: Option
       source?.disconnect();
       if (context) void context.close().catch(() => undefined);
     };
-  }, [active, language, scriptNorms, stop, stream]);
+  }, [active, audioContext, language, scriptNorms, stop, stream]);
 
   return {
     cursor,
