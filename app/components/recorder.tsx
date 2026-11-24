@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { getLocale, type Locale } from "@/lib/i18n";
 
 type Phase = "preview" | "countdown" | "recording" | "review" | "uploading";
@@ -13,6 +13,10 @@ export function Recorder() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const teleprompterRef = useRef<HTMLDivElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const attachVideo = useCallback((element: HTMLVideoElement | null) => {
+    videoRef.current = element;
+    if (element && element.srcObject !== streamRef.current) element.srcObject = streamRef.current;
+  }, []);
   const mediaRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<BlobPart[]>([]);
   const frameRef = useRef<number | null>(null);
@@ -280,7 +284,7 @@ export function Recorder() {
           {phase === "review" && blob && (kind === "video"
             ? <video className="camera-preview" controls playsInline src={source} />
             : <div className="audio-stage" style={{ width: "100%", height: "100%" }}><audio controls src={source} /></div>)}
-          {phase !== "review" && kind === "video" && <video ref={videoRef} autoPlay muted playsInline className="camera-preview mirror" />}
+          {phase !== "review" && kind === "video" && <video ref={attachVideo} autoPlay muted playsInline className="camera-preview mirror" />}
           {phase !== "review" && kind === "audio" && <div className="audio-stage" style={{ width: "100%", height: "100%" }}><div className="audio-orb" style={{ transform: `scale(${1 + level * .25})` }}>●</div><span style={{ position: "absolute", bottom: 28, color: "#c5ddca" }}>{vi ? "Micro đang lắng nghe" : "Listening for your voice"}</span></div>}
           {phase !== "review" && script && <div ref={teleprompterRef} className={`teleprompter ${kind === "audio" ? "audio" : ""} ${mirrorText ? "mirror-text" : ""}`} style={{ fontSize }}>
             <p>{script}</p>
