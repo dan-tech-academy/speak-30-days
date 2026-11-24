@@ -25,6 +25,7 @@ export function Recorder() {
   const startedAtRef = useRef(0);
   const elapsedMsRef = useRef(0);
   const lastFrameAtRef = useRef(0);
+  const scrollOffsetRef = useRef(0);
   const blobUrlRef = useRef("");
   const [day, setDay] = useState(1);
   const [kind, setKind] = useState<"audio" | "video">("video");
@@ -41,6 +42,15 @@ export function Recorder() {
   const [speed, setSpeed] = useState(1);
   const [fontSize, setFontSize] = useState(21);
   const [level, setLevel] = useState(0);
+  const phaseRef = useRef<Phase>(phase);
+  const pausedScrollRef = useRef(pausedScroll);
+  const speedRef = useRef(speed);
+
+  useEffect(() => {
+    phaseRef.current = phase;
+    pausedScrollRef.current = pausedScroll;
+    speedRef.current = speed;
+  }, [phase, pausedScroll, speed]);
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -198,16 +208,21 @@ export function Recorder() {
   function scrollTeleprompter(time: number) {
     const previousFrameAt = lastFrameAtRef.current;
     lastFrameAtRef.current = time;
-    if (phase === "recording" && !pausedScroll && teleprompterRef.current) {
-      const element = teleprompterRef.current;
+    const element = teleprompterRef.current;
+    if (phaseRef.current === "recording" && !pausedScrollRef.current && element) {
       const maxScroll = Math.max(0, element.scrollHeight - element.clientHeight);
       const elapsed = previousFrameAt === 0 ? 0 : Math.max(0, time - previousFrameAt);
-      element.scrollTop = Math.min(maxScroll, element.scrollTop + elapsed / (MAX_SECONDS * 1000) * maxScroll * speed);
+      scrollOffsetRef.current = Math.min(
+        maxScroll,
+        scrollOffsetRef.current + elapsed / (MAX_SECONDS * 1000) * maxScroll * speedRef.current,
+      );
+      element.scrollTop = scrollOffsetRef.current;
     }
     frameRef.current = requestAnimationFrame(scrollTeleprompter);
   }
   useEffect(() => {
     if (phase === "recording" && !pausedScroll) {
+      scrollOffsetRef.current = teleprompterRef.current?.scrollTop ?? 0;
       lastFrameAtRef.current = 0;
       frameRef.current = requestAnimationFrame(scrollTeleprompter);
     } else if (frameRef.current !== null) {
