@@ -51,11 +51,14 @@ export function DayView({ dayNumber }: { dayNumber: number }) {
         if (!cancelled && result.script) setScript(result.script);
       })
       .catch((cause: Error) => {
-        if (!cancelled) setError(
-          cause.message === "ai_unavailable" || cause.message === "ai_rate_limited"
-            ? cause.message
-            : "script_error",
-        );
+        if (!cancelled) {
+          retryRegenerateRef.current = regenerate;
+          setError(
+            cause.message === "ai_unavailable" || cause.message === "ai_rate_limited"
+              ? cause.message
+              : "script_error",
+          );
+        }
       })
       .finally(() => { if (!cancelled) setBusy(false); });
     return () => { cancelled = true; };
