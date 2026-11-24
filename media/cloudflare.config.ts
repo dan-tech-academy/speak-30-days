@@ -7,7 +7,7 @@ export const mediaContainer = defineContainer({
   name: "speak-30-days-media",
   image: { dockerfile: "./container/Dockerfile" },
   instanceType: "standard-1",
-  maxInstances: 5,
+  maxInstances: 10,
 });
 
 export const mediaWorker = defineWorker({

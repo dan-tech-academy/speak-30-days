@@ -6,7 +6,9 @@ import { join } from "node:path";
 import { spawn } from "node:child_process";
 import { pipeline } from "node:stream/promises";
 
-const PORT = 8080;
+const PORT = Number(process.env.PORT || 8080);
+const INPUT_FORMATS = "matroska,webm,mov,mp4,m4a,3gp,3g2,mj2,ogg,wav,mp3";
+const INPUT_OPTIONS = ["-protocol_whitelist", "file,pipe", "-format_whitelist", INPUT_FORMATS];
 let busy = false;
 
 function run(command, args, options = {}) {
@@ -54,23 +56,30 @@ function sendJson(response, status, value) {
   response.end(body);
 }
 
-async function prepare(request, response, directory) {
+async function prepare(request, response, directory, url) {
   const input = join(directory, "source");
   await pipeline(request, createWriteStream(input));
   const duration = await durationOf(input);
+  const denoise = url.searchParams.get("denoise") === "1";
+  const audioFilter = [
+    ...(denoise ? ["highpass=f=80", "arnndn=m=/models/sh.rnnn"] : []),
+    "silencedetect=noise=-35dB:d=0.35",
+  ].join(",");
   const detected = await run("ffmpeg", [
-    "-hide_banner", "-i", input, "-vn", "-af", "silencedetect=noise=-35dB:d=0.35", "-f", "null", "-",
+    "-hide_banner", ...INPUT_OPTIONS, "-i", input, "-vn", "-af", audioFilter, "-f", "null", "-",
   ]);
   const silences = parseSilences(detected.stderr, duration);
   const chunks = [];
-  for (let start = 0; start < duration; start += 30) {
-    const output = join(directory, `chunk-${chunks.length}.mp3`);
-    await run("ffmpeg", [
-      "-hide_banner", "-loglevel", "error", "-ss", String(start), "-i", input,
-      "-t", String(Math.min(30, duration - start)), "-vn", "-ac", "1", "-ar", "16000",
-      "-b:a", "32k", "-f", "mp3", output,
-    ]);
-    chunks.push({ start_ms: Math.round(start * 1000), mp3_base64: (await readFile(output)).toString("base64") });
+  if (url.searchParams.get("chunks") !== "0") {
+    for (let start = 0; start < duration; start += 30) {
+      const output = join(directory, `chunk-${chunks.length}.mp3`);
+      await run("ffmpeg", [
+        "-hide_banner", "-loglevel", "error", "-ss", String(start), ...INPUT_OPTIONS, "-i", input,
+        "-t", String(Math.min(30, duration - start)), "-vn", "-ac", "1", "-ar", "16000",
+        "-b:a", "32k", "-f", "mp3", output,
+      ]);
+      chunks.push({ start_ms: Math.round(start * 1000), mp3_base64: (await readFile(output)).toString("base64") });
+    }
   }
   sendJson(response, 200, { duration_ms: Math.round(duration * 1000), silences, chunks });
 }
@@ -128,7 +137,7 @@ const server = http.createServer(async (request, response) => {
   const directory = `/tmp/${randomUUID()}`;
   try {
     await mkdir(directory, { recursive: true });
-    if (url.pathname === "/prepare") await prepare(request, response, directory);
+    if (url.pathname === "/prepare") await prepare(request, response, directory, url);
     else await render(request, response, directory, url);
   } catch (error) {
     console.error(error?.stderr ?? error);
