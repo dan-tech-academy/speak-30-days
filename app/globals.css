@@ -140,7 +140,8 @@ button { cursor: pointer; }
 .teleprompter p { margin: 0; }
 .tp-spoken { opacity: .5; }
 .tp-current { color: #e8ffed; text-decoration: underline; text-decoration-color: #85d09a; text-decoration-thickness: 2px; text-underline-offset: 4px; }
-.teleprompter-status { position: absolute; z-index: 4; top: 22px; right: 7%; max-width: min(260px,calc(100% - 32px)); overflow: hidden; padding: 6px 10px; border: 1px solid #b8dfc4; border-radius: 999px; background: #d8f0e1ed; color: #1d5030; font-size: 12px; font-weight: 700; line-height: 1.25; white-space: nowrap; text-overflow: ellipsis; pointer-events: none; }
+.teleprompter-status { display: inline-flex; align-items: center; gap: 7px; margin-top: 8px; padding: 5px 9px; border: 1px solid #b8dfc4; border-radius: 999px; background: #d8f0e1ed; color: #1d5030; font-size: 12px; font-weight: 700; line-height: 1.25; white-space: nowrap; }
+.teleprompter-status::before { content: ""; width: 7px; height: 7px; flex: 0 0 auto; border-radius: 50%; background: #1d5030; }
 .recorder-controls { padding: 22px; border-radius: 20px; background: #1a2b21; }
 .control-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 0; border-bottom: 1px solid #ffffff13; }
 .recorder-controls .button-secondary { background: #273a2e; border-color: #526b59; color: white; }

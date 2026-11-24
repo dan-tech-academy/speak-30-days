@@ -484,11 +484,6 @@ export function Recorder() {
             <div ref={teleprompterRef} data-testid="teleprompter" className={`teleprompter ${kind === "audio" ? "audio" : ""} ${mirrorText ? "mirror-text" : ""}`} style={{ fontSize }}>
               <p>{scriptNodes}</p>
             </div>
-            {phase === "recording" && scrollMode === "voice" && <div className="teleprompter-status" aria-live="polite" data-testid="voice-follow-status">
-              {voiceFollow.recognitionActive
-                ? (vi ? "Theo giọng nói" : "Following your voice")
-                : (vi ? "Theo âm lượng" : "Following your volume")}
-            </div>}
           </>}
           {phase === "countdown" && <div style={{ position: "absolute", zIndex: 3, fontSize: 100, fontWeight: 800, textShadow: "0 3px 20px #000" }}>{countdown}</div>}
           {liveStream && liveStream.getAudioTracks().length > 0 && (phase === "preview" || phase === "countdown" || phase === "recording") && <VoiceWaveform stream={liveStream} active={phase === "recording"} label={phase === "recording" ? (vi ? "Đang ghi giọng nói của bạn" : "Recording your voice") : (vi ? "Micro đang lắng nghe" : "Microphone is listening")} />}
@@ -498,6 +493,11 @@ export function Recorder() {
           <span className="eyebrow" style={{ color: "#a2d3a8" }}>{vi ? "BÀI LUYỆN TẬP" : "PRACTICE SESSION"}</span>
           <h1 style={{ margin: "9px 0 20px", fontSize: 21 }}>{vi ? "Đọc tự nhiên, từng câu một." : "Speak naturally, one line at a time."}</h1>
           <div className="timer">{timeLabel}</div>
+          {phase === "recording" && scrollMode === "voice" && <div className="teleprompter-status" aria-live="polite" data-testid="voice-follow-status">
+            {voiceFollow.recognitionActive
+              ? (vi ? "Theo giọng nói" : "Following your voice")
+              : (vi ? "Theo âm lượng" : "Following your volume")}
+          </div>}
           {phase === "recording" && elapsedSeconds >= MAX_RECORDING_SECONDS - 30 && <p className="recording-limit-note">{vi ? `Còn ${Math.max(0, MAX_RECORDING_SECONDS - elapsedSeconds)} giây (tối đa 5 phút)` : `${Math.max(0, MAX_RECORDING_SECONDS - elapsedSeconds)}s left (5 minutes max)`}</p>}
           <div className={`progress-track ${elapsedSeconds >= TARGET_SECONDS ? "over-target" : ""}`} style={{ margin: "8px 0 18px" }}><span style={{ width: `${percent}%` }} /></div>
           {phase === "preview" && <button className="button button-primary" style={{ width: "100%" }} disabled={!script || !streamReady} onClick={beginRecording}>{vi ? "Bắt đầu · đếm ngược 3 giây" : "Start · 3-second countdown"}</button>}
