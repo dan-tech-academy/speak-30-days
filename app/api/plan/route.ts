@@ -18,11 +18,24 @@ export async function GET(request: Request) {
      FROM plan_days d WHERE d.plan_id = ? ORDER BY d.day_number`,
   ).bind(plan.id).all();
   const recordings = await bindings.DB.prepare(
-    `SELECT id, day_number, kind, mime_type, size_bytes, duration_ms, created_at
-     FROM recordings WHERE user_id = ? AND plan_id = ? AND status = 'ready'
-     ORDER BY day_number, created_at DESC`,
+    `SELECT r.id, r.day_number, r.kind, r.mime_type, r.size_bytes, r.duration_ms, r.created_at,
+      v.status AS cleaned_status, v.size_bytes AS cleaned_size_bytes
+     FROM recordings r LEFT JOIN recording_versions v ON v.recording_id = r.id AND v.kind = 'cleaned'
+     WHERE r.user_id = ? AND r.plan_id = ? AND r.status = 'ready'
+     ORDER BY r.day_number, r.created_at DESC`,
   ).bind(user.id, plan.id).all();
-  return json({ plan, days: days.results, recordings: recordings.results, user });
+  return json({
+    plan,
+    days: days.results,
+    recordings: recordings.results.map((recording) => ({
+      ...recording,
+      cleaned: recording.cleaned_status ? {
+        status: recording.cleaned_status,
+        size_bytes: recording.cleaned_size_bytes,
+      } : null,
+    })),
+    user,
+  });
 }
 
 export async function POST(request: Request) {

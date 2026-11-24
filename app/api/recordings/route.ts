@@ -6,14 +6,25 @@ export async function GET(request: Request) {
   if (!user) return json({ error: "unauthorized" }, 401);
   const recordings = await appEnv().DB.prepare(
     `SELECT r.id, r.plan_id, r.day_number, r.kind, r.mime_type, r.size_bytes, r.duration_ms, r.created_at,
+      v.status AS cleaned_status, v.size_bytes AS cleaned_size_bytes,
       d.title AS day_title, p.language AS plan_language, p.status AS plan_status
      FROM recordings r
      JOIN plans p ON p.id = r.plan_id
      LEFT JOIN plan_days d ON d.plan_id = r.plan_id AND d.day_number = r.day_number
+     LEFT JOIN recording_versions v ON v.recording_id = r.id AND v.kind = 'cleaned'
      WHERE r.user_id = ? AND r.status = 'ready'
      ORDER BY r.created_at DESC`,
   ).bind(user.id).all();
-  return json({ recordings: recordings.results, user });
+  return json({
+    recordings: recordings.results.map((recording) => ({
+      ...recording,
+      cleaned: recording.cleaned_status ? {
+        status: recording.cleaned_status,
+        size_bytes: recording.cleaned_size_bytes,
+      } : null,
+    })),
+    user,
+  });
 }
 
 export async function POST(request: Request) {
