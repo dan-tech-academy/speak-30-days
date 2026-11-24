@@ -16,7 +16,6 @@ export async function DELETE(request: Request, context: RouteContext) {
   ).bind(id, user.id).first<{ id: string; r2_key: string | null; size_bytes: number }>();
   await bindings.RECORDINGS.delete(recording.r2_key);
   if (version?.r2_key) await bindings.RECORDINGS.delete(version.r2_key);
-  await bindings.RECORDINGS.delete(`users/${user.id}/recordings/${id}/transcript.json`);
   if (version) {
     let cursor: string | undefined;
     do {
@@ -27,12 +26,19 @@ export async function DELETE(request: Request, context: RouteContext) {
   }
   await bindings.DB.batch([
     bindings.DB.prepare(
-      `UPDATE users SET storage_used_bytes = MAX(0, storage_used_bytes - ?)
+      `UPDATE users SET storage_used_bytes = MAX(0, storage_used_bytes - ? - COALESCE(
+         (SELECT SUM(size_bytes) FROM recording_versions WHERE recording_id = ? AND status = 'ready'), 0
+       ))
        WHERE id = ? AND EXISTS (
          SELECT 1 FROM recordings WHERE id = ? AND user_id = ? AND status = 'ready'
        )`,
-    ).bind(recording.size_bytes + (version?.size_bytes ?? 0), user.id, id, user.id),
+    ).bind(recording.size_bytes, id, user.id, id, user.id),
     bindings.DB.prepare("DELETE FROM recordings WHERE id = ? AND user_id = ? AND status = 'ready'").bind(id, user.id),
+  ]);
+  await bindings.RECORDINGS.delete([
+    `users/${user.id}/recordings/${id}/cleaned.mp4`,
+    `users/${user.id}/recordings/${id}/cleaned.m4a`,
+    `users/${user.id}/recordings/${id}/transcript.json`,
   ]);
   return json({ ok: true });
 }
