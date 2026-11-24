@@ -127,7 +127,7 @@ async function render(request, response, directory, url) {
     : `[0:a]aselect='${selection}',asetpts=N/SR/TB${audioEnhancement}[a]`;
   const filterScript = join(directory, "filters.txt");
   await writeFile(filterScript, graph);
-  const args = ["-hide_banner", "-loglevel", "error", "-i", input, "-filter_complex_script", filterScript];
+  const args = ["-hide_banner", "-loglevel", "error", ...INPUT_OPTIONS, "-i", input, "-filter_complex_script", filterScript];
   if (video) {
     args.push("-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
       "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-c:a", "aac", "-b:a", "128k", output);
