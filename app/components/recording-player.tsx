@@ -75,6 +75,7 @@ export function RecordingPlayer({ recording, onDelete }: { recording: Recording;
         : data.error === "media_rate_limited" ? (vi ? "Bạn đã đạt giới hạn 20 lượt làm sạch hôm nay." : "You reached today's 20 clean-up limit.")
         : data.error === "media_unavailable" ? (vi ? "Tính năng làm sạch hiện chưa khả dụng." : "Clean-up is currently unavailable.")
         : (vi ? "Không thể bắt đầu làm sạch." : "Could not start clean-up."));
+      setOptionsOpen(false);
       return;
     }
     setCleaned(data.version ?? null);
@@ -83,9 +84,6 @@ export function RecordingPlayer({ recording, onDelete }: { recording: Recording;
   async function startClean(event: FormEvent) {
     event.preventDefault();
     await submitClean(cleanOptions);
-  }
-  async function retryClean() {
-    if (cleaned) await submitClean(cleaned.options);
   }
   async function remove() {
     const shouldDelete = await confirm({
@@ -131,8 +129,11 @@ export function RecordingPlayer({ recording, onDelete }: { recording: Recording;
       <div className="recording-row-actions">
         {cleaned?.status === "queued" || cleaned?.status === "processing"
           ? <span className="clean-status">{vi ? "Đang làm sạch…" : "Cleaning…"}</span>
-          : cleaned?.status !== "failed" && recording.media_available !== false
-            ? <button className="button button-secondary" onClick={() => setOptionsOpen(true)}>{vi ? "Làm sạch audio/video" : "Clean up"}</button>
+          : recording.media_available !== false
+            ? <button className="button button-secondary" onClick={() => {
+              if (cleaned?.status === "failed") setCleanOptions(cleaned.options);
+              setOptionsOpen(true);
+            }}>{vi ? "Làm sạch audio/video" : "Clean up"}</button>
             : null}
         {cleaned?.status === "ready" && <button className="button button-quiet" onClick={async () => {
           const ok = await confirm({
@@ -152,11 +153,9 @@ export function RecordingPlayer({ recording, onDelete }: { recording: Recording;
       {cleaned?.status === "failed" && (
         <div className="clean-error-row">
           <p className="clean-error">{cleanFailureMessage}</p>
-          {recording.media_available !== false && <button className="button button-secondary" onClick={() => void retryClean()}>
-            {vi ? "Thử lại" : "Retry"}
-          </button>}
         </div>
       )}
+      {cleanError && <p className="clean-error">{cleanError}</p>}
       {cleaned?.status === "ready" && (
         <div className="cleaned-controls">
           <div className="cleaned-switch" role="group" aria-label={vi ? "Chọn bản ghi để phát" : "Choose recording version"}>
@@ -186,7 +185,6 @@ export function RecordingPlayer({ recording, onDelete }: { recording: Recording;
           <label><input type="checkbox" checked={cleanOptions.cut_silence} onChange={(event) => setCleanOptions({ ...cleanOptions, cut_silence: event.target.checked })} />{vi ? "Cắt khoảng lặng dài" : "Cut long silences"}</label>
           <label><input type="checkbox" checked={cleanOptions.cut_fillers} onChange={(event) => setCleanOptions({ ...cleanOptions, cut_fillers: event.target.checked })} />{vi ? "Cắt từ đệm (ờ, à, ừm, umm)" : "Cut filler words (uh, um, hmm)"}</label>
           <p className="muted">{vi ? "Bản đã làm sạch là bản sao và sẽ dùng thêm dung lượng lưu trữ." : "The cleaned copy is separate and uses additional storage quota."}</p>
-          {cleanError && <p className="clean-error">{cleanError}</p>}
           <div className="clean-dialog-actions">
             <button className="button button-quiet" type="button" onClick={() => setOptionsOpen(false)}>{vi ? "Hủy" : "Cancel"}</button>
             <button className="button button-primary" type="submit">{vi ? "Bắt đầu" : "Start clean-up"}</button>
