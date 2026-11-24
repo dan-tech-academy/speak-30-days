@@ -19,6 +19,7 @@ export function Recorder() {
   const countdownTimerRef = useRef<number | null>(null);
   const secondTimerRef = useRef<number | null>(null);
   const startedAtRef = useRef(0);
+  const elapsedMsRef = useRef(0);
   const lastFrameAtRef = useRef(0);
   const blobUrlRef = useRef("");
   const [day, setDay] = useState(1);
@@ -153,8 +154,8 @@ export function Recorder() {
             recorder.ondataavailable = (event) => { if (event.data.size > 0) chunksRef.current.push(event.data); };
             recorder.onstop = () => {
               const recorded = new Blob(chunksRef.current, { type: recorder.mimeType || (kind === "video" ? "video/webm" : "audio/webm") });
-              const elapsed = Date.now() - startedAtRef.current;
-              if (elapsed < 10_000 && confirm(vi ? "Bản ghi dưới 10 giây. Xóa và thử lại?" : "This recording is under 10 seconds. Discard and retake?")) {
+              elapsedMsRef.current = Date.now() - startedAtRef.current;
+              if (elapsedMsRef.current < 10_000 && confirm(vi ? "Bản ghi dưới 10 giây. Xóa và thử lại?" : "This recording is under 10 seconds. Discard and retake?")) {
                 setBlob(null); setSeconds(MAX_SECONDS); setPhase("preview"); return;
               }
               if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
@@ -164,6 +165,7 @@ export function Recorder() {
             };
             recorder.start(1000);
             startedAtRef.current = Date.now();
+            elapsedMsRef.current = 0;
             lastFrameAtRef.current = 0;
             setSeconds(MAX_SECONDS);
             setPausedScroll(false);
@@ -239,7 +241,7 @@ export function Recorder() {
         return;
       }
       const xhr = new XMLHttpRequest();
-      xhr.open("PUT", `/api/recordings/${created.id}/upload?duration_ms=${(MAX_SECONDS - seconds) * 1000}`);
+      xhr.open("PUT", `/api/recordings/${created.id}/upload?duration_ms=${elapsedMsRef.current}`);
       xhr.setRequestHeader("Content-Type", blob.type || "application/octet-stream");
       xhr.upload.onprogress = (event) => { if (event.lengthComputable) setProgress(Math.round(event.loaded / event.total * 100)); };
       xhr.onerror = () => { setPhase("review"); setError(vi ? "Tải lên thất bại. Hãy thử lại." : "Upload failed. Please try again."); };
