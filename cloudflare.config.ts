@@ -1,6 +1,6 @@
 import { bindings, defineConfig, defineWorker } from "cf/config";
+import { environment, mediaEnabled } from "./lib/media-config.ts";
 
-const environment = process.env.APP_ENV || "production";
 const localD1Id = "00000000-0000-4000-8000-000000000001";
 const productionD1Id = "f8a34a5f-636f-4873-bd06-c75fb10e75a5";
 
@@ -28,11 +28,11 @@ export default defineConfig({
         id: environment === "development" ? localD1Id : productionD1Id,
       }),
       RECORDINGS: bindings.r2({ name: "speak-30-days-recordings" }),
-      MEDIA_WORKFLOW: bindings.workflow({
+      ...(mediaEnabled ? { MEDIA_WORKFLOW: bindings.workflow({
         name: "speak-30-days-clean",
         worker: "speak-30-days-media",
         exportName: "CleanRecordingWorkflow",
-      }),
+      }) } : {}),
       ANTHROPIC_API_KEY: bindings.secret(),
       ANTHROPIC_MODEL: bindings.text("claude-opus-5-5"),
       EMAIL: bindings.sendEmail(),

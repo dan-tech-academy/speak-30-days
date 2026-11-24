@@ -3,6 +3,14 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { dateInTimezone, getDayAvailability } from "./progress";
 
+type MediaWorkflowBinding = {
+  create(options: { id: string; params: { versionId: string } }): Promise<unknown>;
+  get(id: string): Promise<{ status(): Promise<{ status: string }> }>;
+};
+type AppEnvironment = Omit<typeof env, "MEDIA_WORKFLOW"> & {
+  MEDIA_WORKFLOW?: MediaWorkflowBinding;
+};
+
 export type AppUser = {
   id: string;
   email: string;
@@ -14,7 +22,7 @@ export type AppUser = {
 };
 
 export function appEnv() {
-  return env;
+  return env as unknown as AppEnvironment;
 }
 
 export function anthropicKey(): string | null {
