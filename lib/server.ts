@@ -23,7 +23,7 @@ export async function reserveAiCall(user: AppUser): Promise<boolean> {
      ON CONFLICT(user_id, day) DO UPDATE SET calls = calls + 1
      WHERE calls < ?
      RETURNING calls`,
-  ).bind(user.id, new Date().toISOString().slice(0, 10), 40).first<{ calls: number }>();
+  ).bind(user.id, todayForUser(user), 40).first<{ calls: number }>();
   return row !== null;
 }
 
