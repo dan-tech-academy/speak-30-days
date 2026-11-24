@@ -29,7 +29,7 @@ export function wordsFromWhisper(result: WhisperResult): Word[] {
     .filter((word) => word.text.trim().length > 0);
 }
 
-function isCharacterRate(language: string) {
+export function isCharacterRate(language: string) {
   return ["zh", "ja", "ko", "th"].includes(language.toLowerCase().split(/[-_]/)[0]);
 }
 

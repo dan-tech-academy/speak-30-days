@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useLocale } from "@/lib/i18n";
+import { tokenizeScript } from "@/lib/script-align";
 import { useConfirm } from "./confirm-dialog";
+import { useVoiceFollow } from "./use-voice-follow";
 import { VoiceWaveform } from "./voice-waveform";
 
 type Phase = "preview" | "countdown" | "recording" | "review" | "uploading";
@@ -18,6 +20,7 @@ export function Recorder() {
   const vi = locale === "vi";
   const videoRef = useRef<HTMLVideoElement>(null);
   const teleprompterRef = useRef<HTMLDivElement>(null);
+  const tokenSpansRef = useRef<(HTMLSpanElement | null)[]>([]);
   const streamRef = useRef<MediaStream | null>(null);
   const attachVideo = useCallback((element: HTMLVideoElement | null) => {
     videoRef.current = element;
@@ -42,6 +45,7 @@ export function Recorder() {
   const [kind, setKind] = useState<"audio" | "video">("video");
   const [streamReady, setStreamReady] = useState(false);
   const [script, setScript] = useState("");
+  const [planLanguage, setPlanLanguage] = useState("vi");
   const [phase, setPhase] = useState<Phase>("preview");
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [countdown, setCountdown] = useState(3);
@@ -49,6 +53,8 @@ export function Recorder() {
   const [error, setError] = useState("");
   const [progress, setProgress] = useState(0);
   const [mirrorText, setMirrorText] = useState(false);
+  const [scrollMode, setScrollMode] = useState<"voice" | "time">("voice");
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [pausedScroll, setPausedScroll] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [fontSize, setFontSize] = useState(21);
@@ -57,12 +63,22 @@ export function Recorder() {
   const navigatingRef = useRef(false);
   const pausedScrollRef = useRef(pausedScroll);
   const speedRef = useRef(speed);
+  const scrollModeRef = useRef(scrollMode);
+  const scriptTokens = useMemo(() => tokenizeScript(script, planLanguage), [script, planLanguage]);
+  const scriptNorms = useMemo(() => scriptTokens.map((token) => token.norm), [scriptTokens]);
+  const voiceFollow = useVoiceFollow({
+    active: phase === "recording",
+    language: planLanguage,
+    scriptNorms,
+    stream: liveStream,
+  });
 
   useEffect(() => {
     phaseRef.current = phase;
     pausedScrollRef.current = pausedScroll;
     speedRef.current = speed;
-  }, [phase, pausedScroll, speed]);
+    scrollModeRef.current = scrollMode;
+  }, [phase, pausedScroll, scrollMode, speed]);
 
   useEffect(() => {
     let cancelled = false;
@@ -74,12 +90,18 @@ export function Recorder() {
       setSpeed(Math.min(2, Math.max(.5, Number(saved.speed) || 1)));
       setFontSize(Math.min(42, Math.max(15, Number(saved.fontSize) || 21)));
       setMirrorText(Boolean(saved.mirrorText));
+      setScrollMode(saved.scrollMode === "time" ? "time" : "voice");
     } catch { /* keep defaults */ }
+    setSettingsLoaded(true);
     fetch("/api/plan").then(async (response) => {
       if (cancelled) return;
       if (response.status === 401) { location.href = "/login"; return; }
-      const result = await response.json() as { days?: Array<{ day_number: number; script?: string }> };
+      const result = await response.json() as {
+        plan?: { language?: string } | null;
+        days?: Array<{ day_number: number; script?: string }>;
+      };
       if (cancelled) return;
+      setPlanLanguage(typeof result.plan?.language === "string" ? result.plan.language : "vi");
       const dayNumber = Number(params.get("day")) || 1;
       const entry = result.days?.find((item: { day_number: number }) => item.day_number === dayNumber);
       if (!entry) { setError("day_not_found"); return; }
@@ -135,8 +157,9 @@ export function Recorder() {
   }, [script, kind]);
 
   useEffect(() => {
-    localStorage.setItem("s30_teleprompter", JSON.stringify({ speed, fontSize, mirrorText }));
-  }, [speed, fontSize, mirrorText]);
+    if (!settingsLoaded) return;
+    localStorage.setItem("s30_teleprompter", JSON.stringify({ speed, fontSize, mirrorText, scrollMode }));
+  }, [settingsLoaded, speed, fontSize, mirrorText, scrollMode]);
 
   useEffect(() => {
     const preventExit = (event: BeforeUnloadEvent) => {
@@ -157,6 +180,7 @@ export function Recorder() {
 
   function resetTeleprompter() {
     scrollOffsetRef.current = 0;
+    voiceFollow.reset();
     if (teleprompterRef.current) teleprompterRef.current.scrollTop = 0;
   }
 
@@ -263,6 +287,7 @@ export function Recorder() {
   function stopRecording() {
     if (secondTimerRef.current !== null) clearInterval(secondTimerRef.current);
     secondTimerRef.current = null;
+    voiceFollow.stop();
     if (analysisMediaRef.current?.state === "recording") analysisMediaRef.current.stop();
     if (mediaRef.current?.state === "recording") mediaRef.current.stop();
   }
@@ -274,10 +299,27 @@ export function Recorder() {
     if (phaseRef.current === "recording" && !pausedScrollRef.current && element) {
       const maxScroll = Math.max(0, element.scrollHeight - element.clientHeight);
       const elapsed = previousFrameAt === 0 ? 0 : Math.max(0, time - previousFrameAt);
-      scrollOffsetRef.current = Math.min(
-        maxScroll,
-        scrollOffsetRef.current + elapsed / (TARGET_SECONDS * 1000) * maxScroll * speedRef.current,
-      );
+      const currentOffset = Math.min(maxScroll, scrollOffsetRef.current);
+      const increment = elapsed / (TARGET_SECONDS * 1000) * maxScroll * speedRef.current;
+      let nextOffset = currentOffset;
+      if (scrollModeRef.current === "time") {
+        nextOffset = Math.min(maxScroll, currentOffset + increment);
+      } else if (voiceFollow.fallbackRef.current || time - voiceFollow.lastResultAtRef.current > 2500) {
+        if (voiceFollow.speakingRef.current) nextOffset = Math.min(maxScroll, nextOffset + increment);
+      } else {
+        if (voiceFollow.recognitionActiveRef.current && voiceFollow.cursorRef.current > 0) {
+          const token = tokenSpansRef.current[voiceFollow.cursorRef.current - 1];
+          if (token) {
+            const tokenOffset = token.getBoundingClientRect().top
+              - element.getBoundingClientRect().top + element.scrollTop;
+            const voiceTarget = Math.min(maxScroll, Math.max(0, tokenOffset - 0.3 * element.clientHeight));
+            if (voiceTarget > nextOffset) {
+              nextOffset += (voiceTarget - nextOffset) * Math.min(1, elapsed / 250);
+            }
+          }
+        }
+      }
+      scrollOffsetRef.current = Math.max(currentOffset, Math.min(maxScroll, nextOffset));
       element.scrollTop = scrollOffsetRef.current;
     }
     frameRef.current = requestAnimationFrame(scrollTeleprompter);
@@ -296,7 +338,7 @@ export function Recorder() {
       if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
       lastFrameAtRef.current = 0;
     };
-  }, [phase, pausedScroll, speed]);
+  }, [phase, pausedScroll, scrollMode, speed]);
 
   function retake() {
     resetTeleprompter();
@@ -360,6 +402,25 @@ export function Recorder() {
   const timeLabel = phase === "countdown"
     ? `0:0${countdown}`
     : `${Math.floor(elapsedSeconds / 60)}:${String(elapsedSeconds % 60).padStart(2, "0")}`;
+  const scriptNodes: ReactNode[] = [];
+  let scriptOffset = 0;
+  const highlighting = scrollMode === "voice" && voiceFollow.recognitionActive;
+  scriptTokens.forEach((token, index) => {
+    if (token.start > scriptOffset) scriptNodes.push(script.slice(scriptOffset, token.start));
+    const tokenClass = highlighting
+      ? index < voiceFollow.cursor ? "tp-spoken" : index === voiceFollow.cursor ? "tp-current" : undefined
+      : undefined;
+    scriptNodes.push(
+      <span
+        key={`script-token-${index}`}
+        ref={(element) => { tokenSpansRef.current[index] = element; }}
+        data-tp-token={index}
+        className={tokenClass}
+      >{token.text}</span>,
+    );
+    scriptOffset = token.end;
+  });
+  if (scriptOffset < script.length) scriptNodes.push(script.slice(scriptOffset));
   return (
     <main className="recorder-page">
       <div style={{ width: "min(1220px,94vw)", margin: "0 auto", paddingTop: 19, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -419,9 +480,16 @@ export function Recorder() {
             : <div className="audio-stage" style={{ width: "100%", height: "100%" }}><audio controls src={source} /></div>)}
           {phase !== "review" && kind === "video" && <video ref={attachVideo} autoPlay muted playsInline className="camera-preview mirror" />}
           {phase !== "review" && kind === "audio" && <div className="audio-stage" style={{ width: "100%", height: "100%" }} />}
-          {phase !== "review" && script && <div ref={teleprompterRef} className={`teleprompter ${kind === "audio" ? "audio" : ""} ${mirrorText ? "mirror-text" : ""}`} style={{ fontSize }}>
-            <p>{script}</p>
-          </div>}
+          {phase !== "review" && script && <>
+            <div ref={teleprompterRef} data-testid="teleprompter" className={`teleprompter ${kind === "audio" ? "audio" : ""} ${mirrorText ? "mirror-text" : ""}`} style={{ fontSize }}>
+              <p>{scriptNodes}</p>
+            </div>
+            {phase === "recording" && scrollMode === "voice" && <div className="teleprompter-status" aria-live="polite" data-testid="voice-follow-status">
+              {voiceFollow.recognitionActive
+                ? (vi ? "Theo giọng nói" : "Following your voice")
+                : (vi ? "Theo âm lượng" : "Following your volume")}
+            </div>}
+          </>}
           {phase === "countdown" && <div style={{ position: "absolute", zIndex: 3, fontSize: 100, fontWeight: 800, textShadow: "0 3px 20px #000" }}>{countdown}</div>}
           {liveStream && liveStream.getAudioTracks().length > 0 && (phase === "preview" || phase === "countdown" || phase === "recording") && <VoiceWaveform stream={liveStream} active={phase === "recording"} label={phase === "recording" ? (vi ? "Đang ghi giọng nói của bạn" : "Recording your voice") : (vi ? "Micro đang lắng nghe" : "Microphone is listening")} />}
           {phase === "recording" && <span style={{ position: "absolute", zIndex: 4, left: 18, bottom: 18, background: "#b63131", padding: "8px 12px", borderRadius: 99, fontSize: 12 }}>● REC</span>}
@@ -440,11 +508,24 @@ export function Recorder() {
             <button className="button button-secondary" onClick={retake}>{vi ? "Ghi lại" : "Retake"}</button>
           </div>}
           {phase === "uploading" && <div><p>{vi ? `Đang tải lên… ${progress}%` : `Uploading… ${progress}%`}</p><div className="progress-track"><span style={{ width: `${progress}%` }} /></div></div>}
+          <div className="control-line scroll-mode-control">
+            <span>{vi ? "Cuộn theo" : "Scroll by"}</span>
+            <div className="scroll-mode-buttons">
+              <button className="button button-secondary" aria-pressed={scrollMode === "voice"} onClick={() => setScrollMode("voice")}>{vi ? "Giọng nói" : "Voice"}</button>
+              <button className="button button-secondary" aria-pressed={scrollMode === "time"} onClick={() => setScrollMode("time")}>{vi ? "Thời gian" : "Time"}</button>
+            </div>
+          </div>
           <div className="control-line"><span>{vi ? "Tốc độ cuộn" : "Scroll speed"}</span><div><button className="button button-secondary" onClick={() => setSpeed(Math.max(.5, speed - .25))}>−</button>　{speed.toFixed(2)}x　<button className="button button-secondary" onClick={() => setSpeed(Math.min(2, speed + .25))}>+</button></div></div>
           <div className="control-line"><span>{vi ? "Cỡ chữ" : "Text size"}</span><div><button className="button button-secondary" onClick={() => setFontSize(Math.max(15, fontSize - 2))}>−</button>　{fontSize}px　<button className="button button-secondary" onClick={() => setFontSize(Math.min(42, fontSize + 2))}>+</button></div></div>
           <div className="control-line"><span>{vi ? "Phản chiếu chữ" : "Mirror text"}</span><button className="button button-secondary" aria-pressed={mirrorText} onClick={() => setMirrorText(!mirrorText)}>{mirrorText ? (vi ? "Bật" : "On") : (vi ? "Tắt" : "Off")}</button></div>
           <div className="control-line"><span>{vi ? "Cuộn tự động" : "Auto-scroll"}</span><button className="button button-secondary" aria-pressed={!pausedScroll} onClick={() => setPausedScroll(!pausedScroll)}>{pausedScroll ? (vi ? "Tiếp tục" : "Resume") : (vi ? "Tạm dừng" : "Pause")}</button></div>
-          <p className="recorder-message" style={{ marginTop: 18 }}>{vi ? "Đặt mắt gần camera. Kịch bản cuộn theo nhịp 90 giây; nói xong thì bấm Dừng (tối đa 5 phút)." : "Keep your eyes near the lens. The script scrolls at a 90-second pace; press Stop when you're done (5 minutes max)."}</p>
+          <p className="recorder-message" style={{ marginTop: 18 }}>{scrollMode === "voice"
+            ? vi
+              ? "Kịch bản cuộn theo lời bạn đọc; ngừng nói thì chữ dừng. Nói xong thì bấm Dừng (tối đa 5 phút)."
+              : "The script follows your voice and holds when you pause. Press Stop when you're done (5 minutes max)."
+            : vi
+              ? "Đặt mắt gần camera. Kịch bản cuộn theo nhịp 90 giây; nói xong thì bấm Dừng (tối đa 5 phút)."
+              : "Keep your eyes near the lens. The script scrolls at a 90-second pace; press Stop when you're done (5 minutes max)."}</p>
         </aside>
       </div>
     </main>
