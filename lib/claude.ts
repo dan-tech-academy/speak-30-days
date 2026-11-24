@@ -2,7 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { DAY_SCRIPT_SYSTEM, PERSONA_NORMALIZE_SYSTEM, PLAN_OUTLINE_SYSTEM, scriptLengthHint } from "./prompts";
 import { personaSchema, planOutlineSchema, scriptSchema } from "./schemas";
 import type { z } from "zod";
-import { appEnv } from "./server";
+import { anthropicKey, appEnv } from "./server";
 
 type ToolSpec<T extends z.ZodType> = {
   name: string;
@@ -68,7 +68,7 @@ const scriptTool = (
 
 async function runTool<T extends z.ZodType>(spec: ToolSpec<T>): Promise<z.infer<T>> {
   const bindings = appEnv();
-  const key = bindings.ANTHROPIC_API_KEY;
+  const key = anthropicKey();
   if (!key) throw new Response(JSON.stringify({ error: "ai_unavailable" }), { status: 503 });
 
   let validationError = "";

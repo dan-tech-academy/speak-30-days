@@ -1,5 +1,5 @@
 import { normalizePersona } from "@/lib/claude";
-import { appEnv, getUserFromRequest, json, reserveAiCall } from "@/lib/server";
+import { anthropicKey, appEnv, getUserFromRequest, json, reserveAiCall } from "@/lib/server";
 
 export async function POST(request: Request) {
   const user = await getUserFromRequest(request);
@@ -7,7 +7,7 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => null) as { raw_text?: unknown } | null;
   const rawText = typeof body?.raw_text === "string" ? body.raw_text : "";
   if (rawText.length < 200 || rawText.length > 30_000) return json({ error: "invalid_persona_length" }, 400);
-  if (!appEnv().ANTHROPIC_API_KEY) return json({ error: "ai_unavailable" }, 503);
+  if (!anthropicKey()) return json({ error: "ai_unavailable" }, 503);
   if (!(await reserveAiCall(user))) return json({ error: "ai_rate_limited" }, 429);
   try {
     return json({ persona: await normalizePersona(rawText) });
