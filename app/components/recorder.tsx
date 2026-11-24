@@ -22,6 +22,7 @@ export function Recorder() {
   const teleprompterRef = useRef<HTMLDivElement>(null);
   const tokenSpansRef = useRef<(HTMLSpanElement | null)[]>([]);
   const streamRef = useRef<MediaStream | null>(null);
+  const audioContextRef = useRef<AudioContext | null>(null);
   const attachVideo = useCallback((element: HTMLVideoElement | null) => {
     videoRef.current = element;
     if (element && element.srcObject !== streamRef.current) element.srcObject = streamRef.current;
@@ -68,6 +69,7 @@ export function Recorder() {
   const scriptNorms = useMemo(() => scriptTokens.map((token) => token.norm), [scriptTokens]);
   const voiceFollow = useVoiceFollow({
     active: phase === "recording" && scrollMode === "voice",
+    audioContext: audioContextRef.current,
     language: planLanguage,
     scriptNorms,
     stream: liveStream,
@@ -129,6 +131,9 @@ export function Recorder() {
       if (countdownTimerRef.current !== null) clearInterval(countdownTimerRef.current);
       if (secondTimerRef.current !== null) clearInterval(secondTimerRef.current);
       if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
+      const audioContext = audioContextRef.current;
+      audioContextRef.current = null;
+      if (audioContext && audioContext.state !== "closed") void audioContext.close().catch(() => undefined);
     };
   }, []);
 
@@ -186,6 +191,12 @@ export function Recorder() {
 
   function beginRecording() {
     if (!streamRef.current) return;
+    try {
+      if (!audioContextRef.current && typeof window.AudioContext === "function") {
+        audioContextRef.current = new window.AudioContext();
+      }
+      if (audioContextRef.current) void audioContextRef.current.resume().catch(() => undefined);
+    } catch {}
     resetTeleprompter();
     setCountdown(3);
     setPhase("countdown");
