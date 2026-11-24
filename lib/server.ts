@@ -17,6 +17,11 @@ export function appEnv() {
   return env;
 }
 
+export function anthropicKey(): string | null {
+  const key = env.ANTHROPIC_API_KEY?.trim();
+  return key && key.startsWith("sk-ant-") ? key : null;
+}
+
 export async function reserveAiCall(user: AppUser): Promise<boolean> {
   const row = await appEnv().DB.prepare(
     `INSERT INTO ai_usage(user_id, day, calls) VALUES(?, ?, 1)
