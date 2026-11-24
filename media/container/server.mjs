@@ -97,8 +97,20 @@ async function render(request, response, directory, url) {
     ? "highpass=f=80,arnndn=m=/models/sh.rnnn,afftdn=nf=-25,acompressor=threshold=-20dB:ratio=3:attack=5:release=80,loudnorm=I=-16:TP=-1.5:LRA=11"
     : "loudnorm=I=-16:TP=-1.5:LRA=11";
   const video = url.searchParams.get("kind") === "video";
+  const frameSegments = plan.segments.map(([start, end]) => {
+    const startFrame = Math.ceil(start * 30 / 1000);
+    const endFrame = Math.max(startFrame + 1, Math.ceil(end * 30 / 1000));
+    return { startFrame, endFrame };
+  });
+  const videoSelection = frameSegments
+    .map(({ startFrame, endFrame }) => `gte(n,${startFrame})*lt(n,${endFrame})`)
+    .join("+");
+  const videoAudioSelection = frameSegments
+    .map(({ startFrame, endFrame }) =>
+      `gte(t,${(startFrame / 30).toFixed(6)})*lt(t,${(endFrame / 30).toFixed(6)})`)
+    .join("+");
   const graph = video
-    ? `[0:v]select='${selection}',setpts=N/FRAME_RATE/TB,scale=w='min(1280,iw)':h='min(720,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=yuv420p[v];[0:a]aselect='${selection}',asetpts=N/SR/TB,${audioChain}[a]`
+    ? `[0:v]fps=30,select='${videoSelection}',setpts=N/30/TB,scale=w='min(1280,iw)':h='min(720,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=yuv420p[v];[0:a]aselect='${videoAudioSelection}',asetpts=N/SR/TB,${audioChain}[a]`
     : `[0:a]aselect='${selection}',asetpts=N/SR/TB,${audioChain}[a]`;
   const filterScript = join(directory, "filters.txt");
   await writeFile(filterScript, graph);
