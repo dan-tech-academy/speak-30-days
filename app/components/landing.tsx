@@ -2,23 +2,21 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { getLocale, type Locale } from "@/lib/i18n";
+import { useLocale } from "@/lib/i18n";
 import { CameraIcon } from "./icons";
 
 export function Landing() {
-  const [locale, setLocale] = useState<Locale>("vi");
+  const locale = useLocale();
   const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => { document.documentElement.lang = locale; }, [locale]);
   useEffect(() => {
-    setLocale(getLocale());
-    document.documentElement.lang = getLocale();
     fetch("/api/me").then(async (response) => {
       setSignedIn(response.ok);
       if (response.ok && !document.cookie.split(";").some((part) => part.trim().startsWith("s30_locale="))) {
         const { user } = await response.json() as { user: { ui_locale: string } };
         if (user.ui_locale === "en" || user.ui_locale === "vi") {
-          setLocale(user.ui_locale);
-          document.documentElement.lang = user.ui_locale;
           document.cookie = `s30_locale=${user.ui_locale}; Path=/; Max-Age=31536000; SameSite=Lax`;
+          window.dispatchEvent(new CustomEvent("s30-locale"));
         }
       }
     }).catch(() => undefined);

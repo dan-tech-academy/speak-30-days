@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { dateInTimezone, getCurrentStreak, getDayAvailability, type Completion } from "@/lib/progress";
-import { getLocale, type Locale } from "@/lib/i18n";
+import { useLocale } from "@/lib/i18n";
 import { FlameIcon } from "./icons";
 
 type PlanData = {
@@ -17,12 +17,11 @@ const themes = {
 };
 
 export function Dashboard() {
-  const [locale, setLocale] = useState<Locale>("vi");
+  const locale = useLocale();
   const vi = locale === "vi";
   const [data, setData] = useState<PlanData | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
-    setLocale(getLocale());
     fetch("/api/plan").then(async (response) => {
       if (response.status === 401) { location.href = "/login"; return; }
       const result = await response.json() as PlanData;

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { getLocale, type Locale } from "@/lib/i18n";
+import { useLocale } from "@/lib/i18n";
 import { RecordingPlayer, type Recording } from "./recording-player";
 
 type LibraryData = {
@@ -10,7 +10,7 @@ type LibraryData = {
 };
 
 export function Library() {
-  const [locale, setLocale] = useState<Locale>("vi");
+  const locale = useLocale();
   const vi = locale === "vi";
   const [data, setData] = useState<LibraryData | null>(null);
   const [error, setError] = useState("");
@@ -20,7 +20,7 @@ export function Library() {
     const result = await response.json() as LibraryData;
     setData({ recordings: result.recordings });
   }
-  useEffect(() => { setLocale(getLocale()); void load().catch(() => setError("Could not load your recordings.")); }, []);
+  useEffect(() => { void load().catch(() => setError("Could not load your recordings.")); }, []);
   if (error) return <main className="content"><p className="error">{error}</p></main>;
   if (!data) return <main className="content"><p className="muted">{vi ? "Đang tải thư viện…" : "Loading your library…"}</p></main>;
   const recordings = data.recordings ?? [];

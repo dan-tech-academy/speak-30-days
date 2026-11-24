@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getLocale, type Locale } from "@/lib/i18n";
+import { useLocale } from "@/lib/i18n";
 
 type Phase = "preview" | "countdown" | "recording" | "review" | "uploading";
 const MAX_SECONDS = 90;
 
 export function Recorder() {
-  const [locale, setLocale] = useState<Locale>("vi");
+  const locale = useLocale();
   const vi = locale === "vi";
   const videoRef = useRef<HTMLVideoElement>(null);
   const teleprompterRef = useRef<HTMLDivElement>(null);
@@ -43,7 +43,6 @@ export function Recorder() {
   const [level, setLevel] = useState(0);
 
   useEffect(() => {
-    setLocale(getLocale());
     const params = new URLSearchParams(location.search);
     setDay(Number(params.get("day")) || 1);
     setKind(params.get("kind") === "audio" ? "audio" : "video");

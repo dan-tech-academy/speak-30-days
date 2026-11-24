@@ -2,13 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { getLocale, type Locale } from "@/lib/i18n";
+import { useState } from "react";
+import { useLocale } from "@/lib/i18n";
 
 export function LoginForm() {
   const router = useRouter();
-  const [locale, setLocale] = useState<Locale>("vi");
-  useEffect(() => { setLocale(getLocale()); }, []);
+  const locale = useLocale();
   const vi = locale === "vi";
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");

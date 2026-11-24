@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { dateInTimezone, getDayAvailability, type Completion } from "@/lib/progress";
-import { getLocale, type Locale } from "@/lib/i18n";
+import { useLocale } from "@/lib/i18n";
 import { RecordingPlayer, type Recording } from "./recording-player";
 import { CameraIcon, MicrophoneIcon, TimerIcon } from "./icons";
 
@@ -15,7 +15,7 @@ type Data = {
 };
 
 export function DayView({ dayNumber }: { dayNumber: number }) {
-  const [locale, setLocale] = useState<Locale>("vi");
+  const locale = useLocale();
   const vi = locale === "vi";
   const [data, setData] = useState<Data | null>(null);
   const [mode, setMode] = useState<"audio" | "video">("video");
@@ -30,7 +30,7 @@ export function DayView({ dayNumber }: { dayNumber: number }) {
     const result = await response.json() as Data;
     setData(result);
   }
-  useEffect(() => { setLocale(getLocale()); void load(); }, []);
+  useEffect(() => { void load(); }, []);
 
   const day = data?.days.find((item) => item.day_number === dayNumber);
   const today = useMemo(() => data ? dateInTimezone(new Date(), data.user.timezone) : "", [data]);
