@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+export const MAX_RECORDING_BYTES = 100 * 1024 * 1024;
+
 export const personaSchema = z.object({
   display_name: z.string(),
   detected_language: z.string(),
@@ -38,7 +40,7 @@ export const recordingCreateSchema = z.object({
   day_number: z.number().int().min(1).max(30),
   kind: z.enum(["audio", "video"]),
   mime_type: z.string().max(160).regex(/^(audio|video)\/(mp4|webm|ogg)(\s*;.*)?$/i),
-  size_bytes: z.number().int().positive().max(60 * 1024 * 1024),
+  size_bytes: z.number().int().positive().max(MAX_RECORDING_BYTES),
 }).refine((recording) => recording.mime_type.toLowerCase().startsWith(`${recording.kind}/`), {
   message: "Recording kind and MIME type must match",
   path: ["mime_type"],
