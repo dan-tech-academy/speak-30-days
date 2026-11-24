@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { dateInTimezone, getCurrentStreak, getDayAvailability, type Completion } from "@/lib/progress";
 import { getLocale, type Locale } from "@/lib/i18n";
+import { FlameIcon } from "./icons";
 
 type PlanData = {
   plan: { id: string; language: string; start_date: string } | null;
@@ -48,7 +49,7 @@ export function Dashboard() {
           <p className="muted">{vi ? `Ngôn ngữ luyện tập: ${data.plan.language} · Bắt đầu ${data.plan.start_date}` : `Practice language: ${data.plan.language} · Started ${data.plan.start_date}`}</p>
         </div>
         <div style={{ display: "flex", gap: 12 }}>
-          <div className="card stat-card"><div className="stat-big">🔥 {streak}</div><div className="muted" style={{ fontSize: 12 }}>{vi ? "ngày streak" : "day streak"}</div></div>
+          <div className="card stat-card"><div className="stat-big" style={{ display: "flex", alignItems: "center", gap: 8 }}><FlameIcon size={24} />{streak}</div><div className="muted" style={{ fontSize: 12 }}>{vi ? "ngày streak" : "day streak"}</div></div>
           <div className="card stat-card"><div className="stat-big">{completeCount}/30</div><div className="muted" style={{ fontSize: 12 }}>{vi ? "ngày hoàn thành" : "days completed"}</div></div>
         </div>
       </div>
