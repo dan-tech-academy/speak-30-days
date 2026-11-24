@@ -1,4 +1,5 @@
 import { recordingCleanOptionsSchema } from "@/lib/schemas";
+import { reconcileWorkflowVersion } from "@/lib/media-workflow";
 import { appEnv, getUserFromRequest, json, todayForUser } from "@/lib/server";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -48,21 +49,25 @@ export async function GET(request: Request, context: RouteContext) {
   const user = await getUserFromRequest(request);
   if (!user) return json({ error: "unauthorized" }, 401);
   const { id } = await context.params;
-  const version = await findVersion(id, user.id);
+  const row = await findVersion(id, user.id);
+  const version = row ? await reconcileWorkflowVersion(row, user.id) : null;
   return version ? json({ version: dto(version) }) : json({ error: "version_not_found" }, 404);
 }
 
 export async function POST(request: Request, context: RouteContext) {
   const user = await getUserFromRequest(request);
   if (!user) return json({ error: "unauthorized" }, 401);
-  const { id } = await context.params;
   const bindings = appEnv();
+  const workflow = bindings.MEDIA_WORKFLOW;
+  const { id } = await context.params;
+  const row = await findVersion(id, user.id);
+  const existing = row ? await reconcileWorkflowVersion(row, user.id) : null;
+  if (!workflow) return json({ error: "media_unavailable" }, 503);
   const recording = await bindings.DB.prepare(
     `SELECT id, size_bytes FROM recordings
      WHERE id = ? AND user_id = ? AND status = 'ready'`,
   ).bind(id, user.id).first<{ id: string; size_bytes: number }>();
   if (!recording) return json({ error: "recording_not_found" }, 404);
-  const existing = await findVersion(id, user.id);
   if (existing && ["queued", "processing"].includes(existing.status)) {
     return json({ error: "processing_in_progress" }, 409);
   }
@@ -103,7 +108,7 @@ export async function POST(request: Request, context: RouteContext) {
      VALUES(?, ?, ?, 'cleaned', 'queued', ?, ?, ?)`,
   ).bind(versionId, id, user.id, JSON.stringify(parsed.data), now, now).run();
   try {
-    await bindings.MEDIA_WORKFLOW.create({ id: versionId, params: { versionId } });
+    await workflow.create({ id: versionId, params: { versionId } });
   } catch (error) {
     await bindings.DB.prepare(
       "UPDATE recording_versions SET status = 'failed', error = 'workflow_unavailable', updated_at = ? WHERE id = ?",
@@ -120,7 +125,8 @@ export async function DELETE(request: Request, context: RouteContext) {
   if (!user) return json({ error: "unauthorized" }, 401);
   const { id } = await context.params;
   const bindings = appEnv();
-  const version = await findVersion(id, user.id);
+  const row = await findVersion(id, user.id);
+  const version = row ? await reconcileWorkflowVersion(row, user.id) : null;
   if (!version) return json({ error: "version_not_found" }, 404);
   if (version.status === "queued" || version.status === "processing") {
     return json({ error: "processing_in_progress" }, 409);

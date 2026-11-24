@@ -1,15 +1,31 @@
 import { generatePlan } from "@/lib/claude";
 import { requestPlanSchema } from "@/lib/schemas";
+import { reconcileWorkflowVersion } from "@/lib/media-workflow";
 import { anthropicKey, appEnv, getUserFromRequest, json, reserveAiCall } from "@/lib/server";
 import { dateInTimezone, weekTheme } from "@/lib/progress";
+
+type RecordingRow = {
+  id: string;
+  day_number: number;
+  kind: "audio" | "video";
+  mime_type: string;
+  size_bytes: number;
+  duration_ms: number | null;
+  created_at: number;
+  cleaned_id: string | null;
+  cleaned_status: string | null;
+  cleaned_size_bytes: number | null;
+  cleaned_updated_at: number | null;
+};
 
 export async function GET(request: Request) {
   const user = await getUserFromRequest(request);
   if (!user) return json({ error: "unauthorized" }, 401);
   const bindings = appEnv();
+  const mediaAvailable = Boolean(bindings.MEDIA_WORKFLOW);
   const plan = await bindings.DB.prepare("SELECT * FROM plans WHERE user_id = ? AND status = 'active'")
     .bind(user.id).first<{ id: string; language: string; start_date: string }>();
-  if (!plan) return json({ plan: null, days: [], recordings: [], user });
+  if (!plan) return json({ plan: null, days: [], recordings: [], user, media_available: mediaAvailable });
   const days = await bindings.DB.prepare(
     `SELECT d.day_number, d.week_theme, d.title, d.goal, d.completed_at,
       d.completed_local_date,
@@ -19,21 +35,36 @@ export async function GET(request: Request) {
   ).bind(plan.id).all();
   const recordings = await bindings.DB.prepare(
     `SELECT r.id, r.day_number, r.kind, r.mime_type, r.size_bytes, r.duration_ms, r.created_at,
-      v.status AS cleaned_status, v.size_bytes AS cleaned_size_bytes
+      v.id AS cleaned_id, v.status AS cleaned_status, v.size_bytes AS cleaned_size_bytes,
+      v.updated_at AS cleaned_updated_at
      FROM recordings r LEFT JOIN recording_versions v ON v.recording_id = r.id AND v.kind = 'cleaned'
      WHERE r.user_id = ? AND r.plan_id = ? AND r.status = 'ready'
      ORDER BY r.day_number, r.created_at DESC`,
-  ).bind(user.id, plan.id).all();
+  ).bind(user.id, plan.id).all<RecordingRow>();
+  const reconciledRecordings = await Promise.all(recordings.results.map(async (recording) => {
+    if (!recording.cleaned_id || typeof recording.cleaned_updated_at !== "number"
+      || (recording.cleaned_status !== "queued" && recording.cleaned_status !== "processing")) {
+      return recording;
+    }
+    const version = await reconcileWorkflowVersion({
+      id: recording.cleaned_id,
+      status: recording.cleaned_status,
+      updated_at: recording.cleaned_updated_at,
+    }, user.id);
+    return { ...recording, cleaned_status: version.status };
+  }));
   return json({
     plan,
     days: days.results,
-    recordings: recordings.results.map((recording) => ({
+    recordings: reconciledRecordings.map((recording) => ({
       ...recording,
+      media_available: mediaAvailable,
       cleaned: recording.cleaned_status ? {
         status: recording.cleaned_status,
         size_bytes: recording.cleaned_size_bytes,
       } : null,
     })),
+    media_available: mediaAvailable,
     user,
   });
 }
