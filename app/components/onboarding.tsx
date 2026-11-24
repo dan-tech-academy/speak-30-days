@@ -10,6 +10,9 @@ type Persona = {
   expertise: string[]; goals: string[]; audience: string; stories: string[]; opinions: string[];
   interests: string[]; communication_style: string; speaking_improvements: string[];
 };
+type PersonaDraft = Omit<Persona, "expertise" | "goals" | "stories" | "opinions" | "interests" | "speaking_improvements"> & {
+  expertise: string; goals: string; stories: string; opinions: string; interests: string; speaking_improvements: string;
+};
 
 const languages = [
   ["vi", "Vietnamese"], ["en", "English"], ["ja", "Japanese"], ["zh", "Chinese"], ["es", "Spanish"],
@@ -18,7 +21,7 @@ const languages = [
   ["tr", "Turkish"], ["pl", "Polish"], ["nl", "Dutch"], ["sv", "Swedish"], ["ms", "Malay"],
 ];
 
-const fields: Array<{ key: keyof Persona; label: string; multiline?: boolean }> = [
+const fields: Array<{ key: keyof PersonaDraft; label: string; multiline?: boolean }> = [
   { key: "display_name", label: "Name" }, { key: "detected_language", label: "Detected language" },
   { key: "profession", label: "Profession" }, { key: "current_work", label: "Current work", multiline: true },
   { key: "expertise", label: "Areas of expertise (one per line)", multiline: true },
@@ -31,12 +34,33 @@ const fields: Array<{ key: keyof Persona; label: string; multiline?: boolean }> 
   { key: "speaking_improvements", label: "Speaking improvements (one per line)", multiline: true },
 ];
 
-function stringValue(value: string | string[]) {
-  return Array.isArray(value) ? value.join("\n") : value;
+function toPersonaDraft(persona: Persona): PersonaDraft {
+  return {
+    ...persona,
+    expertise: persona.expertise.join("\n"),
+    goals: persona.goals.join("\n"),
+    stories: persona.stories.join("\n"),
+    opinions: persona.opinions.join("\n"),
+    interests: persona.interests.join("\n"),
+    speaking_improvements: persona.speaking_improvements.join("\n"),
+  };
 }
-function updatePersona(persona: Persona, key: keyof Persona, value: string): Persona {
-  const previous = persona[key];
-  return { ...persona, [key]: Array.isArray(previous) ? value.split("\n").map((line) => line.trim()).filter(Boolean) : value };
+
+function fromPersonaDraft(draft: PersonaDraft): Persona {
+  const splitLines = (value: string) => value.split("\n").map((line) => line.trim()).filter(Boolean);
+  return {
+    ...draft,
+    expertise: splitLines(draft.expertise),
+    goals: splitLines(draft.goals),
+    stories: splitLines(draft.stories),
+    opinions: splitLines(draft.opinions),
+    interests: splitLines(draft.interests),
+    speaking_improvements: splitLines(draft.speaking_improvements),
+  };
+}
+
+function updatePersona(persona: PersonaDraft, key: keyof PersonaDraft, value: string): PersonaDraft {
+  return { ...persona, [key]: value };
 }
 
 export function Onboarding() {
@@ -45,7 +69,7 @@ export function Onboarding() {
   const vi = locale === "vi";
   const [step, setStep] = useState(1);
   const [rawText, setRawText] = useState("");
-  const [persona, setPersona] = useState<Persona | null>(null);
+  const [persona, setPersona] = useState<PersonaDraft | null>(null);
   const [language, setLanguage] = useState("");
   const [timezone, setTimezone] = useState("");
   const [hasPlan, setHasPlan] = useState(false);
@@ -76,7 +100,7 @@ export function Onboarding() {
           : (vi ? "Không thể xử lý persona lúc này." : "Couldn't process the persona right now."));
       return;
     }
-    setPersona(result.persona);
+    setPersona(toPersonaDraft(result.persona));
     setLanguage(result.persona.detected_language || "vi");
     setStep(2);
   }
@@ -86,15 +110,16 @@ export function Onboarding() {
       ? "Tạo lộ trình mới sẽ lưu trữ lộ trình hiện tại. Tiếp tục?"
       : "Creating a new plan will archive your current plan. Continue?")) return;
     if (!persona) return;
+    const savedPersona = fromPersonaDraft(persona);
     setBusy(true); setError("");
     const saveResponse = await fetch("/api/persona", {
-      method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ raw_text: rawText, persona }),
+      method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify({ raw_text: rawText, persona: savedPersona }),
     });
     const saved = await saveResponse.json() as { error?: string };
     if (!saveResponse.ok) { setBusy(false); setError(vi ? "Không thể lưu persona." : "Couldn't save your persona."); return; }
     const response = await fetch("/api/plan", {
       method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ language: language.trim() || persona.detected_language, timezone }),
+      body: JSON.stringify({ language: language.trim() || savedPersona.detected_language, timezone }),
     });
     const result = await response.json() as { error?: string };
     setBusy(false);
@@ -145,8 +170,8 @@ export function Onboarding() {
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(240px,1fr))", gap: 14 }}>
             {fields.map(({ key, label, multiline }) => <label key={key} className="label">{label}
               {multiline
-                ? <textarea className="input" rows={key === "stories" || key === "current_work" ? 3 : 2} value={stringValue(persona[key])} onChange={(event) => setPersona(updatePersona(persona, key, event.target.value))} style={{ resize: "vertical", marginTop: 7 }} />
-                : <input className="input" value={stringValue(persona[key])} onChange={(event) => setPersona(updatePersona(persona, key, event.target.value))} style={{ marginTop: 7 }} />}
+                ? <textarea className="input" rows={key === "stories" || key === "current_work" ? 3 : 2} value={persona[key]} onChange={(event) => setPersona(updatePersona(persona, key, event.target.value))} style={{ resize: "vertical", marginTop: 7 }} />
+                : <input className="input" value={persona[key]} onChange={(event) => setPersona(updatePersona(persona, key, event.target.value))} style={{ marginTop: 7 }} />}
             </label>)}
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", marginTop: 18 }}>
