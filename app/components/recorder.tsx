@@ -271,7 +271,16 @@ export function Recorder() {
   return (
     <main className="recorder-page">
       <div style={{ width: "min(1220px,94vw)", margin: "0 auto", paddingTop: 19, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <Link href={`/day/${day}`} style={{ color: "#d9e9de", fontSize: 14 }}>← {vi ? `Ngày ${day}` : `Day ${day}`}</Link>
+        <Link
+          href={`/day/${day}`}
+          onClick={(event) => {
+            if (
+              (phase === "countdown" || phase === "recording" || phase === "review" || phase === "uploading")
+              && !confirm(vi ? "Bạn sẽ mất bản ghi chưa lưu nếu rời trang. Tiếp tục?" : "You'll lose this unsaved recording if you leave. Continue?")
+            ) event.preventDefault();
+          }}
+          style={{ color: "#d9e9de", fontSize: 14 }}
+        >← {vi ? `Ngày ${day}` : `Day ${day}`}</Link>
         <span style={{ color: "#b7c9bc", fontSize: 13 }}>{kind === "video" ? (vi ? "Ghi hình camera" : "Camera video") : (vi ? "Ghi âm" : "Audio recording")}</span>
       </div>
       {error && <p className="error" style={{ width: "min(1220px,94vw)", margin: "15px auto 0" }}>{error === "ai_unavailable"
