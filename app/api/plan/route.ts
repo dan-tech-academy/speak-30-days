@@ -1,6 +1,6 @@
 import { generatePlan } from "@/lib/claude";
 import { requestPlanSchema } from "@/lib/schemas";
-import { appEnv, getUserFromRequest, json } from "@/lib/server";
+import { appEnv, getUserFromRequest, json, reserveAiCall } from "@/lib/server";
 import { dateInTimezone, weekTheme } from "@/lib/progress";
 
 export async function GET(request: Request) {
@@ -42,6 +42,8 @@ export async function POST(request: Request) {
   } catch {
     return json({ error: "invalid_timezone" }, 400);
   }
+  if (!bindings.ANTHROPIC_API_KEY) return json({ error: "ai_unavailable" }, 503);
+  if (!(await reserveAiCall(user))) return json({ error: "ai_rate_limited" }, 429);
   let outline;
   try {
     outline = await generatePlan(JSON.parse(personaRow.profile_json), language);

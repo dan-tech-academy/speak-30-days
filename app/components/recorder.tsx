@@ -270,7 +270,11 @@ export function Recorder() {
         <Link href={`/day/${day}`} style={{ color: "#d9e9de", fontSize: 14 }}>← {vi ? `Ngày ${day}` : `Day ${day}`}</Link>
         <span style={{ color: "#b7c9bc", fontSize: 13 }}>{kind === "video" ? (vi ? "Ghi hình camera" : "Camera video") : (vi ? "Ghi âm" : "Audio recording")}</span>
       </div>
-      {error && <p className="error" style={{ width: "min(1220px,94vw)", margin: "15px auto 0" }}>{error === "ai_unavailable" ? (vi ? "AI chưa được cấu hình." : "AI is not configured.") : error}</p>}
+      {error && <p className="error" style={{ width: "min(1220px,94vw)", margin: "15px auto 0" }}>{error === "ai_unavailable"
+        ? (vi ? "AI chưa được cấu hình." : "AI is not configured.")
+        : error === "ai_rate_limited"
+          ? (vi ? "Bạn đã đạt giới hạn 40 lượt AI hôm nay. Hãy thử lại ngày mai." : "You've reached today's 40 AI calls. Try again tomorrow.")
+          : error}</p>}
       <div className="recorder-layout">
         <section className="camera-stage">
           {phase === "review" && blob && (kind === "video"

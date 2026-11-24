@@ -69,6 +69,8 @@ export function Onboarding() {
     if (!response.ok) {
       setError(result.error === "ai_unavailable"
         ? (vi ? "AI chưa được cấu hình. Hãy thử lại sau." : "AI is not configured yet. Try again later.")
+        : result.error === "ai_rate_limited"
+          ? (vi ? "Bạn đã đạt giới hạn 40 lượt AI hôm nay. Hãy thử lại ngày mai." : "You've reached today's 40 AI calls. Try again tomorrow.")
         : result.error === "invalid_persona_length"
           ? (vi ? "Persona cần từ 200 đến 30.000 ký tự." : "Persona must be between 200 and 30,000 characters.")
           : (vi ? "Không thể xử lý persona lúc này." : "Couldn't process the persona right now."));
@@ -99,6 +101,8 @@ export function Onboarding() {
     if (!response.ok) {
       setError(result.error === "ai_unavailable"
         ? (vi ? "AI chưa được cấu hình. Persona đã được lưu; bạn có thể tạo lộ trình sau." : "AI is not configured. Your persona is saved; you can create the plan later.")
+        : result.error === "ai_rate_limited"
+          ? (vi ? "Bạn đã đạt giới hạn 40 lượt AI hôm nay. Hãy thử lại ngày mai." : "You've reached today's 40 AI calls. Try again tomorrow.")
         : (vi ? "Không thể tạo lộ trình lúc này." : "Couldn't generate your plan right now."));
       return;
     }

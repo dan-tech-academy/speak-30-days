@@ -50,6 +50,8 @@ export function DayView({ dayNumber }: { dayNumber: number }) {
       .catch((cause: Error) => {
         if (!cancelled) setError(cause.message === "ai_unavailable"
           ? (vi ? "AI chưa được cấu hình. Hãy thử lại sau." : "AI is not configured yet. Try again later.")
+          : cause.message === "ai_rate_limited"
+            ? (vi ? "Bạn đã đạt giới hạn 40 lượt AI hôm nay. Hãy thử lại ngày mai." : "You've reached today's 40 AI calls. Try again tomorrow.")
           : (vi ? "Không thể tạo kịch bản. Hãy thử lại." : "Couldn't generate the script. Please retry."));
       })
       .finally(() => { if (!cancelled) setBusy(false); });
@@ -80,8 +82,11 @@ export function DayView({ dayNumber }: { dayNumber: number }) {
           <h2 style={{ margin: 0, fontSize: 18 }}>{vi ? "Kịch bản của bạn" : "Your script"}</h2>
           {activeScript && dayRecordings.length === 0 && <button className="button button-quiet" onClick={async () => {
             setBusy(true); const response = await fetch(`/api/plan/days/${dayNumber}/script?regenerate=1`, { method: "POST" });
-            const result = await response.json() as { script?: string }; setBusy(false);
+            const result = await response.json() as { error?: string; script?: string }; setBusy(false);
             if (response.ok && result.script) setScript(result.script);
+            else setError(result.error === "ai_rate_limited"
+              ? (vi ? "Bạn đã đạt giới hạn 40 lượt AI hôm nay. Hãy thử lại ngày mai." : "You've reached today's 40 AI calls. Try again tomorrow.")
+              : (vi ? "Không thể tạo lại kịch bản. Hãy thử lại." : "Couldn't regenerate the script. Please retry."));
           }}>{vi ? "Tạo lại" : "Regenerate"}</button>}
         </div>
         {busy && <p className="muted">{vi ? "Đang viết kịch bản cá nhân hóa…" : "Writing your personal script…"}</p>}

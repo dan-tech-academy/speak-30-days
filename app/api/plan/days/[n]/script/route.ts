@@ -1,5 +1,5 @@
 import { generateScript } from "@/lib/claude";
-import { appEnv, dayIsAvailable, getUserFromRequest, json } from "@/lib/server";
+import { appEnv, dayIsAvailable, getUserFromRequest, json, reserveAiCall } from "@/lib/server";
 
 type RouteContext = { params: Promise<{ n: string }> };
 
@@ -32,6 +32,8 @@ export async function POST(request: Request, context: RouteContext) {
       .bind(plan.id, dayNumber).all<{ title: string }>(),
   ]);
   if (!personaRow) return json({ error: "persona_required" }, 400);
+  if (!bindings.ANTHROPIC_API_KEY) return json({ error: "ai_unavailable" }, 503);
+  if (!(await reserveAiCall(user))) return json({ error: "ai_rate_limited" }, 429);
   try {
     const result = await generateScript(
       JSON.parse(personaRow.profile_json), plan.language, day, previousRows.results.map((row) => row.title),
