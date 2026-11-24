@@ -494,7 +494,7 @@ export function Recorder() {
           <h1 style={{ margin: "9px 0 20px", fontSize: 21 }}>{vi ? "Đọc tự nhiên, từng câu một." : "Speak naturally, one line at a time."}</h1>
           <div className="timer">{timeLabel}</div>
           {phase === "recording" && scrollMode === "voice" && <div className="teleprompter-status" aria-live="polite" data-testid="voice-follow-status">
-            {voiceFollow.recognitionActive
+            {voiceFollow.following === "voice"
               ? (vi ? "Theo giọng nói" : "Following your voice")
               : (vi ? "Theo âm lượng" : "Following your volume")}
           </div>}
