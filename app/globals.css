@@ -92,13 +92,13 @@ button { cursor: pointer; }
 .progress-track span { display: block; height: 100%; background: #85d09a; transition: width .2s; }
 .recorder-message { padding: 14px; border-radius: 12px; background: #26382d; color: #d2e2d5; font-size: 13px; line-height: 1.5; }
 @media (max-width: 760px) {
-  .topbar { height: 64px; gap: 8px; padding: 0 12px; }
-  .brand { gap: 7px; font-size: 15px; white-space: nowrap; }
-  .brand-mark { width: 28px; height: 28px; }
-  .nav-actions { gap: 5px; }
-  .nav-actions .button { min-height: 36px; padding: 0 8px; font-size: 12px; }
-  .nav-actions .button-quiet { padding: 0 6px; }
-  .nav-links { gap: 8px; font-size: 11px; white-space: nowrap; }
+  .topbar { height: 64px; gap: 4px; padding: 0 8px; }
+  .brand { gap: 5px; font-size: 14px; white-space: nowrap; }
+  .brand-mark { width: 26px; height: 26px; }
+  .nav-actions { gap: 4px; }
+  .nav-actions .button { min-height: 34px; padding: 0 6px; font-size: 11px; white-space: nowrap; }
+  .nav-actions .button-quiet { padding: 0 4px; }
+  .nav-links { gap: 6px; font-size: 11px; white-space: nowrap; }
   .hero { padding: 55px 6vw 60px; }
   .hero-inner { grid-template-columns: 1fr; gap: 30px; }
   .hero-art { max-width: 300px; }
