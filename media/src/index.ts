@@ -246,6 +246,9 @@ export class CleanRecordingWorkflow extends WorkflowEntrypoint<MediaEnv, Params>
   }
 
   private async stop(metadata: Metadata, prefix: string) {
+    await this.env.RECORDINGS.delete(
+      `users/${metadata.userId}/recordings/${metadata.recordingId}/transcript.json`,
+    );
     await this.cleanWork(prefix);
     await this.env.DB.prepare("DELETE FROM recording_versions WHERE id = ? AND user_id = ?")
       .bind(metadata.versionId, metadata.userId).run();
