@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { advanceCursor, tokenizeScript, tokenizeSpoken } from "./script-align";
 
 describe("script alignment", () => {
@@ -71,5 +71,25 @@ describe("script alignment", () => {
   ])("keeps exact source offsets for %s script tokens", (language, script) => {
     expect(tokenizeScript(script, language).every((token) =>
       script.slice(token.start, token.end) === token.text)).toBe(true);
+  });
+
+  it("preserves word tokens and offsets without Intl.Segmenter", () => {
+    const originalIntl = Intl;
+    vi.stubGlobal("Intl", new Proxy(originalIntl, {
+      get(target, property, receiver) {
+        return property === "Segmenter" ? undefined : Reflect.get(target, property, receiver);
+      },
+    }));
+    try {
+      const script = "नमस्ते don't stop";
+      const tokens = tokenizeScript(script, "en");
+      expect(tokens.map(({ text, start, end }) => ({ text, start, end }))).toEqual([
+        { text: "नमस्ते", start: 0, end: 6 },
+        { text: "don't", start: 7, end: 12 },
+        { text: "stop", start: 13, end: 17 },
+      ]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

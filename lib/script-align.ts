@@ -3,14 +3,25 @@ import { isCharacterRate } from "./speech-metrics";
 
 export type ScriptToken = { text: string; norm: string; start: number; end: number };
 
+const WORD_TOKEN_PATTERN = /[\p{L}\p{M}\p{N}]+(?:['’][\p{L}\p{M}\p{N}]+)*/gu;
+
 function wordSegments(text: string, language: string) {
   const base = language.toLowerCase().split(/[-_]/, 1)[0] || undefined;
+  const fallback = () => Array.from(text.matchAll(WORD_TOKEN_PATTERN), (match) => ({
+    segment: match[0],
+    index: match.index ?? 0,
+  }));
+  if (typeof Intl.Segmenter !== "function") return fallback();
   try {
     return Array.from(new Intl.Segmenter(base, { granularity: "word" }).segment(text))
       .filter((segment) => segment.isWordLike);
   } catch {
-    return Array.from(new Intl.Segmenter(undefined, { granularity: "word" }).segment(text))
-      .filter((segment) => segment.isWordLike);
+    try {
+      return Array.from(new Intl.Segmenter(undefined, { granularity: "word" }).segment(text))
+        .filter((segment) => segment.isWordLike);
+    } catch {
+      return fallback();
+    }
   }
 }
 
