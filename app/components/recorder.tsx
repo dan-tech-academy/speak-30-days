@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale } from "@/lib/i18n";
 import { useConfirm } from "./confirm-dialog";
+import { VoiceWaveform } from "./voice-waveform";
 
 type Phase = "preview" | "countdown" | "recording" | "review" | "uploading";
 const TARGET_SECONDS = 90;
@@ -46,7 +47,7 @@ export function Recorder() {
   const [pausedScroll, setPausedScroll] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [fontSize, setFontSize] = useState(21);
-  const [level, setLevel] = useState(0);
+  const [liveStream, setLiveStream] = useState<MediaStream | null>(null);
   const phaseRef = useRef<Phase>(phase);
   const navigatingRef = useRef(false);
   const pausedScrollRef = useRef(pausedScroll);
@@ -113,8 +114,8 @@ export function Recorder() {
         if (disposed) { stream.getTracks().forEach((track) => track.stop()); return; }
         streamRef.current = stream;
         setStreamReady(true);
+        setLiveStream(stream);
         if (videoRef.current) videoRef.current.srcObject = stream;
-        if (kind === "audio") startLevelMeter(stream);
       })
       .catch((cause: DOMException) => {
         if (disposed) return;
@@ -145,28 +146,12 @@ export function Recorder() {
   function stopStream() {
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
+    setLiveStream(null);
   }
 
   function resetTeleprompter() {
     scrollOffsetRef.current = 0;
     if (teleprompterRef.current) teleprompterRef.current.scrollTop = 0;
-  }
-
-  function startLevelMeter(stream: MediaStream) {
-    try {
-      const context = new AudioContext();
-      const analyser = context.createAnalyser();
-      analyser.fftSize = 256;
-      context.createMediaStreamSource(stream).connect(analyser);
-      const samples = new Uint8Array(analyser.frequencyBinCount);
-      const tick = () => {
-        analyser.getByteFrequencyData(samples);
-        setLevel(Math.min(1, samples.reduce((sum, value) => sum + value, 0) / samples.length / 100));
-        if (streamRef.current) requestAnimationFrame(tick);
-        else void context.close();
-      };
-      tick();
-    } catch { setLevel(.2); }
   }
 
   function beginRecording() {
@@ -375,11 +360,12 @@ export function Recorder() {
             ? <video className="camera-preview" controls playsInline src={source} />
             : <div className="audio-stage" style={{ width: "100%", height: "100%" }}><audio controls src={source} /></div>)}
           {phase !== "review" && kind === "video" && <video ref={attachVideo} autoPlay muted playsInline className="camera-preview mirror" />}
-          {phase !== "review" && kind === "audio" && <div className="audio-stage" style={{ width: "100%", height: "100%" }}><div className="audio-orb" style={{ transform: `scale(${1 + level * .25})` }}>●</div><span style={{ position: "absolute", bottom: 28, color: "#c5ddca" }}>{vi ? "Micro đang lắng nghe" : "Listening for your voice"}</span></div>}
+          {phase !== "review" && kind === "audio" && <div className="audio-stage" style={{ width: "100%", height: "100%" }}><span style={{ position: "absolute", bottom: 28, color: "#c5ddca" }}>{vi ? "Micro đang lắng nghe" : "Listening for your voice"}</span></div>}
           {phase !== "review" && script && <div ref={teleprompterRef} className={`teleprompter ${kind === "audio" ? "audio" : ""} ${mirrorText ? "mirror-text" : ""}`} style={{ fontSize }}>
             <p>{script}</p>
           </div>}
           {phase === "countdown" && <div style={{ position: "absolute", zIndex: 3, fontSize: 100, fontWeight: 800, textShadow: "0 3px 20px #000" }}>{countdown}</div>}
+          {phase !== "review" && <VoiceWaveform stream={liveStream} active={phase === "recording"} />}
           {phase === "recording" && <span style={{ position: "absolute", zIndex: 4, left: 18, bottom: 18, background: "#b63131", padding: "8px 12px", borderRadius: 99, fontSize: 12 }}>● REC</span>}
         </section>
         <aside className="recorder-controls">
