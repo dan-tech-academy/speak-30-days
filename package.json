@@ -1,0 +1,38 @@
+{
+  "name": "speak-30-days",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "npm@10.9.3",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.13.0",
+    "@cloudflare/containers": "^0.3.7",
+    "@vinext/cloudflare": "^1.4.0",
+    "react": "latest",
+    "react-dom": "latest",
+    "react-server-dom-webpack": "^19.3.1",
+    "vinext": "^1.4.6",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.0.0-rc.4",
+    "@tailwindcss/postcss": "latest",
+    "@types/node": "latest",
+    "@types/react": "latest",
+    "@types/react-dom": "latest",
+    "@vitejs/plugin-react": "^6.3.0",
+    "@vitejs/plugin-rsc": "^0.5.39",
+    "cf": "^1.0.0-rc.4",
+    "tailwindcss": "latest",
+    "typescript": "latest",
+    "vite": "^8.3.0",
+    "vitest": "^3.2.4"
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "APP_ENV=development vite dev",
+    "build": "vite build",
+    "start": "vite preview",
+    "deploy": "vinext-cloudflare deploy",
+    "test": "vitest run"
+  }
+}
