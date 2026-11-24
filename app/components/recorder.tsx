@@ -360,7 +360,7 @@ export function Recorder() {
             ? <video className="camera-preview" controls playsInline src={source} />
             : <div className="audio-stage" style={{ width: "100%", height: "100%" }}><audio controls src={source} /></div>)}
           {phase !== "review" && kind === "video" && <video ref={attachVideo} autoPlay muted playsInline className="camera-preview mirror" />}
-          {phase !== "review" && kind === "audio" && <div className="audio-stage" style={{ width: "100%", height: "100%" }}><span style={{ position: "absolute", bottom: 28, color: "#c5ddca" }}>{vi ? "Micro đang lắng nghe" : "Listening for your voice"}</span></div>}
+          {phase !== "review" && kind === "audio" && <div className="audio-stage" style={{ width: "100%", height: "100%" }} />}
           {phase !== "review" && script && <div ref={teleprompterRef} className={`teleprompter ${kind === "audio" ? "audio" : ""} ${mirrorText ? "mirror-text" : ""}`} style={{ fontSize }}>
             <p>{script}</p>
           </div>}
