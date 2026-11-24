@@ -90,11 +90,10 @@ export const feedbackSpec = (input: {
       type: "object",
       properties: {
         summary: { type: "string" },
-        strengths: { type: "array", minItems: 2, maxItems: 3, items: { type: "string" } },
+        strengths: { type: "array", description: "2 or 3 items", items: { type: "string" } },
         improvements: {
           type: "array",
-          minItems: 3,
-          maxItems: 3,
+          description: "exactly 3 items",
           items: {
             type: "object",
             properties: { title: { type: "string" }, detail: { type: "string" }, drill: { type: "string" } },
