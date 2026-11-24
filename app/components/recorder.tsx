@@ -1,13 +1,17 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale } from "@/lib/i18n";
+import { useConfirm } from "./confirm-dialog";
 
 type Phase = "preview" | "countdown" | "recording" | "review" | "uploading";
 const MAX_SECONDS = 90;
 
 export function Recorder() {
+  const router = useRouter();
+  const confirm = useConfirm();
   const locale = useLocale();
   const vi = locale === "vi";
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -183,17 +187,23 @@ export function Recorder() {
             mediaRef.current = recorder;
             chunksRef.current = [];
             recorder.ondataavailable = (event) => { if (event.data.size > 0) chunksRef.current.push(event.data); };
-            recorder.onstop = () => {
+            recorder.onstop = async () => {
+              if (navigatingRef.current) return;
               const recorded = new Blob(chunksRef.current, { type: recorder.mimeType || (kind === "video" ? "video/webm" : "audio/webm") });
               elapsedMsRef.current = Date.now() - startedAtRef.current;
-              if (elapsedMsRef.current < 10_000 && confirm(vi ? "Bản ghi dưới 10 giây. Xóa và thử lại?" : "This recording is under 10 seconds. Discard and retake?")) {
-                resetTeleprompter();
-                setBlob(null); setSeconds(MAX_SECONDS); setPhase("preview"); return;
-              }
               if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
               blobUrlRef.current = URL.createObjectURL(recorded);
               setBlob(recorded);
               setPhase("review");
+              if (elapsedMsRef.current < 10_000) {
+                const shouldRetake = await confirm({
+                  title: vi ? "Bản ghi dưới 10 giây" : "Recording under 10 seconds",
+                  message: vi ? "Ghi lại để có bản đầy đủ hơn?" : "Retake for a fuller practice?",
+                  confirmLabel: vi ? "Ghi lại" : "Retake",
+                  cancelLabel: vi ? "Giữ bản này" : "Keep this take",
+                });
+                if (shouldRetake) retake();
+              }
             };
             recorder.start(1000);
             startedAtRef.current = Date.now();
@@ -256,6 +266,7 @@ export function Recorder() {
   }, [phase, pausedScroll, speed]);
 
   function retake() {
+    resetTeleprompter();
     if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
     blobUrlRef.current = "";
     setBlob(null); setSeconds(MAX_SECONDS); setPhase("preview");
@@ -305,11 +316,22 @@ export function Recorder() {
       <div style={{ width: "min(1220px,94vw)", margin: "0 auto", paddingTop: 19, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <Link
           href={`/day/${day}`}
-          onClick={(event) => {
-            if (
-              (phase === "countdown" || phase === "recording" || phase === "review" || phase === "uploading")
-              && !confirm(vi ? "Bạn sẽ mất bản ghi chưa lưu nếu rời trang. Tiếp tục?" : "You'll lose this unsaved recording if you leave. Continue?")
-            ) event.preventDefault();
+          onClick={async (event) => {
+            if (phase !== "countdown" && phase !== "recording" && phase !== "review" && phase !== "uploading") return;
+            event.preventDefault();
+            const shouldLeave = await confirm({
+              title: vi ? "Rời khỏi trang ghi?" : "Leave the recorder?",
+              message: vi
+                ? "Bạn sẽ mất bản ghi chưa lưu nếu rời trang. Tiếp tục?"
+                : "You'll lose this unsaved recording if you leave. Continue?",
+              confirmLabel: vi ? "Rời đi" : "Leave",
+              cancelLabel: vi ? "Ở lại" : "Stay",
+              tone: "danger",
+            });
+            if (shouldLeave) {
+              navigatingRef.current = true;
+              router.push(`/day/${day}`);
+            }
           }}
           style={{ color: "#d9e9de", fontSize: 14 }}
         >← {vi ? `Ngày ${day}` : `Day ${day}`}</Link>
