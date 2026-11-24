@@ -1,4 +1,4 @@
-import { FILLERS, normalizeFiller } from "./fillers";
+import { fillersFor, normalizeFiller } from "./fillers";
 
 export type Word = { text: string; start_ms: number; end_ms: number };
 export type WhisperResult = {
@@ -37,14 +37,14 @@ function unitsOf(text: string, characterRate: boolean) {
   const normalized = text.normalize("NFKC").toLowerCase();
   return characterRate
     ? Array.from(normalized.match(/[\p{L}\p{N}]/gu)?.join("") ?? "")
-    : normalized.match(/[\p{L}\p{N}]+/gu) ?? [];
+    : normalized.match(/[\p{L}\p{M}\p{N}]+(?:['’][\p{L}\p{M}\p{N}]+)*/gu) ?? [];
 }
 
 function unitsWithOriginal(text: string, characterRate: boolean) {
   const normalized = text.normalize("NFKC");
   const parts = characterRate
     ? Array.from(normalized).filter((character) => /[\p{L}\p{N}]/u.test(character))
-    : normalized.match(/[\p{L}\p{N}]+/gu) ?? [];
+    : normalized.match(/[\p{L}\p{M}\p{N}]+(?:['’][\p{L}\p{M}\p{N}]+)*/gu) ?? [];
   return parts.map((part) => ({ normalized: part.toLowerCase(), original: part }));
 }
 
@@ -89,10 +89,11 @@ export function computeMetrics({
     ? Array.from(script.normalize("NFKC")).filter((character) => !/\s/u.test(character)).length
     : scriptUnits.length;
   const { matched, length } = lcsTranscriptIndexes(transcriptUnits, scriptUnits);
+  const fillerSet = fillersFor(language);
   const scriptWords = new Set(unitsOf(script, false).map(normalizeFiller));
   const fillers = words.flatMap((word) => {
     const normalized = normalizeFiller(word.text);
-    return FILLERS.has(normalized) && !scriptWords.has(normalized)
+    return fillerSet.has(normalized) && !scriptWords.has(normalized)
       ? [{ text: word.text.trim(), start_ms: word.start_ms }]
       : [];
   });
@@ -113,7 +114,7 @@ export function computeMetrics({
     longest_pause_ms: Math.max(0, ...pauses),
     script_coverage: scriptUnits.length ? Math.round(length / scriptUnits.length * 100) / 100 : 0,
     extra_words: transcriptParts.flatMap((part, index) =>
-      !matched.has(index) && !FILLERS.has(normalizeFiller(part.original)) ? [part.original] : []),
+      !matched.has(index) && !fillerSet.has(normalizeFiller(part.original)) ? [part.original] : []),
     word_count: words.length,
   };
 }
