@@ -95,7 +95,7 @@ export function DayView({ dayNumber }: { dayNumber: number }) {
               if (response.ok && result.script) setScript(result.script);
               else {
                 retryRegenerateRef.current = true;
-                setError(result.error === "ai_rate_limited" ? "ai_rate_limited" : "regenerate_error");
+                setError(result.error === "ai_rate_limited" || result.error === "ai_unavailable" ? result.error : "regenerate_error");
               }
             } catch {
               retryRegenerateRef.current = true;
