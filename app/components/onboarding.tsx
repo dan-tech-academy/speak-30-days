@@ -35,14 +35,15 @@ const fields: Array<{ key: keyof PersonaDraft; label: string; multiline?: boolea
 ];
 
 function toPersonaDraft(persona: Persona): PersonaDraft {
+  const joinLines = (items: string[]) => items.map((item) => item.replace(/\s*\n\s*/g, " ")).join("\n");
   return {
     ...persona,
-    expertise: persona.expertise.join("\n"),
-    goals: persona.goals.join("\n"),
-    stories: persona.stories.join("\n"),
-    opinions: persona.opinions.join("\n"),
-    interests: persona.interests.join("\n"),
-    speaking_improvements: persona.speaking_improvements.join("\n"),
+    expertise: joinLines(persona.expertise),
+    goals: joinLines(persona.goals),
+    stories: joinLines(persona.stories),
+    opinions: joinLines(persona.opinions),
+    interests: joinLines(persona.interests),
+    speaking_improvements: joinLines(persona.speaking_improvements),
   };
 }
 
