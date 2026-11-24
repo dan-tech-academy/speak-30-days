@@ -7,7 +7,8 @@ import { useLocale } from "@/lib/i18n";
 import { useConfirm } from "./confirm-dialog";
 
 type Phase = "preview" | "countdown" | "recording" | "review" | "uploading";
-const MAX_SECONDS = 90;
+const TARGET_SECONDS = 90;
+const MAX_RECORDING_SECONDS = 300;
 
 export function Recorder() {
   const router = useRouter();
@@ -36,7 +37,7 @@ export function Recorder() {
   const [streamReady, setStreamReady] = useState(false);
   const [script, setScript] = useState("");
   const [phase, setPhase] = useState<Phase>("preview");
-  const [seconds, setSeconds] = useState(MAX_SECONDS);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [countdown, setCountdown] = useState(3);
   const [blob, setBlob] = useState<Blob | null>(null);
   const [error, setError] = useState("");
@@ -195,6 +196,7 @@ export function Recorder() {
               if (navigatingRef.current) return;
               const recorded = new Blob(chunksRef.current, { type: recorder.mimeType || (kind === "video" ? "video/webm" : "audio/webm") });
               elapsedMsRef.current = Date.now() - startedAtRef.current;
+              setElapsedSeconds(Math.floor(elapsedMsRef.current / 1000));
               if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
               blobUrlRef.current = URL.createObjectURL(recorded);
               setBlob(recorded);
@@ -213,13 +215,13 @@ export function Recorder() {
             startedAtRef.current = Date.now();
             elapsedMsRef.current = 0;
             lastFrameAtRef.current = 0;
-            setSeconds(MAX_SECONDS);
+            setElapsedSeconds(0);
             setPausedScroll(false);
             setPhase("recording");
             secondTimerRef.current = window.setInterval(() => {
               const elapsed = Math.floor((Date.now() - startedAtRef.current) / 1000);
-              setSeconds(Math.max(0, MAX_SECONDS - elapsed));
-              if (elapsed >= MAX_SECONDS) stopRecording();
+              setElapsedSeconds(elapsed);
+              if (elapsed >= MAX_RECORDING_SECONDS) stopRecording();
             }, 200);
           } catch {
             setError("recording_unsupported");
@@ -247,7 +249,7 @@ export function Recorder() {
       const elapsed = previousFrameAt === 0 ? 0 : Math.max(0, time - previousFrameAt);
       scrollOffsetRef.current = Math.min(
         maxScroll,
-        scrollOffsetRef.current + elapsed / (MAX_SECONDS * 1000) * maxScroll * speedRef.current,
+        scrollOffsetRef.current + elapsed / (TARGET_SECONDS * 1000) * maxScroll * speedRef.current,
       );
       element.scrollTop = scrollOffsetRef.current;
     }
@@ -273,7 +275,7 @@ export function Recorder() {
     resetTeleprompter();
     if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
     blobUrlRef.current = "";
-    setBlob(null); setSeconds(MAX_SECONDS); setPhase("preview");
+    setBlob(null); setElapsedSeconds(0); setPhase("preview");
   }
 
   function upload() {
@@ -311,10 +313,10 @@ export function Recorder() {
   }
 
   const source = blobUrlRef.current;
-  const percent = (MAX_SECONDS - seconds) / MAX_SECONDS * 100;
+  const percent = Math.min(elapsedSeconds / TARGET_SECONDS, 1) * 100;
   const timeLabel = phase === "countdown"
     ? `0:0${countdown}`
-    : `${Math.floor((phase === "review" || phase === "uploading" ? MAX_SECONDS - seconds : seconds) / 60)}:${String((phase === "review" || phase === "uploading" ? MAX_SECONDS - seconds : seconds) % 60).padStart(2, "0")}`;
+    : `${Math.floor(elapsedSeconds / 60)}:${String(elapsedSeconds % 60).padStart(2, "0")}`;
   return (
     <main className="recorder-page">
       <div style={{ width: "min(1220px,94vw)", margin: "0 auto", paddingTop: 19, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -384,7 +386,8 @@ export function Recorder() {
           <span className="eyebrow" style={{ color: "#a2d3a8" }}>{vi ? "BÀI LUYỆN TẬP" : "PRACTICE SESSION"}</span>
           <h1 style={{ margin: "9px 0 20px", fontSize: 21 }}>{vi ? "Đọc tự nhiên, từng câu một." : "Speak naturally, one line at a time."}</h1>
           <div className="timer">{timeLabel}</div>
-          <div className="progress-track" style={{ margin: "8px 0 18px" }}><span style={{ width: `${percent}%` }} /></div>
+          {phase === "recording" && elapsedSeconds >= MAX_RECORDING_SECONDS - 30 && <p className="recording-limit-note">{vi ? `Còn ${Math.max(0, MAX_RECORDING_SECONDS - elapsedSeconds)} giây (tối đa 5 phút)` : `${Math.max(0, MAX_RECORDING_SECONDS - elapsedSeconds)}s left (5 minutes max)`}</p>}
+          <div className={`progress-track ${elapsedSeconds >= TARGET_SECONDS ? "over-target" : ""}`} style={{ margin: "8px 0 18px" }}><span style={{ width: `${percent}%` }} /></div>
           {phase === "preview" && <button className="button button-primary" style={{ width: "100%" }} disabled={!script || !streamReady} onClick={beginRecording}>{vi ? "Bắt đầu · đếm ngược 3 giây" : "Start · 3-second countdown"}</button>}
           {phase === "countdown" && <button className="button button-secondary" style={{ width: "100%" }} onClick={() => { if (countdownTimerRef.current) clearInterval(countdownTimerRef.current); setPhase("preview"); }}>{vi ? "Hủy" : "Cancel"}</button>}
           {phase === "recording" && <button className="button button-secondary" style={{ width: "100%" }} onClick={stopRecording}>{vi ? "Dừng ghi" : "Stop recording"}</button>}
@@ -397,7 +400,7 @@ export function Recorder() {
           <div className="control-line"><span>{vi ? "Cỡ chữ" : "Text size"}</span><div><button className="button button-secondary" onClick={() => setFontSize(Math.max(15, fontSize - 2))}>−</button>　{fontSize}px　<button className="button button-secondary" onClick={() => setFontSize(Math.min(42, fontSize + 2))}>+</button></div></div>
           <div className="control-line"><span>{vi ? "Phản chiếu chữ" : "Mirror text"}</span><button className="button button-secondary" aria-pressed={mirrorText} onClick={() => setMirrorText(!mirrorText)}>{mirrorText ? (vi ? "Bật" : "On") : (vi ? "Tắt" : "Off")}</button></div>
           <div className="control-line"><span>{vi ? "Cuộn tự động" : "Auto-scroll"}</span><button className="button button-secondary" aria-pressed={!pausedScroll} onClick={() => setPausedScroll(!pausedScroll)}>{pausedScroll ? (vi ? "Tiếp tục" : "Resume") : (vi ? "Tạm dừng" : "Pause")}</button></div>
-          <p className="recorder-message" style={{ marginTop: 18 }}>{vi ? "Đặt mắt gần camera. Kịch bản cuộn trong 90 giây; bạn có thể dừng sớm." : "Keep your eyes near the lens. The script scrolls over 90 seconds; you can stop early."}</p>
+          <p className="recorder-message" style={{ marginTop: 18 }}>{vi ? "Đặt mắt gần camera. Kịch bản cuộn theo nhịp 90 giây; nói xong thì bấm Dừng (tối đa 5 phút)." : "Keep your eyes near the lens. The script scrolls at a 90-second pace; press Stop when you're done (5 minutes max)."}</p>
         </aside>
       </div>
     </main>

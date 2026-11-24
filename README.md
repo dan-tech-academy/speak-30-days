@@ -1,6 +1,6 @@
 # Speak 30 Days
 
-Speak 30 Days helps you practise speaking on camera for 90 seconds a day over 30 days. It is Vietnamese-first with an English toggle; scripts can be generated in any language and are read verbatim.
+Speak 30 Days helps you practise speaking on camera for 30 consecutive days, with scripts targeted for 90 seconds at a natural pace. It is Vietnamese-first with an English toggle; scripts can be generated in any language and are read verbatim.
 
 ## Features
 

@@ -1,4 +1,5 @@
 import { appEnv, getUserFromRequest, json, todayForUser } from "@/lib/server";
+import { MAX_RECORDING_BYTES } from "@/lib/schemas";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -8,7 +9,7 @@ export async function PUT(request: Request, context: RouteContext) {
   const { id } = await context.params;
   const contentLength = Number(request.headers.get("content-length"));
   if (!Number.isInteger(contentLength) || contentLength <= 0) return json({ error: "content_length_required" }, 411);
-  if (contentLength > 60 * 1024 * 1024) return json({ error: "file_too_large" }, 413);
+  if (contentLength > MAX_RECORDING_BYTES) return json({ error: "file_too_large" }, 413);
   const bindings = appEnv();
   const recording = await bindings.DB.prepare(
     "SELECT * FROM recordings WHERE id = ? AND user_id = ?",
@@ -21,9 +22,9 @@ export async function PUT(request: Request, context: RouteContext) {
   const object = await bindings.RECORDINGS.put(recording.r2_key, request.body, {
     httpMetadata: { contentType: recording.mime_type },
   });
-  if (object.size !== contentLength || object.size > 60 * 1024 * 1024) {
+  if (object.size !== contentLength || object.size > MAX_RECORDING_BYTES) {
     await bindings.RECORDINGS.delete(recording.r2_key);
-    return json({ error: "invalid_upload_size" }, object.size > 60 * 1024 * 1024 ? 413 : 400);
+    return json({ error: "invalid_upload_size" }, object.size > MAX_RECORDING_BYTES ? 413 : 400);
   }
   const reservation = await bindings.DB.prepare(
     `UPDATE users SET storage_used_bytes = storage_used_bytes + ?
