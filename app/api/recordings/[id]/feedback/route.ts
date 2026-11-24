@@ -64,12 +64,29 @@ async function readFeedback(recordingId: string, userId: string) {
   return row ?? null;
 }
 
-async function saveFailure(recordingId: string, userId: string, error: string) {
+async function saveFailure(recordingId: string, userId: string, error: string, transcriptJson: string | null = null) {
   const now = Date.now();
   await appEnv().DB.prepare(
-    "UPDATE recording_feedback SET status = 'failed', error = ?, updated_at = ? WHERE recording_id = ? AND user_id = ?",
-  ).bind(error, now, recordingId, userId).run();
+    `UPDATE recording_feedback SET status = 'failed', transcript_json = ?, metrics_json = NULL,
+       feedback_json = NULL, error = ?, updated_at = ? WHERE recording_id = ? AND user_id = ?`,
+  ).bind(transcriptJson, error, now, recordingId, userId).run();
   return readFeedback(recordingId, userId);
+}
+
+async function failureResponse(
+  recordingId: string,
+  userId: string,
+  error: string,
+  previous: FeedbackRow | null,
+  transcriptJson: string | null = null,
+) {
+  if (previous?.status === "ready") {
+    await appEnv().DB.prepare(
+      "UPDATE recording_feedback SET status = 'ready', error = ?, updated_at = ? WHERE recording_id = ? AND user_id = ?",
+    ).bind(previous.error, Date.now(), recordingId, userId).run();
+    return json({ ...dto(await readFeedback(recordingId, userId)), regenerate_error: error });
+  }
+  return json(dto(await saveFailure(recordingId, userId, error, transcriptJson)));
 }
 
 async function getRecording(id: string, user: AppUser) {
@@ -104,6 +121,7 @@ export async function POST(request: Request, context: RouteContext) {
   const existing = await readFeedback(id, user.id);
   if (existing?.status === "ready" && !regenerate) return json(dto(existing));
   if (existing?.status === "processing") return json({ error: "feedback_in_progress" }, 409);
+  const previous = existing;
 
   const bindings = appEnv();
   if (!bindings.AI) return json({ error: "ai_unavailable" }, 503);
@@ -113,24 +131,24 @@ export async function POST(request: Request, context: RouteContext) {
     `INSERT INTO recording_feedback(recording_id, user_id, status, ui_locale, created_at, updated_at)
      VALUES(?, ?, 'processing', ?, ?, ?)
      ON CONFLICT(recording_id) DO UPDATE SET status = 'processing', ui_locale = excluded.ui_locale,
-       transcript_json = NULL, metrics_json = NULL, feedback_json = NULL, error = NULL, updated_at = excluded.updated_at`,
+       updated_at = excluded.updated_at`,
   ).bind(id, user.id, user.ui_locale, now, now).run();
 
   const sourceKey = recording.analysis_r2_key || recording.r2_key;
   if (!recording.analysis_r2_key && recording.size_bytes > MAX_ORIGINAL_BYTES) {
-    return json(dto(await saveFailure(id, user.id, "feedback_source_too_large")));
+    return failureResponse(id, user.id, "feedback_source_too_large", previous);
   }
   let buffer: ArrayBuffer;
   try {
     const source = await bindings.RECORDINGS.get(sourceKey);
-    if (!source) return json(dto(await saveFailure(id, user.id, "transcribe_failed")));
+    if (!source) return failureResponse(id, user.id, "transcribe_failed", previous);
     buffer = await source.arrayBuffer();
   } catch (error) {
     console.error("Feedback source read failed", error);
-    return json(dto(await saveFailure(id, user.id, "transcribe_failed")));
+    return failureResponse(id, user.id, "transcribe_failed", previous);
   }
   if (buffer.byteLength > MAX_ORIGINAL_BYTES) {
-    return json(dto(await saveFailure(id, user.id, "feedback_source_too_large")));
+    return failureResponse(id, user.id, "feedback_source_too_large", previous);
   }
   const bytes = new Uint8Array(buffer);
   let binary = "";
@@ -150,15 +168,12 @@ export async function POST(request: Request, context: RouteContext) {
     words = wordsFromWhisper(result);
   } catch (error) {
     console.error("Feedback transcription failed", error);
-    return json(dto(await saveFailure(id, user.id, "transcribe_failed")));
+    return failureResponse(id, user.id, "transcribe_failed", previous);
   }
   const transcript = annotateTranscript(words);
   const transcriptJson = JSON.stringify({ text: transcript, words });
   if (words.length < 5) {
-    await bindings.DB.prepare(
-      "UPDATE recording_feedback SET status = 'failed', transcript_json = ?, error = 'no_speech', updated_at = ? WHERE recording_id = ? AND user_id = ?",
-    ).bind(transcriptJson, Date.now(), id, user.id).run();
-    return json(dto(await readFeedback(id, user.id)));
+    return failureResponse(id, user.id, "no_speech", previous, transcriptJson);
   }
 
   const metrics = computeMetrics({
@@ -186,9 +201,20 @@ export async function POST(request: Request, context: RouteContext) {
   } else {
     feedbackError = "coach_unavailable";
   }
+  const previousFeedback = previous?.feedback_json ?? null;
+  const keepPreviousFeedback = !feedback && previousFeedback !== null;
   await bindings.DB.prepare(
     `UPDATE recording_feedback SET status = 'ready', transcript_json = ?, metrics_json = ?,
        feedback_json = ?, error = ?, updated_at = ? WHERE recording_id = ? AND user_id = ?`,
-  ).bind(transcriptJson, JSON.stringify(metrics), feedback ? JSON.stringify(feedback) : null, feedbackError, Date.now(), id, user.id).run();
-  return json(dto(await readFeedback(id, user.id)));
+  ).bind(
+    transcriptJson,
+    JSON.stringify(metrics),
+    feedback ? JSON.stringify(feedback) : previousFeedback,
+    feedback || keepPreviousFeedback ? null : feedbackError,
+    Date.now(),
+    id,
+    user.id,
+  ).run();
+  const result = dto(await readFeedback(id, user.id));
+  return json(keepPreviousFeedback ? { ...result, regenerate_error: "coach_unavailable" } : result);
 }
