@@ -43,6 +43,7 @@ export function Recorder() {
   const [fontSize, setFontSize] = useState(21);
   const [level, setLevel] = useState(0);
   const phaseRef = useRef<Phase>(phase);
+  const navigatingRef = useRef(false);
   const pausedScrollRef = useRef(pausedScroll);
   const speedRef = useRef(speed);
 
@@ -123,7 +124,7 @@ export function Recorder() {
 
   useEffect(() => {
     const preventExit = (event: BeforeUnloadEvent) => {
-      if (phase === "recording" || phase === "uploading") {
+      if (!navigatingRef.current && (phase === "recording" || phase === "uploading")) {
         event.preventDefault();
         event.returnValue = "";
       }
@@ -282,7 +283,10 @@ export function Recorder() {
       xhr.upload.onprogress = (event) => { if (event.lengthComputable) setProgress(Math.round(event.loaded / event.total * 100)); };
       xhr.onerror = () => { setPhase("review"); setError(vi ? "Tải lên thất bại. Hãy thử lại." : "Upload failed. Please try again."); };
       xhr.onload = () => {
-        if (xhr.status >= 200 && xhr.status < 300) location.href = `/day/${day}`;
+        if (xhr.status >= 200 && xhr.status < 300) {
+          navigatingRef.current = true;
+          location.href = `/day/${day}`;
+        }
         else {
           setPhase("review");
           const result = JSON.parse(xhr.responseText || "{}");
