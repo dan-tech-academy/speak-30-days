@@ -9,9 +9,10 @@ const SAMPLE_MS = 45;
 type Props = {
   stream: MediaStream | null;
   active: boolean;
+  label: string;
 };
 
-export function VoiceWaveform({ stream, active }: Props) {
+export function VoiceWaveform({ stream, active, label }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const activeRef = useRef(active);
   const contextRef = useRef<AudioContext | null>(null);
@@ -89,5 +90,5 @@ export function VoiceWaveform({ stream, active }: Props) {
     };
   }, [stream]);
 
-  return <canvas ref={canvasRef} className={`voice-waveform ${active ? "active" : ""}`} aria-hidden="true" data-testid="voice-waveform" />;
+  return <canvas ref={canvasRef} className={`voice-waveform ${active ? "active" : ""}`} role="img" aria-label={label} data-testid="voice-waveform" />;
 }
