@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { dateInTimezone, getDayAvailability, type Completion } from "@/lib/progress";
 import { useLocale } from "@/lib/i18n";
 import { RecordingPlayer, type Recording } from "./recording-player";
@@ -21,6 +21,7 @@ export function DayView({ dayNumber }: { dayNumber: number }) {
   const [mode, setMode] = useState<"audio" | "video">("video");
   const [script, setScript] = useState("");
   const [scriptVersion, setScriptVersion] = useState(0);
+  const retryRegenerateRef = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -41,7 +42,9 @@ export function DayView({ dayNumber }: { dayNumber: number }) {
     if (!day || status === "locked" || !data?.plan) return;
     let cancelled = false;
     setBusy(true); setError("");
-    fetch(`/api/plan/days/${dayNumber}/script`, { method: "POST" })
+    const regenerate = retryRegenerateRef.current;
+    retryRegenerateRef.current = false;
+    fetch(`/api/plan/days/${dayNumber}/script${regenerate ? "?regenerate=1" : ""}`, { method: "POST" })
       .then(async (response) => {
         const result = await response.json() as { error?: string; script?: string };
         if (!response.ok) throw new Error(result.error || "script_error");
@@ -80,13 +83,25 @@ export function DayView({ dayNumber }: { dayNumber: number }) {
       <section className="card" style={{ padding: "clamp(18px,4vw,32px)", marginTop: 24 }}>
         <div style={{ display: "flex", justifyContent: "space-between", gap: 14, alignItems: "center", marginBottom: 16 }}>
           <h2 style={{ margin: 0, fontSize: 18 }}>{vi ? "Kịch bản của bạn" : "Your script"}</h2>
-          {activeScript && dayRecordings.length === 0 && <button className="button button-quiet" onClick={async () => {
-            setBusy(true); const response = await fetch(`/api/plan/days/${dayNumber}/script?regenerate=1`, { method: "POST" });
-            const result = await response.json() as { error?: string; script?: string }; setBusy(false);
-            if (response.ok && result.script) setScript(result.script);
-            else setError(result.error === "ai_rate_limited"
-              ? (vi ? "Bạn đã đạt giới hạn 40 lượt AI hôm nay. Hãy thử lại ngày mai." : "You've reached today's 40 AI calls. Try again tomorrow.")
-              : (vi ? "Không thể tạo lại kịch bản. Hãy thử lại." : "Couldn't regenerate the script. Please retry."));
+          {activeScript && dayRecordings.length === 0 && <button className="button button-quiet" disabled={busy} onClick={async () => {
+            retryRegenerateRef.current = false;
+            setBusy(true); setError("");
+            try {
+              const response = await fetch(`/api/plan/days/${dayNumber}/script?regenerate=1`, { method: "POST" });
+              const result = await response.json() as { error?: string; script?: string };
+              if (response.ok && result.script) setScript(result.script);
+              else {
+                retryRegenerateRef.current = true;
+                setError(result.error === "ai_rate_limited"
+                  ? (vi ? "Bạn đã đạt giới hạn 40 lượt AI hôm nay. Hãy thử lại ngày mai." : "You've reached today's 40 AI calls. Try again tomorrow.")
+                  : (vi ? "Không thể tạo lại kịch bản. Hãy thử lại." : "Couldn't regenerate the script. Please retry."));
+              }
+            } catch {
+              retryRegenerateRef.current = true;
+              setError(vi ? "Không thể tạo lại kịch bản. Hãy thử lại." : "Couldn't regenerate the script. Please retry.");
+            } finally {
+              setBusy(false);
+            }
           }}>{vi ? "Tạo lại" : "Regenerate"}</button>}
         </div>
         {busy && <p className="muted">{vi ? "Đang viết kịch bản cá nhân hóa…" : "Writing your personal script…"}</p>}
