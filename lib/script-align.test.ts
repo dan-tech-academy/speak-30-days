@@ -46,6 +46,18 @@ describe("script alignment", () => {
     expect(advanceCursor(script, 0, spoken, "en")).toBe(0);
   });
 
+  it("limits interim alignment while keeping the full window for final results", () => {
+    const alphabet = "abcdefghijklmnopqrstuvwxyz";
+    const words = Array.from({ length: 40 }, (_, index) => {
+      const pair = `${alphabet[index % alphabet.length]}${alphabet[Math.floor(index / alphabet.length)]}`;
+      return `word${pair}${pair}`;
+    });
+    const script = tokenizeScript(words.join(" "), "en").map((token) => token.norm);
+    const spoken = tokenizeSpoken(words.slice(20, 26).join(" "), "en");
+    expect(advanceCursor(script, 0, spoken, "en", 8)).toBe(0);
+    expect(advanceCursor(script, 0, spoken, "en")).toBe(26);
+  });
+
   it("chooses the nearest repeated phrase", () => {
     const script = tokenizeScript("open now pause open now finish", "en").map((token) => token.norm);
     const spoken = tokenizeSpoken("open now", "en");

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { advanceCursor, tokenizeSpoken } from "@/lib/script-align";
+import { isCharacterRate } from "@/lib/speech-metrics";
 
 type SpeechRecognitionAlternativeLike = { transcript: string };
 type SpeechRecognitionResultLike = {
@@ -237,7 +238,9 @@ export function useVoiceFollow({ active, language, scriptNorms, stream }: Option
               else interimTranscript += `${transcript} `;
             }
             const spoken = tokenizeSpoken(`${finalTranscript} ${interimTranscript}`, language);
-            const nextCursor = advanceCursor(scriptNorms, cursorRef.current, spoken, language);
+            const latestIsFinal = event.results[event.results.length - 1]?.isFinal ?? true;
+            const alignmentWindow = latestIsFinal ? undefined : isCharacterRate(language) ? 16 : 8;
+            const nextCursor = advanceCursor(scriptNorms, cursorRef.current, spoken, language, alignmentWindow);
             cursorRef.current = nextCursor;
             setCursor(nextCursor);
             lastResultAtRef.current = performance.now();
