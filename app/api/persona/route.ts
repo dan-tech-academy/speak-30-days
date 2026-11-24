@@ -4,9 +4,9 @@ import { appEnv, getUserFromRequest, json } from "@/lib/server";
 export async function GET(request: Request) {
   const user = await getUserFromRequest(request);
   if (!user) return json({ error: "unauthorized" }, 401);
-  const row = await appEnv().DB.prepare("SELECT profile_json FROM personas WHERE user_id = ?")
-    .bind(user.id).first<{ profile_json: string }>();
-  return json({ persona: row ? JSON.parse(row.profile_json) : null });
+  const row = await appEnv().DB.prepare("SELECT raw_text, profile_json FROM personas WHERE user_id = ?")
+    .bind(user.id).first<{ raw_text: string; profile_json: string }>();
+  return json({ persona: row ? JSON.parse(row.profile_json) : null, raw_text: row?.raw_text ?? "" });
 }
 
 export async function PUT(request: Request) {
