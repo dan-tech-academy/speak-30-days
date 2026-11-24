@@ -13,6 +13,7 @@ export type Recording = {
   duration_ms?: number | null;
   created_at?: number;
   cleaned?: { status: string; size_bytes: number } | null;
+  media_available?: boolean;
 };
 
 type CleanVersion = {
@@ -61,23 +62,30 @@ export function RecordingPlayer({ recording, onDelete }: { recording: Recording;
     if (optionsOpen && !optionsDialog.current?.open) optionsDialog.current?.showModal();
     if (!optionsOpen && optionsDialog.current?.open) optionsDialog.current.close();
   }, [optionsOpen]);
-  async function startClean(event: FormEvent) {
-    event.preventDefault();
+  async function submitClean(options: CleanVersion["options"]) {
     setCleanError("");
     const response = await fetch(`/api/recordings/${recording.id}/clean`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(cleanOptions),
+      body: JSON.stringify(options),
     });
     const data = await response.json() as { version?: CleanVersion | null; error?: string };
     if (!response.ok) {
       setCleanError(data.error === "quota_exceeded" ? (vi ? "Dung lượng lưu trữ không đủ." : "Not enough storage space.")
         : data.error === "media_rate_limited" ? (vi ? "Bạn đã đạt giới hạn 20 lượt làm sạch hôm nay." : "You reached today's 20 clean-up limit.")
+        : data.error === "media_unavailable" ? (vi ? "Tính năng làm sạch hiện chưa khả dụng." : "Clean-up is currently unavailable.")
         : (vi ? "Không thể bắt đầu làm sạch." : "Could not start clean-up."));
       return;
     }
     setCleaned(data.version ?? null);
     setOptionsOpen(false);
+  }
+  async function startClean(event: FormEvent) {
+    event.preventDefault();
+    await submitClean(cleanOptions);
+  }
+  async function retryClean() {
+    if (cleaned) await submitClean(cleaned.options);
   }
   async function remove() {
     const shouldDelete = await confirm({
@@ -103,6 +111,11 @@ export function RecordingPlayer({ recording, onDelete }: { recording: Recording;
   const duration = recording.duration_ms == null
     ? null
     : `${Math.floor(recording.duration_ms / 60_000)}:${String(Math.floor(recording.duration_ms / 1000) % 60).padStart(2, "0")}`;
+  const cleanFailureMessage = cleaned?.error === "quota_exceeded"
+    ? (vi ? "Dung lượng lưu trữ không đủ." : "Not enough storage space.")
+    : cleaned?.error === "workflow_lost"
+      ? (vi ? "Tác vụ làm sạch bị gián đoạn. Hãy thử lại." : "The clean-up job was interrupted. Please retry.")
+      : (vi ? "Làm sạch thất bại. Bạn có thể thử lại." : "Clean-up failed. You can retry.");
   return (
     <article className="recording-row">
       <div className="recording-row-media">
@@ -118,36 +131,47 @@ export function RecordingPlayer({ recording, onDelete }: { recording: Recording;
       <div className="recording-row-actions">
         {cleaned?.status === "queued" || cleaned?.status === "processing"
           ? <span className="clean-status">{vi ? "Đang làm sạch…" : "Cleaning…"}</span>
-          : <button className="button button-secondary" onClick={() => setOptionsOpen(true)}>{vi ? "Làm sạch audio/video" : "Clean up"}</button>}
+          : cleaned?.status !== "failed" && recording.media_available !== false
+            ? <button className="button button-secondary" onClick={() => setOptionsOpen(true)}>{vi ? "Làm sạch audio/video" : "Clean up"}</button>
+            : null}
+        {cleaned?.status === "ready" && <button className="button button-quiet" onClick={async () => {
+          const ok = await confirm({
+            title: vi ? "Xóa bản đã làm sạch?" : "Delete cleaned copy?",
+            confirmLabel: vi ? "Xóa" : "Delete",
+            cancelLabel: vi ? "Hủy" : "Cancel",
+            tone: "danger",
+          });
+          if (ok) {
+            await fetch(`/api/recordings/${recording.id}/clean`, { method: "DELETE" });
+            setCleaned(null);
+            setCleanedView(false);
+          }
+        }}>{vi ? "Xóa bản đã làm sạch" : "Delete cleaned copy"}</button>}
         {onDelete && <button className="button button-quiet" disabled={busy} onClick={remove}>{vi ? "Xóa" : "Delete"}</button>}
       </div>
       {cleaned?.status === "failed" && (
-        <p className="clean-error">{cleaned.error === "quota_exceeded"
-          ? (vi ? "Dung lượng lưu trữ không đủ." : "Not enough storage space.")
-          : (vi ? "Làm sạch thất bại. Bạn có thể thử lại." : "Clean-up failed. You can retry.")}</p>
+        <div className="clean-error-row">
+          <p className="clean-error">{cleanFailureMessage}</p>
+          {recording.media_available !== false && <button className="button button-secondary" onClick={() => void retryClean()}>
+            {vi ? "Thử lại" : "Retry"}
+          </button>}
+        </div>
       )}
       {cleaned?.status === "ready" && (
         <div className="cleaned-controls">
-          <button className="button button-quiet" onClick={() => setCleanedView(!cleanedView)}>
-            {cleanedView ? (vi ? "Phát bản gốc" : "Play original") : (vi ? "Phát bản đã làm sạch" : "Play cleaned")}
-          </button>
+          <div className="cleaned-switch" role="group" aria-label={vi ? "Chọn bản ghi để phát" : "Choose recording version"}>
+            <button className={!cleanedView ? "active" : ""} aria-pressed={!cleanedView} onClick={() => setCleanedView(false)}>
+              {vi ? "Bản gốc" : "Original"}
+            </button>
+            <button className={cleanedView ? "active" : ""} aria-pressed={cleanedView} onClick={() => setCleanedView(true)}>
+              {vi ? "Đã làm sạch" : "Cleaned"}
+            </button>
+          </div>
           <span className="muted">
-            {vi ? `Đã rút ngắn ${Math.round((cleaned.stats?.removed_ms ?? 0) / 1000)} giây · im lặng ${cleaned.stats?.cuts.silence ?? 0} · từ đệm ${cleaned.stats?.cuts.filler ?? 0}`
-              : `Removed ${Math.round((cleaned.stats?.removed_ms ?? 0) / 1000)}s · silence ${cleaned.stats?.cuts.silence ?? 0} · fillers ${cleaned.stats?.cuts.filler ?? 0}`}
+            {vi
+              ? `Đã cắt ${(cleaned.stats?.cuts.silence ?? 0) + (cleaned.stats?.cuts.filler ?? 0)} đoạn (${cleaned.stats?.cuts.silence ?? 0} khoảng lặng, ${cleaned.stats?.cuts.filler ?? 0} từ đệm) · ngắn hơn ${((cleaned.stats?.removed_ms ?? 0) / 1000).toFixed(1)} giây`
+              : `Cut ${(cleaned.stats?.cuts.silence ?? 0) + (cleaned.stats?.cuts.filler ?? 0)} parts (${cleaned.stats?.cuts.silence ?? 0} pauses, ${cleaned.stats?.cuts.filler ?? 0} fillers) · ${((cleaned.stats?.removed_ms ?? 0) / 1000).toFixed(1)}s shorter`}
           </span>
-          <button className="button button-quiet" onClick={async () => {
-            const ok = await confirm({
-              title: vi ? "Xóa bản đã làm sạch?" : "Delete cleaned copy?",
-              confirmLabel: vi ? "Xóa" : "Delete",
-              cancelLabel: vi ? "Hủy" : "Cancel",
-              tone: "danger",
-            });
-            if (ok) {
-              await fetch(`/api/recordings/${recording.id}/clean`, { method: "DELETE" });
-              setCleaned(null);
-              setCleanedView(false);
-            }
-          }}>{vi ? "Xóa bản đã làm sạch" : "Delete cleaned copy"}</button>
         </div>
       )}
       <dialog

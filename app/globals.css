@@ -91,7 +91,7 @@ button { cursor: pointer; }
 .recording-row-player { display: block; width: min(100%,520px); max-height: 340px; border-radius: 12px; background: #111; }
 .recording-row-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 10px; }
 .recording-row-meta .muted { font-size: 12px; }
-.recording-row-actions { display: grid; gap: 8px; justify-items: end; flex-shrink: 0; }
+.recording-row-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; flex-shrink: 0; }
 .recording-row { flex-wrap: wrap; }
 .clean-dialog { width: min(440px,calc(100vw - 32px)); margin: auto; padding: 26px; border: 1px solid #e6ece5; border-radius: 20px; background: white; color: #17231f; box-shadow: 0 24px 80px #06130d66; animation: confirm-dialog-in .18s ease-out; }
 .clean-dialog::backdrop { background: #06130d99; backdrop-filter: blur(5px); }
@@ -101,9 +101,13 @@ button { cursor: pointer; }
 .clean-dialog p { font-size: 13px; line-height: 1.5; }
 .clean-dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
 .clean-status { align-self: center; color: #176e43; font-size: 13px; font-weight: 700; }
-.clean-error { flex-basis: 100%; margin: 0; color: #a53d30; font-size: 13px; }
+.clean-error-row { display: flex; flex-basis: 100%; flex-wrap: wrap; align-items: center; gap: 10px; }
+.clean-error { flex: 1 1 220px; margin: 0; color: #a53d30; font-size: 13px; }
 .cleaned-controls { display: flex; flex-basis: 100%; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 4px; }
-.cleaned-controls .muted { font-size: 12px; }
+.cleaned-switch { display: inline-flex; flex-shrink: 0; gap: 2px; padding: 3px; border: 1px solid #dce7dc; border-radius: 999px; background: #eff4ef; }
+.cleaned-switch button { border: 0; border-radius: 999px; padding: 8px 13px; background: transparent; color: #526757; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.cleaned-switch button.active { background: #176e43; color: white; box-shadow: 0 2px 6px #123f272e; }
+.cleaned-controls .muted { flex: 1 1 260px; min-width: 0; font-size: 12px; line-height: 1.45; }
 .library-day-card { padding: 18px 24px; margin-top: 18px; }
 .recorder-page { min-height: calc(100vh - 76px); background: #112019; color: white; }
 .recorder-layout { width: min(1220px,94vw); margin: 0 auto; padding: 28px 0 48px; display: grid; grid-template-columns: 1fr 330px; gap: 20px; }
@@ -146,7 +150,7 @@ button { cursor: pointer; }
   .library-day-card { padding: 18px 12px; }
   .recording-row { flex-direction: column; align-items: stretch; gap: 12px; }
   .recording-row-media,.recording-row-player { width: 100%; max-width: none; }
-  .recording-row-actions { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 8px; }
+  .recording-row-actions { width: 100%; justify-content: flex-start; gap: 8px; }
   .recorder-layout { grid-template-columns: 1fr; padding-top: 14px; }
   .camera-stage,.audio-stage { min-height: 60vh; }
   .teleprompter { height: 31%; font-size: 16px; }
