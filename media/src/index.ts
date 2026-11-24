@@ -1,6 +1,7 @@
 import { Container, getContainer } from "@cloudflare/containers";
 import { WorkflowEntrypoint } from "cloudflare:workers";
 import { planEdit, type Word } from "./edit-plan";
+import { isFinalizedOutput } from "./workflow-finalize";
 
 type Params = { versionId: string };
 type MediaEnv = {
@@ -48,7 +49,7 @@ export class CleanRecordingWorkflow extends WorkflowEntrypoint<MediaEnv, Params>
            JOIN recordings r ON r.id = v.recording_id AND r.user_id = v.user_id
            JOIN plans p ON p.id = r.plan_id
            JOIN plan_days d ON d.plan_id = r.plan_id AND d.day_number = r.day_number
-           WHERE v.id = ? AND v.status = 'queued'`,
+           WHERE v.id = ? AND v.status IN ('queued', 'processing')`,
         ).bind(versionId).first<{
           versionId: string; userId: string; recordingId: string; sourceKey: string;
           sourceMime: string; language: string; script: string | null; optionsJson: string;
@@ -95,7 +96,10 @@ export class CleanRecordingWorkflow extends WorkflowEntrypoint<MediaEnv, Params>
           return { duration_ms: data.duration_ms, chunk_count: data.chunks.length };
         },
       );
-      if (!(await this.recordingExists(metadata.recordingId))) return this.stop(metadata, workPrefix);
+      if (!(await this.recordingExists(metadata.recordingId))) {
+        return step.do("stop-after-prepare", { retries: { limit: 2, delay: "5 seconds", backoff: "exponential" } },
+          () => this.stop(metadata!, workPrefix));
+      }
 
       let words: Word[] = [];
       if (metadata.options.cut_fillers) {
@@ -133,13 +137,19 @@ export class CleanRecordingWorkflow extends WorkflowEntrypoint<MediaEnv, Params>
           if (object) combined.push(...await object.json<Word[]>());
         }
         words = combined;
-        await this.env.RECORDINGS.put(
-          `users/${metadata.userId}/recordings/${metadata.recordingId}/transcript.json`,
-          JSON.stringify({ words }),
-          { httpMetadata: { contentType: "application/json" } },
-        );
+        await step.do("save-transcript", { retries: { limit: 2, delay: "5 seconds", backoff: "exponential" } }, async () => {
+          await this.env.RECORDINGS.put(
+            `users/${metadata!.userId}/recordings/${metadata!.recordingId}/transcript.json`,
+            JSON.stringify({ words }),
+            { httpMetadata: { contentType: "application/json" } },
+          );
+          return { count: words.length };
+        });
       }
-      if (!(await this.recordingExists(metadata.recordingId))) return this.stop(metadata, workPrefix);
+      if (!(await this.recordingExists(metadata.recordingId))) {
+        return step.do("stop-after-transcribe", { retries: { limit: 2, delay: "5 seconds", backoff: "exponential" } },
+          () => this.stop(metadata!, workPrefix));
+      }
 
       stage = "render";
       const prepObject = await this.env.RECORDINGS.get(`${workPrefix}prepare.json`);
@@ -148,16 +158,19 @@ export class CleanRecordingWorkflow extends WorkflowEntrypoint<MediaEnv, Params>
       const plan = await step.do(
         "plan-edit",
         { retries: { limit: 1, delay: "1 second", backoff: "constant" } },
-        async () => planEdit({
-          durationMs: prep.duration_ms,
-          silences: prep.silences,
-          words: metadata!.options.cut_fillers ? words : [],
-          script: metadata!.script,
-          language: metadata!.language,
-          options: metadata!.options,
-        }),
+        async () => {
+          const edit = planEdit({
+            durationMs: prep.duration_ms,
+            silences: prep.silences,
+            words: metadata!.options.cut_fillers ? words : [],
+            script: metadata!.script,
+            language: metadata!.language,
+            options: metadata!.options,
+          });
+          await this.env.RECORDINGS.put(`${workPrefix}plan.json`, JSON.stringify(edit));
+          return edit;
+        },
       );
-      await this.env.RECORDINGS.put(`${workPrefix}plan.json`, JSON.stringify(plan));
       const rendered = await step.do(
         "render",
         { retries: { limit: 2, delay: "5 seconds", backoff: "exponential" }, timeout: "15 minutes" },
@@ -200,44 +213,75 @@ export class CleanRecordingWorkflow extends WorkflowEntrypoint<MediaEnv, Params>
         },
       );
       outputKey = rendered.key;
-      if (!(await this.recordingExists(metadata.recordingId))) {
-        await this.env.RECORDINGS.delete(rendered.key);
-        return this.stop(metadata, workPrefix);
-      }
-      const charged = await this.env.DB.batch([
-        this.env.DB.prepare(
-          `UPDATE users SET storage_used_bytes = storage_used_bytes + ?
-           WHERE id = ? AND storage_used_bytes + ? <= storage_quota_bytes
-             AND EXISTS (SELECT 1 FROM recordings WHERE id = ? AND user_id = ?)`,
-        ).bind(rendered.size_bytes, metadata.userId, rendered.size_bytes, metadata.recordingId, metadata.userId),
-        this.env.DB.prepare(
-          `UPDATE recording_versions SET status = 'ready', r2_key = ?, mime_type = ?,
-             size_bytes = ?, duration_ms = ?, edit_json = ?, error = NULL, updated_at = ?
-           WHERE id = ? AND status = 'processing' AND changes() > 0
-             AND EXISTS (SELECT 1 FROM recordings WHERE id = ? AND user_id = ?)`,
-        ).bind(rendered.key, rendered.mime_type, rendered.size_bytes, rendered.duration_ms, JSON.stringify(plan),
-          Date.now(), versionId, metadata.recordingId, metadata.userId),
-      ]);
-      if (!(charged[0]?.meta.changes) || !(charged[1]?.meta.changes)) {
-        if (charged[0]?.meta.changes) {
-          await this.env.DB.prepare(
-            "UPDATE users SET storage_used_bytes = MAX(0, storage_used_bytes - ?) WHERE id = ?",
-          ).bind(rendered.size_bytes, metadata.userId).run();
-        }
-        await this.env.RECORDINGS.delete(rendered.key);
-        if (await this.recordingExists(metadata.recordingId)) await this.fail(versionId, "quota_exceeded");
+      const finalized = await step.do(
+        "finalize",
+        { retries: { limit: 2, delay: "5 seconds", backoff: "exponential" } },
+        async () => {
+          const current = await this.env.DB.prepare(
+            "SELECT status, r2_key, size_bytes FROM recording_versions WHERE id = ? AND user_id = ?",
+          ).bind(versionId, metadata!.userId).first<{ status: string; r2_key: string | null; size_bytes: number }>();
+          if (current && isFinalizedOutput(current, rendered.key)) {
+            return { status: "ready", size_bytes: current.size_bytes };
+          }
+          if (current?.status === "ready") {
+            if (current.r2_key !== rendered.key) await this.env.RECORDINGS.delete(rendered.key);
+            return { status: "ready", size_bytes: current.size_bytes };
+          }
+          if (current?.status !== "processing" || !(await this.recordingExists(metadata!.recordingId))) {
+            await this.env.RECORDINGS.delete(rendered.key);
+            if (!(await this.recordingExists(metadata!.recordingId))) await this.stop(metadata!, workPrefix);
+            return { status: "stopped" };
+          }
+
+          const charged = await this.env.DB.batch([
+            this.env.DB.prepare(
+              `UPDATE users SET storage_used_bytes = storage_used_bytes + ?
+               WHERE id = ? AND storage_used_bytes + ? <= storage_quota_bytes
+                 AND EXISTS (SELECT 1 FROM recordings WHERE id = ? AND user_id = ?)`,
+            ).bind(rendered.size_bytes, metadata!.userId, rendered.size_bytes, metadata!.recordingId, metadata!.userId),
+            this.env.DB.prepare(
+              `UPDATE recording_versions SET status = 'ready', r2_key = ?, mime_type = ?,
+                 size_bytes = ?, duration_ms = ?, edit_json = ?, error = NULL, updated_at = ?
+               WHERE id = ? AND status = 'processing' AND changes() > 0
+                 AND EXISTS (SELECT 1 FROM recordings WHERE id = ? AND user_id = ?)`,
+            ).bind(rendered.key, rendered.mime_type, rendered.size_bytes, rendered.duration_ms, JSON.stringify(plan),
+              Date.now(), versionId, metadata!.recordingId, metadata!.userId),
+          ]);
+          if (!(charged[0]?.meta.changes) || !(charged[1]?.meta.changes)) {
+            if (charged[0]?.meta.changes) {
+              await this.env.DB.prepare(
+                "UPDATE users SET storage_used_bytes = MAX(0, storage_used_bytes - ?) WHERE id = ?",
+              ).bind(rendered.size_bytes, metadata!.userId).run();
+            }
+            await this.env.RECORDINGS.delete(rendered.key);
+            if (await this.recordingExists(metadata!.recordingId)) await this.fail(versionId, "quota_exceeded");
+            return { status: "failed", error: "quota_exceeded" };
+          }
+          return { status: "ready", size_bytes: rendered.size_bytes };
+        },
+      );
+      await step.do("cleanup-work", { retries: { limit: 2, delay: "5 seconds", backoff: "exponential" } }, async () => {
         await this.cleanWork(workPrefix);
-        return { status: "failed", error: "quota_exceeded" };
-      }
-      await this.cleanWork(workPrefix);
-      return { status: "ready", size_bytes: rendered.size_bytes };
+        return true;
+      });
+      return finalized;
     } catch (error) {
       const code = stage === "prepare" ? "prepare_failed" : stage === "transcribe" ? "transcribe_failed" : "render_failed";
       console.error("Media workflow failed", code, error);
-      if (outputKey) await this.env.RECORDINGS.delete(outputKey);
-      if (!metadata || await this.recordingExists(metadata.recordingId)) await this.fail(versionId, code);
-      await this.cleanWork(workPrefix);
-      return { status: "failed", error: code };
+      return step.do("failure-cleanup", { retries: { limit: 2, delay: "5 seconds", backoff: "exponential" } }, async () => {
+        const current = metadata ? await this.env.DB.prepare(
+          "SELECT status, r2_key, size_bytes FROM recording_versions WHERE id = ? AND user_id = ?",
+        ).bind(versionId, metadata.userId).first<{ status: string; r2_key: string | null; size_bytes: number }>() : null;
+        if (current?.status === "ready") {
+          if (outputKey && outputKey !== current.r2_key) await this.env.RECORDINGS.delete(outputKey);
+          await this.cleanWork(workPrefix);
+          return { status: "ready", size_bytes: current.size_bytes };
+        }
+        if (outputKey && outputKey !== current?.r2_key) await this.env.RECORDINGS.delete(outputKey);
+        if (!metadata || await this.recordingExists(metadata.recordingId)) await this.fail(versionId, code);
+        await this.cleanWork(workPrefix);
+        return { status: "failed", error: code };
+      });
     }
   }
 
@@ -257,7 +301,7 @@ export class CleanRecordingWorkflow extends WorkflowEntrypoint<MediaEnv, Params>
 
   private async fail(id: string, error: string) {
     await this.env.DB.prepare(
-      "UPDATE recording_versions SET status = 'failed', error = ?, updated_at = ? WHERE id = ?",
+      "UPDATE recording_versions SET status = 'failed', error = ?, updated_at = ? WHERE id = ? AND status IN ('queued', 'processing')",
     ).bind(error, Date.now(), id).run();
   }
 
