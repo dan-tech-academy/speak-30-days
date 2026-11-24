@@ -30,12 +30,17 @@ SELECT
   number,
   CASE WHEN number <= 7 THEN 'self' WHEN number <= 14 THEN 'story' WHEN number <= 21 THEN 'opinion' ELSE 'persuade' END,
   CASE number
-    WHEN 1 THEN 'Why I teach'
+    WHEN 1 THEN 'Vì sao tôi chọn dạy học'
+    WHEN 2 THEN 'Buổi dạy đầu tiên'
     WHEN 30 THEN 'My practice reflection'
     ELSE 'A thought worth sharing ' || number
   END,
   'Speak clearly and connect one specific idea to your audience.',
-  'Hello, I am practising speaking clearly. Today I want to share one idea that matters to me. I believe small steps create meaningful progress. When we practise with patience, we become more confident and more useful to the people around us. Thank you for listening.',
+  CASE number
+    WHEN 1 THEN 'Xin chào, tôi là Mai. Tôi muốn kể một chút về công việc dạy học và lý do tôi vẫn chọn đồng hành cùng người học mỗi ngày. Với tôi, một lớp học tốt không chỉ là nơi ghi nhớ kiến thức. Đó là nơi mọi người có thể đặt câu hỏi, thử một cách diễn đạt mới và nhận ra mình đang tiến bộ. Tôi nhớ những buổi đầu đứng trước lớp, khi tôi chuẩn bị rất kỹ nhưng vẫn hồi hộp. Có lúc tôi nói nhanh, lo rằng mình sẽ quên ý, rồi lại tự trách vì chưa làm mọi thứ hoàn hảo. Dần dần, tôi hiểu rằng sự tự tin không xuất hiện trước khi bắt đầu; nó được xây từ những lần mình quay lại, lắng nghe và thử thêm một lần nữa. Trong lớp, tôi thích nhìn thấy một học viên vốn ngại phát biểu cuối cùng cũng giơ tay chia sẻ suy nghĩ. Khoảnh khắc ấy nhắc tôi rằng tiến bộ thường nhỏ, nhưng rất thật. Tôi muốn tạo ra một môi trường ấm áp, nơi ai cũng có thời gian để luyện tập theo nhịp độ của mình. Đó là lý do tôi tiếp tục dạy, và cũng là lý do tôi muốn mỗi ngày đều học thêm điều gì đó mới.'
+    WHEN 2 THEN 'Ngày hôm nay, tôi muốn kể về một buổi dạy đầu tiên mà đến giờ tôi vẫn nhớ. Trước giờ học, tôi đến sớm, kiểm tra bảng, xếp tài liệu và đọc lại kế hoạch nhiều lần. Mọi thứ trông có vẻ ổn, nhưng khi học viên bước vào, tim tôi đập nhanh hơn. Tôi bắt đầu bài giảng bằng một câu hỏi đơn giản, rồi vì lo lắng nên nói quá nhanh. Vài gương mặt im lặng khiến tôi nghĩ rằng mọi người không hiểu, dù thật ra họ chỉ đang chờ đến lượt mình nói. Sau đó, một học viên nhẹ nhàng hỏi lại một từ tôi vừa dùng. Câu hỏi ấy giúp tôi dừng lại, hít thở và nhìn quanh. Tôi nhận ra mình cần lắng nghe nhiều hơn thay vì cố trình bày thật hoàn hảo. Tôi viết từ đó lên bảng, đưa một ví dụ gần gũi, rồi mời cả lớp thử nói thành câu của riêng họ. Không khí thay đổi rõ rệt. Một vài người bắt đầu chia sẻ, người khác mỉm cười và bổ sung ý kiến. Buổi học vẫn còn những chỗ lúng túng, nhưng khi ra về tôi cảm thấy nhẹ nhõm. Tôi đã học được rằng một câu hỏi không phải dấu hiệu của thất bại; đôi khi nó là lời mời để kết nối.'
+    ELSE 'Hello, I am practising speaking clearly. Today I want to share one idea that matters to me. I believe small steps create meaningful progress. When we practise with patience, we become more confident and more useful to the people around us. Thank you for listening.'
+  END,
   NULL,
   NULL
 FROM days
