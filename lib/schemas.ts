@@ -46,6 +46,15 @@ export const recordingCreateSchema = z.object({
   path: ["mime_type"],
 });
 
+export const recordingCleanOptionsSchema = z.object({
+  denoise: z.boolean(),
+  cut_silence: z.boolean(),
+  cut_fillers: z.boolean(),
+}).strict().refine(
+  (options) => options.denoise || options.cut_silence || options.cut_fillers,
+  "At least one clean-up option must be enabled",
+);
+
 export function isWithinStorageQuota(usedBytes: number, quotaBytes: number, nextBytes: number): boolean {
   return nextBytes >= 0 && usedBytes + nextBytes <= quotaBytes;
 }

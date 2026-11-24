@@ -1,4 +1,5 @@
 import { appEnv, getUserFromRequest, json } from "@/lib/server";
+import { streamMedia } from "@/lib/media-stream";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -10,38 +11,14 @@ export async function GET(request: Request, context: RouteContext) {
     "SELECT r2_key, mime_type, size_bytes FROM recordings WHERE id = ? AND user_id = ? AND status = 'ready'",
   ).bind(id, user.id).first<{ r2_key: string; mime_type: string; size_bytes: number }>();
   if (!recording) return json({ error: "recording_not_found" }, 404);
-  const bucket = appEnv().RECORDINGS;
-  const size = recording.size_bytes;
-  const rangeHeader = request.headers.get("range");
-  const commonHeaders = new Headers({
-    "accept-ranges": "bytes",
-    "content-type": recording.mime_type,
-    "content-length": String(size),
-    "cache-control": "private, no-store",
-    "x-content-type-options": "nosniff",
-  });
-  if (!rangeHeader) {
-    const object = await bucket.get(recording.r2_key);
-    if (!object) return json({ error: "media_not_found" }, 404);
-    return new Response(object.body, { headers: commonHeaders });
+  const version = new URL(request.url).searchParams.get("version");
+  if (version === "cleaned") {
+    const cleaned = await appEnv().DB.prepare(
+      `SELECT r2_key, mime_type, size_bytes FROM recording_versions
+       WHERE recording_id = ? AND user_id = ? AND kind = 'cleaned' AND status = 'ready'`,
+    ).bind(id, user.id).first<{ r2_key: string; mime_type: string; size_bytes: number }>();
+    if (!cleaned) return json({ error: "version_not_found" }, 404);
+    return streamMedia(request, appEnv().RECORDINGS, cleaned.r2_key, cleaned.mime_type, cleaned.size_bytes);
   }
-  const match = /^bytes=(\d*)-(\d*)$/.exec(rangeHeader);
-  if (!match) return new Response(null, { status: 416, headers: { "content-range": `bytes */${size}` } });
-  let start = match[1] ? Number(match[1]) : 0;
-  let end = match[2] ? Number(match[2]) : size - 1;
-  if (!match[1] && match[2]) {
-    const suffix = Number(match[2]);
-    start = Math.max(0, size - suffix);
-    end = size - 1;
-  }
-  if (!Number.isInteger(start) || !Number.isInteger(end) || start >= size || end < start) {
-    return new Response(null, { status: 416, headers: { "content-range": `bytes */${size}` } });
-  }
-  end = Math.min(end, size - 1);
-  const length = end - start + 1;
-  const object = await bucket.get(recording.r2_key, { range: { offset: start, length } });
-  if (!object) return json({ error: "media_not_found" }, 404);
-  commonHeaders.set("content-length", String(length));
-  commonHeaders.set("content-range", `bytes ${start}-${end}/${size}`);
-  return new Response(object.body, { status: 206, headers: commonHeaders });
+  return streamMedia(request, appEnv().RECORDINGS, recording.r2_key, recording.mime_type, recording.size_bytes);
 }
