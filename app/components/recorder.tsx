@@ -90,6 +90,10 @@ export function Recorder() {
     });
     return () => {
       cancelled = true;
+      if (mediaRef.current) {
+        mediaRef.current.onstop = null;
+        if (mediaRef.current.state !== "inactive") mediaRef.current.stop();
+      }
       stopStream();
       if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
       if (countdownTimerRef.current !== null) clearInterval(countdownTimerRef.current);
