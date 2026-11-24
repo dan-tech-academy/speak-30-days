@@ -1,0 +1,42 @@
+import { appEnv, json, sha256 } from "@/lib/server";
+
+export async function POST(request: Request) {
+  const body = await request.json().catch(() => null) as { email?: unknown; code?: unknown } | null;
+  const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
+  const code = typeof body?.code === "string" ? body.code.trim() : "";
+  if (!email || !/^\d{6}$/.test(code || "")) return json({ error: "invalid_code" }, 400);
+
+  const bindings = appEnv();
+  const row = await bindings.DB.prepare("SELECT code_hash, expires_at, attempts FROM otp_codes WHERE email = ?")
+    .bind(email).first<{ code_hash: string; expires_at: number; attempts: number }>();
+  if (!row || row.expires_at < Date.now() || row.attempts >= 5) return json({ error: "code_expired" }, 400);
+  const actual = await sha256(code!);
+  const a = new TextEncoder().encode(row.code_hash);
+  const b = new TextEncoder().encode(actual);
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < Math.max(a.length, b.length); i += 1) diff |= (a[i] ?? 0) ^ (b[i] ?? 0);
+  if (diff !== 0) {
+    await bindings.DB.prepare("UPDATE otp_codes SET attempts = attempts + 1 WHERE email = ?").bind(email).run();
+    return json({ error: "invalid_code" }, 400);
+  }
+
+  const now = Date.now();
+  const userId = crypto.randomUUID();
+  await bindings.DB.prepare(
+    `INSERT INTO users(id, email, created_at) VALUES(?, ?, ?)
+     ON CONFLICT(email) DO NOTHING`,
+  ).bind(userId, email, now).run();
+  const user = await bindings.DB.prepare("SELECT id FROM users WHERE email = ?").bind(email).first<{ id: string }>();
+  const token = [...crypto.getRandomValues(new Uint8Array(32))]
+    .map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  await bindings.DB.prepare("INSERT INTO sessions(token_hash, user_id, expires_at) VALUES(?, ?, ?)")
+    .bind(await sha256(token), user!.id, now + 30 * 24 * 60 * 60_000).run();
+  await bindings.DB.prepare("DELETE FROM otp_codes WHERE email = ?").bind(email).run();
+  const secure = bindings.APP_ENV === "development" ? "" : "; Secure";
+  return new Response(JSON.stringify({ ok: true }), {
+    headers: {
+      "content-type": "application/json",
+      "set-cookie": `s30_session=${token}; HttpOnly${secure}; SameSite=Lax; Path=/; Max-Age=2592000`,
+    },
+  });
+}

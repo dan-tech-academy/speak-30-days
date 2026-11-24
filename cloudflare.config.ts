@@ -1,0 +1,37 @@
+import { bindings, defineConfig, defineWorker } from "cf/config";
+
+const environment = process.env.APP_ENV || "production";
+const localD1Id = "00000000-0000-4000-8000-000000000001";
+
+export default defineConfig({
+  worker: defineWorker({
+    name: "speak-30-days",
+    entrypoint: "vinext/server/fetch-handler",
+    compatibilityDate: "2026-11-24",
+    compatibilityFlags: ["nodejs_compat"],
+    assets: {
+      htmlHandling: "none",
+      notFoundHandling: "none",
+      runWorkerFirst: ["/*", "!/_next/static/*", "!/*/_next/static/*"],
+    },
+    observability: {
+      enabled: true,
+      redactQueryString: true,
+      logs: { enabled: true, headSamplingRate: 1, invocationLogs: true, persist: true },
+      traces: { enabled: true, headSamplingRate: 0.1, persist: true },
+    },
+    env: {
+      ASSETS: bindings.assets(),
+      DB: bindings.d1({
+        name: "speak-30-days",
+        id: environment === "development" ? localD1Id : undefined,
+      }),
+      RECORDINGS: bindings.r2({ name: "speak-30-days-recordings" }),
+      ANTHROPIC_API_KEY: bindings.secret(),
+      ANTHROPIC_MODEL: bindings.text("claude-sonnet-4-5"),
+      EMAIL: bindings.sendEmail(),
+      EMAIL_FROM: bindings.text(process.env.EMAIL_FROM || "Speak 30 Days <hello@example.com>"),
+      APP_ENV: bindings.text(environment),
+    },
+  }),
+});
