@@ -40,7 +40,7 @@ Rules:
 - Keep each string short and concrete (max ~30 words). Stories: 1-2 sentences each, keep the specific details.
 - Write field values in the same language as the input text.
 - detected_language is the BCP-47 code of the language the input is mostly written in (e.g. "vi", "en", "ja").
-Return the result only by calling the save_persona tool.`;
+Return only the JSON object matching the provided schema.`;
 
 export const PLAN_OUTLINE_SYSTEM = `You design a 30-day on-camera speaking practice plan. Every day the user speaks for 90 seconds, reading a script written for them.
 Progression (weeks are days 1-7, 8-14, 15-21, 22-30):
@@ -53,7 +53,7 @@ Rules:
 - No two days may share the same topic or the same story.
 - title: max 8 words. goal: one sentence describing the speaking skill practised that day (e.g. "Open with a hook in the first 5 seconds").
 - Write title and goal in the requested output language.
-Return the result only by calling the save_plan tool with exactly 30 days, day_number 1..30 in order.`;
+Return only the JSON object matching the provided schema, with exactly 30 days, day_number 1..30 in order.`;
 
 /** Target length of a 90-second script, per writing system. */
 export function scriptLengthHint(language: string): string {
@@ -73,4 +73,4 @@ Rules:
 - Write entirely in the requested output language, with natural phrasing for a native speaker (not a translation).
 - Respect the requested length strictly; it is what makes the script fit 90 seconds.
 - Do not repeat the topic or stories of the previous days listed.
-Return the result only by calling the save_script tool.`;
+Return only the JSON object matching the provided schema.`;
