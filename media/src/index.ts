@@ -30,7 +30,7 @@ type Prepared = {
 
 export class MediaContainer extends Container<MediaEnv> {
   defaultPort = 8080;
-  sleepAfter = "5m";
+  sleepAfter = "1m";
 }
 
 export class CleanRecordingWorkflow extends WorkflowEntrypoint<MediaEnv, Params> {
@@ -73,18 +73,18 @@ export class CleanRecordingWorkflow extends WorkflowEntrypoint<MediaEnv, Params>
 
       const prepared = await step.do(
         "prepare",
-        { retries: { limit: 2, delay: "5 seconds", backoff: "exponential" }, timeout: "10 minutes" },
+        { retries: { limit: 5, delay: "30 seconds", backoff: "exponential" }, timeout: "30 minutes" },
         async () => {
           const source = await this.env.RECORDINGS.get(metadata!.sourceKey);
           if (!source) throw new Error("source_missing");
           const body = new FixedLengthStream(source.size);
           const [response] = await Promise.all([
             getContainer(this.env.MEDIA_CONTAINER, versionId).fetch(
-            new Request("http://container/prepare?silence_db=-35&silence_min_ms=350", {
-              method: "POST",
-              headers: { "content-length": String(source.size) },
-              body: body.readable,
-            }),
+              new Request(`http://container/prepare?silence_db=-35&silence_min_ms=350&denoise=${metadata!.options.denoise ? "1" : "0"}&chunks=${metadata!.options.cut_fillers ? "1" : "0"}`, {
+                method: "POST",
+                headers: { "content-length": String(source.size) },
+                body: body.readable,
+              }),
             ),
             source.body.pipeTo(body.writable),
           ]);
@@ -173,7 +173,7 @@ export class CleanRecordingWorkflow extends WorkflowEntrypoint<MediaEnv, Params>
       );
       const rendered = await step.do(
         "render",
-        { retries: { limit: 2, delay: "5 seconds", backoff: "exponential" }, timeout: "15 minutes" },
+        { retries: { limit: 5, delay: "30 seconds", backoff: "exponential" }, timeout: "30 minutes" },
         async () => {
           const source = await this.env.RECORDINGS.get(metadata!.sourceKey);
           if (!source) throw new Error("source_missing");
