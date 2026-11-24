@@ -29,6 +29,29 @@ describe("planEdit", () => {
       cut.start_ms < article.end_ms && cut.end_ms > article.start_ms)).toBe(false);
   });
 
+  it("does not cut Spanish a as a filler", () => {
+    const article = { text: "a", start_ms: 1000, end_ms: 2000 };
+    const plan = planEdit({
+      ...base,
+      language: "es",
+      silences: [[0, 10_000]],
+      words: [article],
+    });
+    expect(plan.removed.some((cut) =>
+      cut.start_ms < article.end_ms && cut.end_ms > article.start_ms)).toBe(false);
+  });
+
+  it("cuts Vietnamese a as a filler when it is not in the script", () => {
+    const filler = { text: "a", start_ms: 1000, end_ms: 2000 };
+    const plan = planEdit({
+      ...base,
+      silences: [[0, 10_000]],
+      words: [filler],
+    });
+    expect(plan.removed.some((cut) =>
+      cut.reason === "filler" && cut.start_ms < filler.end_ms && cut.end_ms > filler.start_ms)).toBe(true);
+  });
+
   it("cuts an unaligned voiced gap between words", () => {
     const plan = planEdit({
       ...base,

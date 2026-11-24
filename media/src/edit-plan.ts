@@ -3,7 +3,7 @@ export const KEEP_PAUSE_MS = 300;
 export const KEEP_EDGE_MS = 200;
 export const SPEECH_PADDING_MS = 60;
 export const MERGE_GAP_MS = 80;
-import { FILLERS, normalizeFiller } from "../../lib/fillers";
+import { fillersFor, normalizeFiller } from "../../lib/fillers";
 export { FILLERS, normalizeFiller } from "../../lib/fillers";
 
 export const MIN_SEGMENT_MS = 120;
@@ -122,6 +122,7 @@ function fillerCuts(
   script: string,
   languageCode: string,
 ): Removed[] {
+  const fillers = fillersFor(languageCode);
   const scriptWords = new Set((script.normalize("NFC").toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).map(normalizeFiller));
   const cuts: Removed[] = [];
   const sortedWords = words
@@ -133,11 +134,7 @@ function fillerCuts(
     .filter((word) => word.end_ms > word.start_ms)
     .sort((a, b) => a.start_ms - b.start_ms);
   for (const word of sortedWords) {
-    if (
-      FILLERS.has(word.text)
-      && !(languageCode === "en" && word.text === "a")
-      && !scriptWords.has(word.text)
-    ) {
+    if (fillers.has(word.text) && !scriptWords.has(word.text)) {
       cuts.push({ start_ms: word.start_ms, end_ms: word.end_ms, reason: "filler" });
     }
   }
