@@ -28,6 +28,11 @@ export default defineConfig({
         id: environment === "development" ? localD1Id : productionD1Id,
       }),
       RECORDINGS: bindings.r2({ name: "speak-30-days-recordings" }),
+      MEDIA_WORKFLOW: bindings.workflow({
+        name: "speak-30-days-clean",
+        worker: "speak-30-days-media",
+        exportName: "CleanRecordingWorkflow",
+      }),
       ANTHROPIC_API_KEY: bindings.secret(),
       ANTHROPIC_MODEL: bindings.text("claude-opus-5-5"),
       EMAIL: bindings.sendEmail(),
