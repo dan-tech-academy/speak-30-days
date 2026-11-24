@@ -22,6 +22,10 @@ type Metadata = {
   script: string;
   options: { denoise: boolean; cut_silence: boolean; cut_fillers: boolean };
 };
+function outputKeyFor(metadata: Metadata) {
+  const kind = metadata.sourceMime.startsWith("video/") ? "mp4" : "m4a";
+  return `users/${metadata.userId}/recordings/${metadata.recordingId}/cleaned-${metadata.versionId}.${kind}`;
+}
 type Prepared = {
   duration_ms: number;
   silences: [number, number][];
@@ -199,7 +203,7 @@ export class CleanRecordingWorkflow extends WorkflowEntrypoint<MediaEnv, Params>
           const mimeType = response.headers.get("content-type") ?? (kind === "video" ? "video/mp4" : "audio/mp4");
           if (!Number.isSafeInteger(sizeBytes) || sizeBytes <= 0) throw new Error("render_size_missing");
           const fixed = new FixedLengthStream(sizeBytes);
-          const key = `users/${metadata!.userId}/recordings/${metadata!.recordingId}/cleaned.${kind === "video" ? "mp4" : "m4a"}`;
+          const key = outputKeyFor(metadata!);
           try {
             await Promise.all([
               this.env.RECORDINGS.put(key, fixed.readable, { httpMetadata: { contentType: mimeType } }),
@@ -277,7 +281,8 @@ export class CleanRecordingWorkflow extends WorkflowEntrypoint<MediaEnv, Params>
           await this.cleanWork(workPrefix);
           return { status: "ready", size_bytes: current.size_bytes };
         }
-        if (outputKey && outputKey !== current?.r2_key) await this.env.RECORDINGS.delete(outputKey);
+        const ownOutputKey = metadata ? outputKeyFor(metadata) : outputKey;
+        if (ownOutputKey && ownOutputKey !== current?.r2_key) await this.env.RECORDINGS.delete(ownOutputKey);
         if (!metadata || await this.recordingExists(metadata.recordingId)) await this.fail(versionId, code);
         await this.cleanWork(workPrefix);
         return { status: "failed", error: code };
@@ -290,6 +295,7 @@ export class CleanRecordingWorkflow extends WorkflowEntrypoint<MediaEnv, Params>
   }
 
   private async stop(metadata: Metadata, prefix: string) {
+    await this.env.RECORDINGS.delete(outputKeyFor(metadata));
     await this.env.RECORDINGS.delete(
       `users/${metadata.userId}/recordings/${metadata.recordingId}/transcript.json`,
     );

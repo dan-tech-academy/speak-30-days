@@ -35,10 +35,13 @@ export async function DELETE(request: Request, context: RouteContext) {
     ).bind(recording.size_bytes, id, user.id, id, user.id),
     bindings.DB.prepare("DELETE FROM recordings WHERE id = ? AND user_id = ? AND status = 'ready'").bind(id, user.id),
   ]);
-  await bindings.RECORDINGS.delete([
-    `users/${user.id}/recordings/${id}/cleaned.mp4`,
-    `users/${user.id}/recordings/${id}/cleaned.m4a`,
-    `users/${user.id}/recordings/${id}/transcript.json`,
-  ]);
+  const prefix = `users/${user.id}/recordings/${id}/`;
+  let cursor: string | undefined;
+  do {
+    const page = await bindings.RECORDINGS.list({ prefix, cursor });
+    const keys = page.objects.filter((object) => object.key !== recording.r2_key).map((object) => object.key);
+    if (keys.length) await bindings.RECORDINGS.delete(keys);
+    cursor = page.truncated ? page.cursor : undefined;
+  } while (cursor);
   return json({ ok: true });
 }
