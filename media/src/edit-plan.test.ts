@@ -16,6 +16,19 @@ describe("planEdit", () => {
     expect(plan.segments).toEqual([[0, 10_000]]);
   });
 
+  it("does not cut the English article a as a filler", () => {
+    const article = { text: "a", start_ms: 1000, end_ms: 2000 };
+    const plan = planEdit({
+      ...base,
+      language: "en",
+      silences: [[0, 10_000]],
+      words: [article],
+      script: "Tell the story.",
+    });
+    expect(plan.removed.some((cut) =>
+      cut.start_ms < article.end_ms && cut.end_ms > article.start_ms)).toBe(false);
+  });
+
   it("cuts an unaligned voiced gap between words", () => {
     const plan = planEdit({
       ...base,
