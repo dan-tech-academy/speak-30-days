@@ -4,19 +4,16 @@ import { personaSchema, planOutlineSchema, scriptSchema } from "./schemas";
 import type { z } from "zod";
 import { anthropicKey, appEnv } from "./server";
 
-type ToolSpec<T extends z.ZodType> = {
+type StructuredSpec<T extends z.ZodType> = {
   name: string;
-  description: string;
   schema: T;
   input_schema: Record<string, unknown>;
   system: string;
   user: string;
-  max_tokens: number;
 };
 
-const personaTool = (raw: string): ToolSpec<typeof personaSchema> => ({
+const personaSpec = (raw: string): StructuredSpec<typeof personaSchema> => ({
   name: "save_persona",
-  description: "Return a structured, factual persona profile",
   schema: personaSchema,
   input_schema: {
     type: "object",
@@ -29,44 +26,53 @@ const personaTool = (raw: string): ToolSpec<typeof personaSchema> => ({
       communication_style: { type: "string" }, speaking_improvements: { type: "array", items: { type: "string" } },
     },
     required: ["display_name", "detected_language", "profession", "current_work", "expertise", "goals", "audience", "stories", "opinions", "interests", "communication_style", "speaking_improvements"],
+    additionalProperties: false,
   },
   system: PERSONA_NORMALIZE_SYSTEM,
   user: raw,
-  max_tokens: 2000,
 });
 
-const planTool = (persona: unknown, language: string): ToolSpec<typeof planOutlineSchema> => ({
+const planSpec = (persona: unknown, language: string): StructuredSpec<typeof planOutlineSchema> => ({
   name: "save_plan",
-  description: "Return exactly 30 ordered day titles and goals",
   schema: planOutlineSchema,
   input_schema: {
     type: "object",
-    properties: { days: { type: "array", minItems: 30, maxItems: 30, items: { type: "object", properties: {
-      day_number: { type: "integer", minimum: 1, maximum: 30 }, title: { type: "string" }, goal: { type: "string" },
-    }, required: ["day_number", "title", "goal"], additionalProperties: false } } },
-    required: ["days"], additionalProperties: false,
+    properties: {
+      days: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            day_number: { type: "integer" },
+            title: { type: "string" },
+            goal: { type: "string" },
+          },
+          required: ["day_number", "title", "goal"],
+          additionalProperties: false,
+        },
+      },
+    },
+    required: ["days"],
+    additionalProperties: false,
   },
   system: PLAN_OUTLINE_SYSTEM,
   user: `${JSON.stringify(persona)}\n\nOutput language: ${language}`,
-  max_tokens: 4000,
 });
 
-const scriptTool = (
+const scriptSpec = (
   persona: unknown,
   language: string,
   day: { day_number: number; week_theme: string; title: string; goal: string },
   previousTitles: string[],
-): ToolSpec<typeof scriptSchema> => ({
+): StructuredSpec<typeof scriptSchema> => ({
   name: "save_script",
-  description: "Return a verbatim speaking script",
   schema: scriptSchema,
   input_schema: { type: "object", properties: { script: { type: "string" } }, required: ["script"], additionalProperties: false },
   system: DAY_SCRIPT_SYSTEM,
   user: `${JSON.stringify(persona)}\n\nOutput language: ${language}\nDay: ${day.day_number}\nWeek theme: ${day.week_theme}\nTitle: ${day.title}\nGoal: ${day.goal}\nLength: ${scriptLengthHint(language)}\nPrevious days: ${previousTitles.join("; ")}`,
-  max_tokens: 2000,
 });
 
-async function runTool<T extends z.ZodType>(spec: ToolSpec<T>): Promise<z.infer<T>> {
+async function runStructured<T extends z.ZodType>(spec: StructuredSpec<T>): Promise<z.infer<T>> {
   const bindings = appEnv();
   const key = anthropicKey();
   if (!key) throw new Response(JSON.stringify({ error: "ai_unavailable" }), { status: 503 });
@@ -74,16 +80,31 @@ async function runTool<T extends z.ZodType>(spec: ToolSpec<T>): Promise<z.infer<
   let validationError = "";
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const client = new Anthropic({ apiKey: key });
-    const response = await client.messages.create({
-        model: bindings.ANTHROPIC_MODEL || "claude-sonnet-4-5",
-        max_tokens: spec.max_tokens,
-        system: spec.system,
-        messages: [{ role: "user", content: `${spec.user}${validationError ? `\n\nFix previous output validation issue: ${validationError}` : ""}` }],
-        tools: [{ name: spec.name, description: spec.description, input_schema: spec.input_schema as Anthropic.Tool.InputSchema }],
-        tool_choice: { type: "tool", name: spec.name },
-    });
-    const tool = response.content.find((block) => block.type === "tool_use" && block.name === spec.name);
-    const parsed = spec.schema.safeParse(tool?.type === "tool_use" ? tool.input : undefined);
+    const response = await client.messages.stream({
+      model: bindings.ANTHROPIC_MODEL || "claude-opus-5-5",
+      max_tokens: 32000,
+      system: spec.system,
+      messages: [{ role: "user", content: `${spec.user}${validationError ? `\n\nFix previous output validation issue: ${validationError}` : ""}` }],
+      output_config: {
+        effort: "high",
+        format: { type: "json_schema", schema: spec.input_schema },
+      },
+    }).finalMessage();
+    if (response.stop_reason === "refusal" || response.stop_reason === "max_tokens") {
+      throw new Error(`Claude stopped with ${response.stop_reason}`);
+    }
+
+    let output: unknown;
+    const text = response.content.find((block) => block.type === "text")?.text;
+    try {
+      if (text === undefined) throw new Error("Claude returned no text content block");
+      output = JSON.parse(text);
+    } catch (error) {
+      validationError = error instanceof Error ? error.message : String(error);
+      continue;
+    }
+
+    const parsed = spec.schema.safeParse(output);
     if (parsed.success) return parsed.data;
     validationError = parsed.error.message;
   }
@@ -91,11 +112,11 @@ async function runTool<T extends z.ZodType>(spec: ToolSpec<T>): Promise<z.infer<
 }
 
 export async function normalizePersona(raw: string) {
-  return runTool(personaTool(raw));
+  return runStructured(personaSpec(raw));
 }
 
 export async function generatePlan(persona: unknown, language: string) {
-  return runTool(planTool(persona, language));
+  return runStructured(planSpec(persona, language));
 }
 
 export async function generateScript(
@@ -104,5 +125,5 @@ export async function generateScript(
   day: { day_number: number; week_theme: string; title: string; goal: string },
   previousTitles: string[],
 ) {
-  return runTool(scriptTool(persona, language, day, previousTitles));
+  return runStructured(scriptSpec(persona, language, day, previousTitles));
 }
