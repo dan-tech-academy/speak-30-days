@@ -38,6 +38,7 @@ type FeedbackData = {
   feedback?: { summary: string; strengths: string[]; improvements: { title: string; detail: string; drill: string }[]; next_focus: string } | null;
   transcript_text?: string | null;
   error?: string | null;
+  regenerate_error?: string;
 };
 
 export function RecordingPlayer({ recording, onDelete, autoFeedback = false }: { recording: Recording; onDelete?: () => void; autoFeedback?: boolean }) {
@@ -269,6 +270,11 @@ export function RecordingPlayer({ recording, onDelete, autoFeedback = false }: {
           {vi ? "Thử lại" : "Retry"}
         </button>}
         {feedback?.status === "ready" && feedback.metrics && <>
+          {feedback.regenerate_error && <p className="clean-error">
+            {vi
+              ? `Không thể tạo nhận xét mới; vẫn giữ kết quả trước. (${feedbackErrorMessage(feedback.regenerate_error)})`
+              : `New feedback couldn't be generated; keeping the previous result. (${feedbackErrorMessage(feedback.regenerate_error)})`}
+          </p>}
           <div className="feedback-metrics">
             <span>{vi ? `${feedback.metrics.rate} ${feedback.metrics.rate_unit === "cpm" ? "ký tự/phút" : "từ/phút"} · mục tiêu ${feedback.metrics.target_rate}` : `${feedback.metrics.rate} ${feedback.metrics.rate_unit} · target ${feedback.metrics.target_rate}`}</span>
             <span>{vi ? `Từ đệm: ${feedback.metrics.filler_count}` : `Fillers: ${feedback.metrics.filler_count}`}</span>
