@@ -54,7 +54,7 @@ export function Library() {
           <p>{vi ? "Bản ghi đầu tiên của bạn sẽ xuất hiện tại đây." : "Your first saved take will show up here."}</p>
           <Link className="button button-primary" href="/dashboard">{vi ? "Mở lộ trình" : "Open your plan"}</Link>
         </div>
-        : days.map((dayNumber) => <section key={dayNumber} className="card" style={{ padding: "18px 24px", marginTop: 18 }}>
+        : days.map((dayNumber) => <section key={dayNumber} className="card library-day-card">
           <h2 style={{ fontSize: 17, margin: "0 0 8px" }}>{vi ? `Ngày ${String(dayNumber).padStart(2, "0")}` : `Day ${String(dayNumber).padStart(2, "0")}`} · {dayTitle(dayNumber, recordings.find((item) => item.day_number === dayNumber)?.plan_id)}</h2>
           {recordings.filter((recording) => recording.day_number === dayNumber).map((recording) => <RecordingPlayer key={recording.id} recording={recording} onDelete={() => void load()} />)}
         </section>)}

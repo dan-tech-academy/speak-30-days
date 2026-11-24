@@ -25,18 +25,22 @@ export function RecordingPlayer({ recording, onDelete }: { recording: Recording;
     onDelete?.();
   }
   const mediaUrl = `/api/recordings/${recording.id}/media`;
+  const duration = recording.duration_ms == null
+    ? null
+    : `${Math.floor(recording.duration_ms / 60_000)}:${String(Math.floor(recording.duration_ms / 1000) % 60).padStart(2, "0")}`;
   return (
     <article className="recording-row">
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 10 }}>
-          <strong>{vi ? (recording.kind === "video" ? "Bản ghi video" : "Bản ghi âm") : `${recording.kind === "video" ? "Video" : "Audio"} take`}</strong>
-          {recording.created_at && <span className="muted" style={{ fontSize: 12 }}>{new Date(recording.created_at).toLocaleString(vi ? "vi-VN" : "en-US")}</span>}
-        </div>
+      <div className="recording-row-media">
         {recording.kind === "video"
-          ? <video controls playsInline preload="metadata" src={mediaUrl} style={{ width: "min(100%,520px)", maxHeight: 340, borderRadius: 12, background: "#111" }} />
-          : <audio controls preload="metadata" src={mediaUrl} style={{ width: "min(100%,520px)" }} />}
+          ? <video className="recording-row-player" controls playsInline preload="metadata" src={mediaUrl} />
+          : <audio className="recording-row-player" controls preload="metadata" src={mediaUrl} />}
+        <div className="recording-row-meta">
+          <strong>{vi ? (recording.kind === "video" ? "Bản ghi video" : "Bản ghi âm") : `${recording.kind === "video" ? "Video" : "Audio"} take`}</strong>
+          {recording.created_at && <span className="muted">{new Date(recording.created_at).toLocaleString(vi ? "vi-VN" : "en-US")}</span>}
+          {duration && <span className="muted">{vi ? `Thời lượng ${duration}` : `Duration ${duration}`}</span>}
+        </div>
       </div>
-      <div style={{ display: "grid", gap: 8, justifyItems: "end" }}>
+      <div className="recording-row-actions">
         <button className="button button-secondary" disabled title={vi ? "AI Pro sắp ra mắt" : "AI Pro is coming soon"}>{vi ? "AI Pro · sắp ra mắt" : "AI Pro · coming soon"}</button>
         {onDelete && <button className="button button-quiet" disabled={busy} onClick={remove}>{vi ? "Xóa" : "Delete"}</button>}
       </div>
