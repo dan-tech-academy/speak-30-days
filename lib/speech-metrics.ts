@@ -34,14 +34,14 @@ function isCharacterRate(language: string) {
 }
 
 function unitsOf(text: string, characterRate: boolean) {
-  const normalized = text.normalize("NFKC").toLowerCase();
+  const normalized = text.normalize("NFKC").replace(/[’‘ʼ]/g, "'").toLowerCase();
   return characterRate
     ? Array.from(normalized.match(/[\p{L}\p{N}]/gu)?.join("") ?? "")
     : normalized.match(/[\p{L}\p{M}\p{N}]+(?:['’][\p{L}\p{M}\p{N}]+)*/gu) ?? [];
 }
 
 function unitsWithOriginal(text: string, characterRate: boolean) {
-  const normalized = text.normalize("NFKC");
+  const normalized = text.normalize("NFKC").replace(/[’‘ʼ]/g, "'");
   const parts = characterRate
     ? Array.from(normalized).filter((character) => /[\p{L}\p{N}]/u.test(character))
     : normalized.match(/[\p{L}\p{M}\p{N}]+(?:['’][\p{L}\p{M}\p{N}]+)*/gu) ?? [];
