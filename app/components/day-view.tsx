@@ -24,6 +24,7 @@ export function DayView({ dayNumber }: { dayNumber: number }) {
   const retryRegenerateRef = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [autoFeedbackId, setAutoFeedbackId] = useState<string | null>(null);
 
   async function load() {
     const response = await fetch("/api/plan");
@@ -32,6 +33,14 @@ export function DayView({ dayNumber }: { dayNumber: number }) {
     setData(result);
   }
   useEffect(() => { void load(); }, []);
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const id = url.searchParams.get("feedback");
+    if (!id) return;
+    setAutoFeedbackId(id);
+    url.searchParams.delete("feedback");
+    window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+  }, []);
 
   const day = data?.days.find((item) => item.day_number === dayNumber);
   const today = useMemo(() => data ? dateInTimezone(new Date(), data.user.timezone) : "", [data]);
@@ -129,7 +138,7 @@ export function DayView({ dayNumber }: { dayNumber: number }) {
       <section className="card" style={{ padding: "22px 25px", marginTop: 20 }}>
         <h2 style={{ fontSize: 18, marginTop: 0 }}>{vi ? `Các lần luyện tập (${takes.length})` : `Your takes (${takes.length})`}</h2>
         {!takes.length && <p className="muted">{vi ? "Bản ghi đã lưu sẽ xuất hiện ở đây." : "Saved recordings will appear here."}</p>}
-        {dayRecordings.map((recording) => <RecordingPlayer key={recording.id} recording={recording} onDelete={() => void load()} />)}
+        {dayRecordings.map((recording) => <RecordingPlayer key={recording.id} recording={recording} autoFeedback={recording.id === autoFeedbackId} onDelete={() => void load()} />)}
       </section>
     </main>
   );

@@ -3,14 +3,10 @@ export const KEEP_PAUSE_MS = 300;
 export const KEEP_EDGE_MS = 200;
 export const SPEECH_PADDING_MS = 60;
 export const MERGE_GAP_MS = 80;
+import { FILLERS, normalizeFiller } from "../../lib/fillers";
+export { FILLERS, normalizeFiller } from "../../lib/fillers";
+
 export const MIN_SEGMENT_MS = 120;
-
-export const FILLERS = new Set([
-  "um", "umm", "uh", "uhh", "uhm", "hm", "hmm", "mm", "ah", "ahh",
-  "aa", "er", "erm", "eh", "ờ", "ừ", "ừm", "ừmm", "ơ", "ê", "ể",
-  "à", "ạ", "a",
-]);
-
 export type Word = { text: string; start_ms: number; end_ms: number };
 export type Removed = { start_ms: number; end_ms: number; reason: "silence" | "filler" };
 export type EditOptions = { denoise: boolean; cut_silence: boolean; cut_fillers: boolean };
@@ -20,12 +16,6 @@ export type EditPlan = {
   removed_ms: number;
   fallback: boolean;
 };
-
-export function normalizeFiller(text: string): string {
-  return text.normalize("NFC").toLowerCase()
-    .replace(/[^\p{L}\p{N}]/gu, "")
-    .replace(/(.)\1{2,}/gu, "$1$1");
-}
 
 function unionIntervals(intervals: Removed[], durationMs: number): Removed[] {
   const sorted = intervals

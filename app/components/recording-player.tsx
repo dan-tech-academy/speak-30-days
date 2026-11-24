@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useLocale } from "@/lib/i18n";
+import { normalizeFiller } from "@/lib/fillers";
 import { useConfirm } from "./confirm-dialog";
 
 export type Recording = {
@@ -14,6 +15,7 @@ export type Recording = {
   created_at?: number;
   cleaned?: { status: string; size_bytes: number } | null;
   media_available?: boolean;
+  feedback?: { status: string; rate: number | null; rate_unit: "wpm" | "cpm" | null; filler_count: number | null; script_coverage: number | null } | null;
 };
 
 type CleanVersion = {
@@ -27,7 +29,18 @@ type CleanVersion = {
   updated_at: number;
 };
 
-export function RecordingPlayer({ recording, onDelete }: { recording: Recording; onDelete?: () => void }) {
+type FeedbackData = {
+  status: "processing" | "ready" | "failed" | null;
+  metrics?: {
+    rate: number; rate_unit: "wpm" | "cpm"; target_rate: number; filler_count: number;
+    long_pauses: number; script_coverage: number; fillers: { text: string; start_ms: number }[];
+  } | null;
+  feedback?: { summary: string; strengths: string[]; improvements: { title: string; detail: string; drill: string }[]; next_focus: string } | null;
+  transcript_text?: string | null;
+  error?: string | null;
+};
+
+export function RecordingPlayer({ recording, onDelete, autoFeedback = false }: { recording: Recording; onDelete?: () => void; autoFeedback?: boolean }) {
   const locale = useLocale();
   const vi = locale === "vi";
   const confirm = useConfirm();
@@ -36,6 +49,10 @@ export function RecordingPlayer({ recording, onDelete }: { recording: Recording;
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [cleanOptions, setCleanOptions] = useState({ denoise: true, cut_silence: true, cut_fillers: true });
   const [cleanError, setCleanError] = useState("");
+  const [feedback, setFeedback] = useState<FeedbackData | null>(null);
+  const [feedbackBusy, setFeedbackBusy] = useState(false);
+  const [feedbackError, setFeedbackError] = useState("");
+  const autoFeedbackStarted = useRef(false);
   const optionsDialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (recording.cleaned?.status) {
@@ -47,6 +64,51 @@ export function RecordingPlayer({ recording, onDelete }: { recording: Recording;
       setCleaned(null);
     }
   }, [recording.id, recording.cleaned?.status]);
+  const submitFeedback = useCallback(async (regenerate = false) => {
+    setFeedbackBusy(true);
+    setFeedbackError("");
+    try {
+      const response = await fetch(`/api/recordings/${recording.id}/feedback${regenerate ? "?regenerate=1" : ""}`, { method: "POST" });
+      const result = await response.json() as FeedbackData & { error?: string };
+      if (!response.ok) {
+        setFeedbackError(result.error || "feedback_request_failed");
+        return;
+      }
+      setFeedback(result);
+    } catch {
+      setFeedbackError("feedback_request_failed");
+    } finally {
+      setFeedbackBusy(false);
+    }
+  }, [recording.id]);
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      try {
+        const response = await fetch(`/api/recordings/${recording.id}/feedback`);
+        const result = await response.json() as FeedbackData;
+        if (!active || !response.ok) return;
+        setFeedback(result);
+        if (autoFeedback && result.status === null && !autoFeedbackStarted.current) {
+          autoFeedbackStarted.current = true;
+          await submitFeedback();
+        }
+      } catch {
+        if (active) setFeedbackError("feedback_request_failed");
+      }
+    })();
+    return () => { active = false; };
+  }, [recording.id, autoFeedback, submitFeedback]);
+  useEffect(() => {
+    if (feedback?.status !== "processing") return;
+    let active = true;
+    const poll = async () => {
+      const response = await fetch(`/api/recordings/${recording.id}/feedback`);
+      if (active && response.ok) setFeedback(await response.json() as FeedbackData);
+    };
+    const timer = window.setInterval(() => void poll().catch(() => {}), 4000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [recording.id, feedback?.status]);
   useEffect(() => {
     if (cleaned?.status !== "queued" && cleaned?.status !== "processing") return;
     let active = true;
@@ -114,6 +176,27 @@ export function RecordingPlayer({ recording, onDelete }: { recording: Recording;
     : cleaned?.error === "workflow_lost"
       ? (vi ? "Tác vụ làm sạch bị gián đoạn. Hãy thử lại." : "The clean-up job was interrupted. Please retry.")
       : (vi ? "Làm sạch thất bại. Bạn có thể thử lại." : "Clean-up failed. You can retry.");
+  const feedbackErrorMessage = (error: string) => {
+    if (error === "feedback_source_too_large") return vi
+      ? "Bản video cũ này quá lớn để phân tích. Các bản ghi mới sẽ có nhận xét tự động."
+      : "This older video is too large to analyze. New recordings will receive automatic feedback.";
+    if (error === "no_speech") return vi ? "Không nhận diện đủ lời nói trong bản ghi." : "Not enough speech was recognized in this take.";
+    if (error === "transcribe_failed") return vi ? "Không thể chép lời bản ghi. Hãy thử lại." : "Couldn't transcribe this take. Please retry.";
+    if (error === "feedback_interrupted") return vi ? "Lượt phân tích trước đã bị gián đoạn." : "The previous analysis was interrupted.";
+    if (error === "ai_rate_limited") return vi ? "Bạn đã đạt giới hạn AI hôm nay. Hãy thử lại ngày mai." : "You've reached today's AI limit. Try again tomorrow.";
+    if (error === "ai_unavailable") return vi ? "AI chưa khả dụng. Hãy thử lại sau." : "AI is unavailable right now. Please try again later.";
+    if (error === "feedback_in_progress") return vi ? "Nhận xét đang được tạo." : "Feedback is already being generated.";
+    return vi ? "Không thể tạo nhận xét. Hãy thử lại." : "Couldn't generate feedback. Please retry.";
+  };
+  const transcriptParts = (() => {
+    const text = feedback?.transcript_text || "";
+    const fillers = feedback?.metrics?.fillers.map((filler) => filler.text.trim()).filter(Boolean) ?? [];
+    if (!text || !fillers.length) return [text];
+    const escaped = [...new Set(fillers)].sort((a, b) => b.length - a.length).map((filler) => filler.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+    const split = new RegExp(`(?<![\\p{L}\\p{N}])(${escaped.join("|")})(?![\\p{L}\\p{N}])`, "giu");
+    return text.split(split);
+  })();
+  const fillerNames = new Set(feedback?.metrics?.fillers.map((filler) => normalizeFiller(filler.text)) ?? []);
   return (
     <article className="recording-row">
       <div className="recording-row-media">
@@ -173,6 +256,41 @@ export function RecordingPlayer({ recording, onDelete }: { recording: Recording;
           </span>
         </div>
       )}
+      <section className="recording-feedback">
+        <h3>{vi ? "Nhận xét AI" : "AI feedback"}</h3>
+        {(!feedback || feedback.status === null) && <button className="button button-secondary" disabled={feedbackBusy} onClick={() => void submitFeedback()}>
+          {vi ? "Nhận xét bằng AI" : "Get AI feedback"}
+        </button>}
+        {feedback?.status === "processing" && <p className="feedback-processing"><span className="feedback-spinner" />{vi ? "AI đang nghe và nhận xét… (khoảng 30–60 giây)" : "AI is listening and reviewing… (about 30–60 seconds)"}</p>}
+        {feedbackBusy && (!feedback || feedback.status !== "processing") && <p className="feedback-processing"><span className="feedback-spinner" />{vi ? "Đang tạo nhận xét…" : "Generating feedback…"}</p>}
+        {feedbackError && <p className="clean-error">{feedbackErrorMessage(feedbackError)}</p>}
+        {feedback?.error && feedback.error !== "coach_unavailable" && <p className="clean-error">{feedbackErrorMessage(feedback.error)}</p>}
+        {feedback?.status === "failed" && <button className="button button-secondary" disabled={feedbackBusy} onClick={() => void submitFeedback()}>
+          {vi ? "Thử lại" : "Retry"}
+        </button>}
+        {feedback?.status === "ready" && feedback.metrics && <>
+          <div className="feedback-metrics">
+            <span>{vi ? `${feedback.metrics.rate} ${feedback.metrics.rate_unit === "cpm" ? "ký tự/phút" : "từ/phút"} · mục tiêu ${feedback.metrics.target_rate}` : `${feedback.metrics.rate} ${feedback.metrics.rate_unit} · target ${feedback.metrics.target_rate}`}</span>
+            <span>{vi ? `Từ đệm: ${feedback.metrics.filler_count}` : `Fillers: ${feedback.metrics.filler_count}`}</span>
+            <span>{vi ? `Ngắt quãng dài: ${feedback.metrics.long_pauses}` : `Long pauses: ${feedback.metrics.long_pauses}`}</span>
+            <span>{vi ? `Bám kịch bản: ${Math.round(feedback.metrics.script_coverage * 100)}%` : `Script coverage: ${Math.round(feedback.metrics.script_coverage * 100)}%`}</span>
+          </div>
+          {feedback.feedback ? <>
+            <p className="feedback-summary">{feedback.feedback.summary}</p>
+            <ul className="feedback-strengths">{feedback.feedback.strengths.map((strength, index) => <li key={index}>{strength}</li>)}</ul>
+            <div className="feedback-improvements">{feedback.feedback.improvements.map((item, index) => <article key={index}>
+              <strong>{item.title}</strong><p>{item.detail}</p><p><b>{vi ? "Bài tập:" : "Drill:"}</b> {item.drill}</p>
+            </article>)}</div>
+            <p className="feedback-focus">{feedback.feedback.next_focus}</p>
+          </> : <p className="muted">{vi ? "Chưa có nhận xét chi tiết" : "Detailed feedback isn't available yet."}</p>}
+          {feedback.transcript_text && <details className="feedback-transcript"><summary>{vi ? "Bản chép lời" : "Transcript"}</summary><p>{transcriptParts.map((part, index) => fillerNames.has(normalizeFiller(part)) && part.trim()
+            ? <mark key={index}>{part}</mark>
+            : <span key={index}>{part}</span>)}</p></details>}
+          <button className="button button-quiet feedback-regenerate" disabled={feedbackBusy} onClick={() => void submitFeedback(true)}>
+            {vi ? (feedback.error === "coach_unavailable" ? "Thử nhận xét lại" : "Nhận xét lại") : "Regenerate feedback"}
+          </button>
+        </>}
+      </section>
       <dialog
         ref={optionsDialog}
         className="clean-dialog"
