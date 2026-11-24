@@ -39,7 +39,7 @@ export function Landing() {
               <span className="muted">{vi ? "30 ngày · 90 giây mỗi ngày" : "30 days · 90 seconds a day"}</span>
             </div>
           </div>
-          <div className="hero-art" aria-label="30-day plan preview">
+          <div className="hero-art" aria-label={vi ? "Xem trước lộ trình 30 ngày" : "30-day plan preview"}>
             <div className="art-screen">
               <div className="art-title">{vi ? "Lộ trình của bạn" : "Your speaking plan"}</div>
               <div className="art-days">

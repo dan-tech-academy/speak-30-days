@@ -13,15 +13,15 @@ export function Library() {
   const locale = useLocale();
   const vi = locale === "vi";
   const [data, setData] = useState<LibraryData | null>(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(false);
   async function load() {
     const response = await fetch("/api/recordings");
     if (response.status === 401) { location.href = "/login"; return; }
     const result = await response.json() as LibraryData;
     setData({ recordings: result.recordings });
   }
-  useEffect(() => { void load().catch(() => setError("Could not load your recordings.")); }, []);
-  if (error) return <main className="content"><p className="error">{error}</p></main>;
+  useEffect(() => { void load().catch(() => setError(true)); }, []);
+  if (error) return <main className="content"><p className="error">{vi ? "Không thể tải các bản ghi." : "Could not load your recordings."}</p></main>;
   if (!data) return <main className="content"><p className="muted">{vi ? "Đang tải thư viện…" : "Loading your library…"}</p></main>;
   const recordings = data.recordings ?? [];
   const comparisonPlanId = recordings.find((item) => item.plan_status === "active")?.plan_id ?? recordings[0]?.plan_id;
@@ -32,7 +32,7 @@ export function Library() {
   const days = [...new Set(recordings.map((item) => item.day_number))].sort((a, b) => b - a);
   return (
     <main className="content">
-      <span className="eyebrow">{vi ? "BIBLIOTHÈQUE DE PROGRÈS" : "YOUR PRACTICE LIBRARY"}</span>
+      <span className="eyebrow">{vi ? "THƯ VIỆN TIẾN BỘ" : "PROGRESS LIBRARY"}</span>
       <h1 className="section-title" style={{ margin: "10px 0" }}>{vi ? "Các bản ghi của bạn" : "Your recordings"}</h1>
       <p className="muted">{vi ? `${recordings.length} bản ghi đã lưu trong ${days.length} ngày.` : `${recordings.length} saved takes across ${days.length} days.`}</p>
       {dayOne && latest && dayOne.id !== latest.id && <section style={{ marginTop: 30 }}>
