@@ -317,7 +317,6 @@ export function useVoiceFollow({ active, audioContext, language, scriptNorms, st
       if (vadFrame) cancelAnimationFrame(vadFrame);
       speakingRef.current = false;
       source?.disconnect();
-      if (context) void context.close().catch(() => undefined);
     };
   }, [active, audioContext, language, scriptNorms, stop, stream]);
 
