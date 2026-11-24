@@ -27,11 +27,24 @@ function run(command, args, options = {}) {
 
 async function durationOf(file) {
   const { stdout } = await run("ffprobe", [
-    "-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", file,
+    "-v", "error", ...INPUT_OPTIONS, "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", file,
   ]);
   const duration = Number(stdout.trim());
-  if (!Number.isFinite(duration) || duration <= 0) throw new Error("invalid_media_duration");
-  return duration;
+  if (Number.isFinite(duration) && duration > 0) return duration;
+  const decoded = await run("ffmpeg", [
+    "-hide_banner", "-nostats", ...INPUT_OPTIONS, "-i", file,
+    "-vn", "-progress", "pipe:2", "-f", "null", "-",
+  ]);
+  const progressTimes = [...decoded.stderr.matchAll(/^out_time_ms=(\d+)/gm)];
+  const progressTime = Number(progressTimes.at(-1)?.[1]) / 1_000_000;
+  const statusTimes = [...decoded.stderr.matchAll(/(?:^|\s)time=(\d+):(\d+):(\d+(?:\.\d+)?)/g)];
+  const statusMatch = statusTimes.at(-1);
+  const statusTime = statusMatch
+    ? Number(statusMatch[1]) * 3600 + Number(statusMatch[2]) * 60 + Number(statusMatch[3])
+    : NaN;
+  const fallbackDuration = Number.isFinite(progressTime) && progressTime > 0 ? progressTime : statusTime;
+  if (!Number.isFinite(fallbackDuration) || fallbackDuration <= 0) throw new Error("invalid_media_duration");
+  return fallbackDuration;
 }
 
 function parseSilences(stderr, duration) {
