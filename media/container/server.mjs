@@ -93,9 +93,9 @@ async function render(request, response, directory, url) {
   const plan = JSON.parse(Buffer.from(encoded.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8"));
   if (!Array.isArray(plan.segments) || !plan.segments.length) throw new Error("edit_plan_invalid");
   const selection = plan.segments.map(([start, end]) => `between(t,${(start / 1000).toFixed(3)},${(end / 1000).toFixed(3)})`).join("+");
-  const audioChain = plan.denoise
-    ? "highpass=f=80,arnndn=m=/models/sh.rnnn,afftdn=nf=-25,acompressor=threshold=-20dB:ratio=3:attack=5:release=80,loudnorm=I=-16:TP=-1.5:LRA=11"
-    : "loudnorm=I=-16:TP=-1.5:LRA=11";
+  const audioEnhancement = plan.denoise
+    ? ",highpass=f=80,arnndn=m=/models/sh.rnnn,afftdn=nf=-25,acompressor=threshold=-20dB:ratio=3:attack=5:release=80,loudnorm=I=-16:TP=-1.5:LRA=11"
+    : "";
   const video = url.searchParams.get("kind") === "video";
   const frameSegments = plan.segments.map(([start, end]) => {
     const startFrame = Math.ceil(start * 30 / 1000);
@@ -110,8 +110,8 @@ async function render(request, response, directory, url) {
       `gte(t,${(startFrame / 30).toFixed(6)})*lt(t,${(endFrame / 30).toFixed(6)})`)
     .join("+");
   const graph = video
-    ? `[0:v]fps=30,select='${videoSelection}',setpts=N/30/TB,scale=w='min(1280,iw)':h='min(720,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=yuv420p[v];[0:a]aselect='${videoAudioSelection}',asetpts=N/SR/TB,${audioChain}[a]`
-    : `[0:a]aselect='${selection}',asetpts=N/SR/TB,${audioChain}[a]`;
+    ? `[0:v]fps=30,select='${videoSelection}',setpts=N/30/TB,scale=w='min(1280,iw)':h='min(720,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2,format=yuv420p[v];[0:a]aselect='${videoAudioSelection}',asetpts=N/SR/TB${audioEnhancement}[a]`
+    : `[0:a]aselect='${selection}',asetpts=N/SR/TB${audioEnhancement}[a]`;
   const filterScript = join(directory, "filters.txt");
   await writeFile(filterScript, graph);
   const args = ["-hide_banner", "-loglevel", "error", "-i", input, "-filter_complex_script", filterScript];
