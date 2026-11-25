@@ -91,6 +91,7 @@ export async function runReminders(env: ReminderRunnerEnv, now: Date) {
     rows: planDayRows,
   }));
 
+  dueUsers.sort((a, b) => (a.reminder_last_sent_date ?? "").localeCompare(b.reminder_last_sent_date ?? ""));
   let attempted = 0;
   for (const user of dueUsers) {
     if (attempted >= limit) break;
@@ -110,8 +111,11 @@ export async function runReminders(env: ReminderRunnerEnv, now: Date) {
           reminder_token = COALESCE(reminder_token, ?)
        WHERE id = ? AND reminder_enabled = 1
          AND (reminder_last_sent_date IS NULL OR reminder_last_sent_date <> ?)
+         AND NOT EXISTS (
+           SELECT 1 FROM plan_days WHERE plan_id = ? AND completed_local_date = ?
+         )
        RETURNING reminder_token`,
-    ).bind(decision.local_date, generatedToken, user.id, decision.local_date)
+    ).bind(decision.local_date, generatedToken, user.id, decision.local_date, user.plan_id, decision.local_date)
       .first<{ reminder_token: string }>();
     if (!claim) continue;
 
