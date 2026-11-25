@@ -56,7 +56,9 @@ export function Billing({
   const [copied, setCopied] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [waitingForPolar, setWaitingForPolar] = useState(polarReturn && !initialUser.isPro);
+  const [waitingForPolar, setWaitingForPolar] = useState(
+    polarReturn && !(initialUser.polarSubscriptionActive || initialUser.proSource?.includes("polar")),
+  );
   const [polarTimedOut, setPolarTimedOut] = useState(false);
   const initialOrderStarted = useRef(false);
 
@@ -130,7 +132,7 @@ export function Billing({
       attempts++;
       const next = await refreshUser().catch(() => null);
       if (!active) return;
-      if (next?.isPro) {
+      if (next?.polarSubscriptionActive || next?.proSource?.includes("polar")) {
         setWaitingForPolar(false);
         setMessage(vi ? "Thanh toán thành công — Pro đã được kích hoạt." : "Payment confirmed — Pro is now active.");
         return;
