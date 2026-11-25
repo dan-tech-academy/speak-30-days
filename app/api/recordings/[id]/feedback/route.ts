@@ -199,9 +199,9 @@ export async function POST(request: Request, context: RouteContext) {
     if (!coaching.allowed) {
       await bindings.DB.prepare(
         `UPDATE recording_feedback SET status = 'ready', transcript_json = ?, metrics_json = ?,
-           feedback_json = NULL, error = 'coaching_limit', updated_at = ?
+           feedback_json = ?, error = 'coaching_limit', updated_at = ?
          WHERE recording_id = ? AND user_id = ?`,
-      ).bind(transcriptJson, JSON.stringify(metrics), Date.now(), id, user.id).run();
+      ).bind(transcriptJson, JSON.stringify(metrics), previous?.feedback_json ?? null, Date.now(), id, user.id).run();
       return json(dto(await readFeedback(id, user.id), coaching.nextSlotAt));
     }
     coachingUsageId = coaching.usageId;
