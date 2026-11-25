@@ -15,6 +15,9 @@ type PlanData = {
     storage_quota_bytes: number;
     reminder_enabled: boolean;
     reminder_hour: number;
+    is_pro: boolean;
+    pro_until: number | null;
+    pro_source: "polar" | "sepay" | "polar+sepay" | null;
   };
 };
 const themes = {
@@ -45,6 +48,7 @@ export function Dashboard() {
   const nextDay = data?.days.find((day) => getDayAvailability(day.day_number, data.plan!.start_date, completions, today) === "available");
   const used = data?.user.storage_used_bytes ?? 0;
   const quota = data?.user.storage_quota_bytes ?? 1_073_741_824;
+  const quotaLabel = `${Math.round(quota / (1024 ** 3))} GB`;
   async function updateReminder(
     update: Partial<Pick<PlanData["user"], "reminder_enabled" | "reminder_hour">>,
   ) {
@@ -79,6 +83,7 @@ export function Dashboard() {
           <span className="eyebrow">{vi ? "LỘ TRÌNH CỦA BẠN" : "YOUR PRACTICE PLAN"}</span>
           <h1 className="section-title" style={{ marginTop: 10 }}>{vi ? "Tiến bộ từng ngày." : "A little progress, daily."}</h1>
           <p className="muted">{vi ? `Ngôn ngữ luyện tập: ${data.plan.language} · Bắt đầu ${data.plan.start_date}` : `Practice language: ${data.plan.language} · Started ${data.plan.start_date}`}</p>
+          <span className={`plan-badge${data.user.is_pro ? " is-pro" : ""}`}>{data.user.is_pro ? "Pro" : (vi ? "Gói miễn phí" : "Free plan")}</span>
         </div>
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
           <div className="card stat-card"><div className="stat-big" style={{ display: "flex", alignItems: "center", gap: 8 }}><FlameIcon size={24} />{streak}</div><div className="muted" style={{ fontSize: 12 }}>{vi ? "ngày streak" : "day streak"}</div></div>
@@ -89,7 +94,7 @@ export function Dashboard() {
       <div className="card" style={{ padding: 24, marginBottom: 22 }}>
         <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 12, gap: 12 }}>
           <strong>{vi ? "Dung lượng lưu trữ" : "Storage"}</strong>
-          <span className="muted" style={{ fontSize: 13 }}>{(used / (1024 ** 2)).toFixed(1)} MB / 1 GB</span>
+          <span className="muted" style={{ fontSize: 13 }}>{(used / (1024 ** 2)).toFixed(1)} MB / {quotaLabel}</span>
         </div>
         <div className="storage-track"><div className="storage-fill" style={{ width: `${Math.min(100, used / quota * 100)}%` }} /></div>
       </div>
