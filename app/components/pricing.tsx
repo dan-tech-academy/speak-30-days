@@ -10,7 +10,11 @@ function formatVnd(amount: number, locale: "vi" | "en") {
   return `${amount.toLocaleString(locale === "vi" ? "vi-VN" : "en-US")}₫`;
 }
 
-export function Pricing({ polarEnabled, sepayEnabled }: { polarEnabled: boolean; sepayEnabled: boolean }) {
+export function Pricing({ polarEnabled, sepayEnabled, mediaAvailable }: {
+  polarEnabled: boolean;
+  sepayEnabled: boolean;
+  mediaAvailable: boolean;
+}) {
   const locale = useLocale();
   const vi = locale === "vi";
   const router = useRouter();
@@ -97,7 +101,9 @@ export function Pricing({ polarEnabled, sepayEnabled }: { polarEnabled: boolean;
           <ul>
             <li>{vi ? "Coaching Claude không giới hạn" : "Unlimited Claude coaching"}</li>
             <li>{vi ? "50 GiB dung lượng lưu trữ" : "50 GiB storage"}</li>
-            <li>{vi ? "Làm sạch bản ghi âm/video" : "Audio/video recording clean-up"}</li>
+            <li>{mediaAvailable
+              ? (vi ? "Làm sạch bản ghi âm/video" : "Audio/video recording clean-up")
+              : (vi ? "Làm sạch bản ghi âm/video — sắp ra mắt" : "Audio/video recording clean-up — coming soon")}</li>
             <li>{vi ? "AI Pro Video — sắp ra mắt" : "AI Pro Video — coming soon"}</li>
           </ul>
           {polarEnabled || sepayEnabled ? <div className="pricing-actions">

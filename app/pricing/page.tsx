@@ -6,5 +6,11 @@ export const dynamic = "force-dynamic";
 
 export default function PricingPage() {
   const env = appEnv();
-  return <Pricing polarEnabled={Boolean(polarCheckoutConfig(env))} sepayEnabled={Boolean(sepayConfig(env))} />;
+  return (
+    <Pricing
+      polarEnabled={Boolean(polarCheckoutConfig(env))}
+      sepayEnabled={Boolean(sepayConfig(env))}
+      mediaAvailable={Boolean(env.MEDIA_WORKFLOW)}
+    />
+  );
 }
