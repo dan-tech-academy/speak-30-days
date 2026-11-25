@@ -235,11 +235,13 @@ export function Billing({
       <section className="card billing-plan-card">
         <div>
           <span className="pricing-kicker">{vi ? "GÓI HIỆN TẠI" : "CURRENT PLAN"}</span>
-          <h2>{user.isPro ? "Pro" : (vi ? "Miễn phí" : "Free")}</h2>
+          <h2 className="billing-plan-title">
+            {user.isPro ? "Pro" : (vi ? "Miễn phí" : "Free")}
+            <span className={`plan-badge${user.isPro ? " is-pro" : ""}`}>{user.isPro ? "Pro" : (vi ? "Miễn phí" : "Free")}</span>
+          </h2>
           <p className="muted">{sourceName}{until ? ` · ${vi ? "đến" : "until"} ${until}` : ""}</p>
         </div>
-        <span className={`plan-badge${user.isPro ? " is-pro" : ""}`}>{user.isPro ? "Pro" : (vi ? "Miễn phí" : "Free")}</span>
-        {user.polarCustomerId && portalEnabled && <button className="button button-secondary" type="button" disabled={openingPortal} onClick={() => void openPortal()}>
+        {user.polarCustomerId && portalEnabled && !user.polarSubscriptionActive && <button className="button button-secondary" type="button" disabled={openingPortal} onClick={() => void openPortal()}>
           {openingPortal ? (vi ? "Đang mở…" : "Opening…") : (vi ? "Quản lý gói thẻ" : "Manage card subscription")}
         </button>}
       </section>
@@ -250,16 +252,20 @@ export function Billing({
         : "Your payment is processing. Pro will appear after Polar confirms it; please refresh in a few minutes."}</p>}
       {message && <p className="billing-success" role="status">{message}</p>}
       {error && <p className="clean-error" role="alert">{error}</p>}
-      {user.polarSubscriptionActive && sepayEnabled && <div className="billing-notice" role="status">
+      {user.polarSubscriptionActive && <div className="billing-notice" role="status">
         {vi
-          ? "Bạn đã có gói thẻ đang hoạt động — hãy quản lý gói đó thay vì tạo mã VietQR."
-          : "You already have an active card subscription — manage it instead of creating a VietQR order."}
+          ? (sepayEnabled
+            ? "Bạn đã có gói thẻ đang hoạt động — hãy quản lý gói đó thay vì tạo mã VietQR."
+            : "Bạn đã có gói thẻ đang hoạt động — hãy quản lý gói đó.")
+          : (sepayEnabled
+            ? "You already have an active card subscription — manage it instead of creating a VietQR order."
+            : "You already have an active card subscription — manage it.")}
         {user.polarCustomerId && portalEnabled && <button className="button button-secondary" type="button" disabled={openingPortal} onClick={() => void openPortal()}>
           {openingPortal ? (vi ? "Đang mở…" : "Opening…") : (vi ? "Quản lý gói thẻ" : "Manage card subscription")}
         </button>}
       </div>}
 
-      <section className="card billing-options">
+      {!user.polarSubscriptionActive && <section className="card billing-options">
         <div className="billing-section-heading">
           <div>
             <span className="pricing-kicker">{vi ? "NÂNG CẤP HOẶC GIA HẠN" : "UPGRADE OR RENEW"}</span>
@@ -284,7 +290,7 @@ export function Billing({
           </button>}
           {!polarEnabled && !sepayEnabled && <p className="coming-soon">{vi ? "Thanh toán Pro sắp ra mắt." : "Pro payments are coming soon."}</p>}
         </div>
-      </section>
+      </section>}
 
       {order && !user.polarSubscriptionActive && <section className="card sepay-order-card">
         <div>
