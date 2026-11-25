@@ -11,6 +11,16 @@ function localizedError(error: string, vi: boolean) {
   return vi ? "Không thể gửi mã. Hãy kiểm tra email và thử lại." : "Couldn't send a code. Check the email and try again.";
 }
 
+function sameOriginPath(value: string | null): string | null {
+  if (!value || !value.startsWith("/")) return null;
+  try {
+    const url = new URL(value, window.location.origin);
+    return url.origin === window.location.origin ? `${url.pathname}${url.search}${url.hash}` : null;
+  } catch {
+    return null;
+  }
+}
+
 export function LoginForm() {
   const router = useRouter();
   const locale = useLocale();
@@ -42,7 +52,7 @@ export function LoginForm() {
     setBusy(false);
     if (!response.ok) { setError("invalid_code"); return; }
     const requestedNext = new URLSearchParams(window.location.search).get("next");
-    const safeNext = requestedNext && /^\/(?!\/|\\)/.test(requestedNext) ? requestedNext : null;
+    const safeNext = sameOriginPath(requestedNext);
     const plan = await fetch("/api/plan");
     const details = await plan.json() as { plan: unknown };
     router.push(details.plan && safeNext ? safeNext : details.plan ? "/dashboard" : "/onboarding");
