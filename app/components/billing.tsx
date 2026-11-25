@@ -11,6 +11,7 @@ type BillingUser = {
   proUntil: number | null;
   proSource: "polar" | "sepay" | "polar+sepay" | null;
   polarCustomerId: string | null;
+  polarSubscriptionActive: boolean;
 };
 
 type BillingOrder = {
@@ -67,20 +68,21 @@ export function Billing({
   const refreshUser = useCallback(async () => {
     const response = await fetch("/api/me", { cache: "no-store" });
     if (!response.ok) return null;
-    const data = await response.json() as { user: { email: string; is_pro: boolean; pro_until: number | null; pro_source: BillingUser["proSource"]; polar_customer_id: string | null } };
+    const data = await response.json() as { user: { email: string; is_pro: boolean; pro_until: number | null; polar_pro_until: number | null; pro_source: BillingUser["proSource"]; polar_customer_id: string | null; polar_subscription_id: string | null } };
     const next = {
       email: data.user.email,
       isPro: data.user.is_pro,
       proUntil: data.user.pro_until,
       proSource: data.user.pro_source,
       polarCustomerId: data.user.polar_customer_id,
+      polarSubscriptionActive: Boolean(data.user.polar_subscription_id && (data.user.polar_pro_until ?? 0) > Date.now()),
     };
     setUser(next);
     return next;
   }, []);
 
   const createOrder = useCallback(async (selectedPlan: BillingPlan) => {
-    if (!sepayEnabled) return;
+    if (!sepayEnabled || user.polarSubscriptionActive) return;
     setCreatingOrder(true);
     setError("");
     setMessage("");
@@ -92,6 +94,14 @@ export function Billing({
         body: JSON.stringify({ plan: selectedPlan }),
       });
       const data = await response.json() as BillingOrder & { error?: string };
+      if (response.status === 409 && data.error === "polar_subscription_active") {
+        setOrder(null);
+        setMessage(vi
+          ? "Bạn đã có gói thẻ đang hoạt động — hãy quản lý gói đó thay vì tạo mã VietQR."
+          : "You already have an active card subscription — manage it instead of creating a VietQR order.");
+        await refreshUser();
+        return;
+      }
       if (!response.ok) throw new Error(data.error || "order_failed");
       setOrder({ ...data, plan: selectedPlan, status: "pending" });
     } catch {
@@ -99,13 +109,13 @@ export function Billing({
     } finally {
       setCreatingOrder(false);
     }
-  }, [sepayEnabled, vi]);
+  }, [refreshUser, sepayEnabled, user.polarSubscriptionActive, vi]);
 
   useEffect(() => {
-    if (!initialSePay || !sepayEnabled || initialOrderStarted.current) return;
+    if (!initialSePay || !sepayEnabled || initialUser.polarSubscriptionActive || initialOrderStarted.current) return;
     initialOrderStarted.current = true;
     void createOrder(initialPlan);
-  }, [createOrder, initialPlan, initialSePay, sepayEnabled]);
+  }, [createOrder, initialPlan, initialSePay, initialUser.polarSubscriptionActive, sepayEnabled]);
 
   useEffect(() => {
     if (!waitingForPolar) return;
@@ -233,6 +243,14 @@ export function Billing({
         : "Your payment is processing. Pro will appear after Polar confirms it; please refresh in a few minutes."}</p>}
       {message && <p className="billing-success" role="status">{message}</p>}
       {error && <p className="clean-error" role="alert">{error}</p>}
+      {user.polarSubscriptionActive && sepayEnabled && <div className="billing-notice" role="status">
+        {vi
+          ? "Bạn đã có gói thẻ đang hoạt động — hãy quản lý gói đó thay vì tạo mã VietQR."
+          : "You already have an active card subscription — manage it instead of creating a VietQR order."}
+        {user.polarCustomerId && portalEnabled && <button className="button button-secondary" type="button" disabled={openingPortal} onClick={() => void openPortal()}>
+          {openingPortal ? (vi ? "Đang mở…" : "Opening…") : (vi ? "Quản lý gói thẻ" : "Manage card subscription")}
+        </button>}
+      </div>}
 
       <section className="card billing-options">
         <div className="billing-section-heading">
@@ -254,14 +272,14 @@ export function Billing({
           {polarEnabled && <button className="button button-primary" type="button" disabled={startingCheckout} onClick={() => void startPolarCheckout()}>
             {startingCheckout ? (vi ? "Đang chuyển…" : "Opening…") : (vi ? `Thanh toán thẻ · $${PLANS[plan].usd}` : `Pay by card · $${PLANS[plan].usd}`)}
           </button>}
-          {sepayEnabled && <button className="button button-secondary" type="button" disabled={creatingOrder} onClick={() => void createOrder(plan)}>
+          {sepayEnabled && !user.polarSubscriptionActive && <button className="button button-secondary" type="button" disabled={creatingOrder} onClick={() => void createOrder(plan)}>
             {creatingOrder ? (vi ? "Đang tạo mã…" : "Preparing QR…") : (vi ? `Tạo QR VietQR · ${formatVnd(PLANS[plan].vnd, locale)}` : `Create VietQR · ${formatVnd(PLANS[plan].vnd, locale)}`)}
           </button>}
           {!polarEnabled && !sepayEnabled && <p className="coming-soon">{vi ? "Thanh toán Pro sắp ra mắt." : "Pro payments are coming soon."}</p>}
         </div>
       </section>
 
-      {order && <section className="card sepay-order-card">
+      {order && !user.polarSubscriptionActive && <section className="card sepay-order-card">
         <div>
           <span className="pricing-kicker">{vi ? "THANH TOÁN VIETQR" : "VIETQR PAYMENT"}</span>
           <h2>{order.status === "paid" ? (vi ? "Đã thanh toán" : "Paid") : (vi ? "Quét mã để thanh toán" : "Scan to pay")}</h2>

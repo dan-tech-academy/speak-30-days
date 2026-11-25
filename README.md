@@ -73,20 +73,20 @@ For a build-time sender override, run deploy with `EMAIL_FROM='Speak 30 Days <ve
 
 ## Billing setup
 
-The public `/pricing` page enables a payment method only when its required bindings are configured. Keep development credentials in the ignored `.dev.vars`; set production secrets with the Cloudflare Worker secrets command and non-secret values in `cloudflare.config.ts` or the Worker settings.
+The public `/pricing` page enables a payment method only when its required bindings are configured. Keep development credentials in the ignored `.dev.vars`. Configure deployed values in the Cloudflare dashboard under **Workers & Pages → speak-30-days → Settings → Variables and Secrets**.
 
 ### Polar card subscriptions
 
 Create two recurring Polar products: monthly at `$19` and yearly at `$99`. Configure these bindings:
 
-- Secrets: `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET`
-- Variables: `POLAR_SERVER` (`production`, or any other value for sandbox), `POLAR_PRODUCT_MONTHLY_ID`, `POLAR_PRODUCT_YEARLY_ID`
+- Secrets: `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET`, `POLAR_PRODUCT_MONTHLY_ID`, `POLAR_PRODUCT_YEARLY_ID`
+- Variable: `POLAR_SERVER` (`production` or `sandbox`; defaults by environment)
 
 The access token needs the `checkouts:write` and `customer_sessions:write` scopes. Configure the Polar webhook URL as `https://speak-30-days.dan-tran.workers.dev/api/webhooks/polar` and subscribe to `subscription.created`, `subscription.updated`, `subscription.active`, `subscription.uncanceled`, `subscription.canceled`, and `subscription.revoked`.
 
 ### SePay VietQR
 
-Configure the secret `SEPAY_WEBHOOK_SECRET` and variables `VIETQR_BANK_ID`, `VIETQR_ACCOUNT_NUMBER`, and `VIETQR_ACCOUNT_NAME`. Set the SePay webhook URL to `https://speak-30-days.dan-tran.workers.dev/api/webhooks/sepay` and configure API-key authentication with the same secret. The transfer reference must remain in the incoming transfer content so it can be matched to the order. SePay purchases are prepaid; each paid period stacks on the later of the current Pro expiry and the payment time.
+Configure these secrets: `SEPAY_WEBHOOK_SECRET`, `VIETQR_BANK_ID`, `VIETQR_ACCOUNT_NUMBER`, and `VIETQR_ACCOUNT_NAME`. Set the SePay webhook URL to `https://speak-30-days.dan-tran.workers.dev/api/webhooks/sepay` and configure API-key authentication with the `SEPAY_WEBHOOK_SECRET`. The transfer reference must remain in the incoming transfer content so it can be matched to the order. SePay purchases are prepaid; each paid period stacks on the later of the current Pro expiry and the payment time.
 
 ## Data and privacy
 

@@ -49,7 +49,6 @@ async function findVersion(id: string, userId: string) {
 export async function GET(request: Request, context: RouteContext) {
   const user = await getUserFromRequest(request);
   if (!user) return json({ error: "unauthorized" }, 401);
-  if (!isPro(user)) return json({ error: "pro_required" }, 402);
   const { id } = await context.params;
   const row = await findVersion(id, user.id);
   const version = row ? await reconcileWorkflowVersion(row, user.id) : null;
@@ -126,7 +125,6 @@ export async function POST(request: Request, context: RouteContext) {
 export async function DELETE(request: Request, context: RouteContext) {
   const user = await getUserFromRequest(request);
   if (!user) return json({ error: "unauthorized" }, 401);
-  if (!isPro(user)) return json({ error: "pro_required" }, 402);
   const { id } = await context.params;
   const bindings = appEnv();
   const row = await findVersion(id, user.id);
