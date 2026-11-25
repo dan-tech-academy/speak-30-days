@@ -131,4 +131,38 @@ describe("compareMetrics", () => {
     );
     expect(result.pace).toBe("better");
   });
+
+  it("treats the pace threshold boundary consistently", () => {
+    const first = point({ rate: 180, target_rate: 200 });
+    const boundary = point({ rate: 170, target_rate: 200 });
+
+    expect(compareMetrics(first, boundary).pace).toBe("same");
+    expect(compareMetrics(boundary, first).pace).toBe("same");
+  });
+
+  it("rounds coverage differences before applying the inclusive threshold", () => {
+    expect(compareMetrics(
+      point({ script_coverage: 0.4 }),
+      point({ script_coverage: 0.43 }),
+    ).coverage).toBe("same");
+    expect(compareMetrics(
+      point({ script_coverage: 0.5 }),
+      point({ script_coverage: 0.53 }),
+    ).coverage).toBe("same");
+    expect(compareMetrics(
+      point({ script_coverage: 0.5 }),
+      point({ script_coverage: 0.54 }),
+    ).coverage).toBe("better");
+  });
+
+  it("treats filler differences at the inclusive threshold as the same", () => {
+    expect(compareMetrics(
+      point({ fillers_per_min: 2 }),
+      point({ fillers_per_min: 1.7 }),
+    ).fillers).toBe("same");
+    expect(compareMetrics(
+      point({ fillers_per_min: 3 }),
+      point({ fillers_per_min: 2.7 }),
+    ).fillers).toBe("same");
+  });
 });

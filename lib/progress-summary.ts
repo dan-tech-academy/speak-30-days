@@ -102,12 +102,9 @@ function directionWithThreshold(
   latest: number,
   threshold: number,
   higherIsBetter: boolean,
-  inclusive = false,
 ): Direction {
-  const difference = Math.abs(first - latest);
-  if ((threshold === 0 && difference === 0) || (inclusive ? difference <= threshold : difference < threshold)) {
-    return "same";
-  }
+  const difference = Math.round(Math.abs(first - latest) * 1e6) / 1e6;
+  if (difference <= threshold) return "same";
   const latestIsBetter = higherIsBetter ? latest > first : latest < first;
   return latestIsBetter ? "better" : "worse";
 }
@@ -120,7 +117,7 @@ export function compareMetrics(first: ProgressPoint, latest: ProgressPoint): {
 } {
   const firstPaceError = Math.abs(first.rate - first.target_rate) / Math.max(first.target_rate, 1);
   const latestPaceError = Math.abs(latest.rate - latest.target_rate) / Math.max(latest.target_rate, 1);
-  const pace = directionWithThreshold(firstPaceError, latestPaceError, 0.05, false, true);
+  const pace = directionWithThreshold(firstPaceError, latestPaceError, 0.05, false);
 
   return {
     pace,
