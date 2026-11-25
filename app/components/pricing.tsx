@@ -66,7 +66,7 @@ export function Pricing({ polarEnabled, sepayEnabled, mediaAvailable }: {
           {vi ? "Hàng tháng" : "Monthly"}
         </button>
         <button type="button" role="tab" aria-selected={plan === "yearly"} className={plan === "yearly" ? "active" : ""} onClick={() => setPlan("yearly")}>
-          {vi ? "Hàng năm" : "Yearly"} <span>{vi ? `Tiết kiệm ${Math.round((1 - PLANS.yearly.vnd / (PLANS.monthly.vnd * 12)) * 100)}%` : `Save ${savings}%`}</span>
+          {vi ? "Hàng năm" : "Yearly"} <span>{vi ? `Tiết kiệm ${savings}%` : `Save ${savings}%`}</span>
         </button>
       </div>
 
@@ -120,9 +120,6 @@ export function Pricing({ polarEnabled, sepayEnabled, mediaAvailable }: {
             : "Card payments renew automatically. VietQR is prepaid and plan periods stack."}</p>
         </section>
       </div>
-      <p className="pricing-footnote">{vi
-        ? "Chỉ viết script để ước lượng người dùng nói trong 90s, còn người dùng khi nào nói xong, họ dừng video thì mới dừng record."
-        : "The script only estimates about 90 seconds of speech. Recording stops when you finish speaking and stop the video."}</p>
     </main>
   );
 }
