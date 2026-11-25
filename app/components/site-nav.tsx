@@ -51,6 +51,7 @@ export function SiteNav() {
           {signedIn && <Link href="/dashboard" aria-current={pathname === "/dashboard" ? "page" : undefined}>{text(locale, "dashboard")}</Link>}
           {signedIn && <Link href="/progress" aria-current={pathname === "/progress" ? "page" : undefined}>{text(locale, "progress")}</Link>}
           {signedIn && <Link href="/library">{text(locale, "library")}</Link>}
+          <Link href={signedIn ? "/billing" : "/pricing"} aria-current={pathname === "/billing" || pathname === "/pricing" ? "page" : undefined}>{text(locale, "pro")}</Link>
         </nav>
         <button className="button button-quiet" onClick={switchLocale} aria-label={locale === "vi" ? "Chuyển ngôn ngữ" : "Switch language"}>{locale === "vi" ? "EN" : "VI"}</button>
         {signedIn
