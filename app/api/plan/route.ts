@@ -25,7 +25,14 @@ export async function GET(request: Request) {
   const mediaAvailable = Boolean(bindings.MEDIA_WORKFLOW);
   const plan = await bindings.DB.prepare("SELECT * FROM plans WHERE user_id = ? AND status = 'active'")
     .bind(user.id).first<{ id: string; language: string; start_date: string }>();
-  if (!plan) return json({ plan: null, days: [], recordings: [], user, media_available: mediaAvailable });
+  const userWithReminders = { ...user, reminder_enabled: Boolean(user.reminder_enabled) };
+  if (!plan) return json({
+    plan: null,
+    days: [],
+    recordings: [],
+    user: userWithReminders,
+    media_available: mediaAvailable,
+  });
   const days = await bindings.DB.prepare(
     `SELECT d.day_number, d.week_theme, d.title, d.goal, d.completed_at,
       d.completed_local_date,
@@ -65,7 +72,7 @@ export async function GET(request: Request) {
       } : null,
     })),
     media_available: mediaAvailable,
-    user,
+    user: userWithReminders,
   });
 }
 
