@@ -78,7 +78,7 @@ describe("speech metrics", () => {
       language: "en",
       durationMs: 3600,
     });
-    expect(metrics.filler_count).toBeGreaterThanOrEqual(4);
+    expect(metrics.filler_count).toBe(4);
   });
 
   it("does not count an extra English article as a filler", () => {
