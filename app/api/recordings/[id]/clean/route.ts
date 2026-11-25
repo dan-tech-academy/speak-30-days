@@ -1,4 +1,5 @@
 import { recordingCleanOptionsSchema } from "@/lib/schemas";
+import { isPro } from "@/lib/entitlements";
 import { reconcileWorkflowVersion } from "@/lib/media-workflow";
 import { appEnv, getUserFromRequest, json, todayForUser } from "@/lib/server";
 
@@ -48,6 +49,7 @@ async function findVersion(id: string, userId: string) {
 export async function GET(request: Request, context: RouteContext) {
   const user = await getUserFromRequest(request);
   if (!user) return json({ error: "unauthorized" }, 401);
+  if (!isPro(user)) return json({ error: "pro_required" }, 402);
   const { id } = await context.params;
   const row = await findVersion(id, user.id);
   const version = row ? await reconcileWorkflowVersion(row, user.id) : null;
@@ -57,6 +59,7 @@ export async function GET(request: Request, context: RouteContext) {
 export async function POST(request: Request, context: RouteContext) {
   const user = await getUserFromRequest(request);
   if (!user) return json({ error: "unauthorized" }, 401);
+  if (!isPro(user)) return json({ error: "pro_required" }, 402);
   const bindings = appEnv();
   const workflow = bindings.MEDIA_WORKFLOW;
   const { id } = await context.params;
@@ -123,6 +126,7 @@ export async function POST(request: Request, context: RouteContext) {
 export async function DELETE(request: Request, context: RouteContext) {
   const user = await getUserFromRequest(request);
   if (!user) return json({ error: "unauthorized" }, 401);
+  if (!isPro(user)) return json({ error: "pro_required" }, 402);
   const { id } = await context.params;
   const bindings = appEnv();
   const row = await findVersion(id, user.id);
