@@ -83,17 +83,26 @@ export function computeMetrics({
 }): SpeechMetrics {
   const characterRate = isCharacterRate(language);
   const scriptUnits = unitsOf(script, characterRate);
-  const transcriptParts = words.flatMap((word) => unitsWithOriginal(word.text, characterRate));
+  const transcriptParts: Array<{ normalized: string; original: string }> = [];
+  const transcriptWordPartIndexes = words.map((word) => {
+    const partIndexes: number[] = [];
+    for (const part of unitsWithOriginal(word.text, characterRate)) {
+      partIndexes.push(transcriptParts.length);
+      transcriptParts.push(part);
+    }
+    return partIndexes;
+  });
   const transcriptUnits = transcriptParts.map((part) => part.normalized);
   const rateScriptUnits = characterRate
     ? Array.from(script.normalize("NFKC")).filter((character) => !/\s/u.test(character)).length
     : scriptUnits.length;
   const { matched, length } = lcsTranscriptIndexes(transcriptUnits, scriptUnits);
   const fillerSet = fillersFor(language);
-  const scriptWords = new Set(unitsOf(script, false).map(normalizeFiller));
-  const fillers = words.flatMap((word) => {
+  const fillers = words.flatMap((word, wordIndex) => {
     const normalized = normalizeFiller(word.text);
-    return fillerSet.has(normalized) && !scriptWords.has(normalized)
+    const partIndexes = transcriptWordPartIndexes[wordIndex];
+    const aligned = partIndexes.length > 0 && partIndexes.every((index) => matched.has(index));
+    return fillerSet.has(normalized) && !aligned
       ? [{ text: word.text.trim(), start_ms: word.start_ms }]
       : [];
   });
