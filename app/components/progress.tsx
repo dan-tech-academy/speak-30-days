@@ -167,6 +167,23 @@ function ProgressChart({ points, trend, vi }: { points: ProgressPoint[]; trend: 
           {vi ? `Mục tiêu mới nhất: ${latest.target_rate} ${trendUnit(trend, latest, vi)}` : `Latest target: ${latest.target_rate} ${trendUnit(trend, latest, vi)}`}
         </p>
       )}
+      <table className="sr-only">
+        <caption>{title}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{vi ? "Ngày" : "Day"}</th>
+            <th scope="col">{vi ? "Giá trị" : "Value"}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {points.map((point) => (
+            <tr key={point.recording_id}>
+              <th scope="row">{point.day_number}</th>
+              <td>{formatForLabel(trendValue(point, trend))} {trendUnit(trend, point, vi)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
       <svg className="progress-chart" viewBox="0 0 390 180" role="img" aria-label={ariaLabel}>
         {[1 / 3, 2 / 3].map((fraction) => {
           const value = maxValue * fraction;
