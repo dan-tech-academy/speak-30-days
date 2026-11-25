@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PLANS, type BillingPlan } from "@/lib/billing/plans";
 import { useLocale } from "@/lib/i18n";
+import { invalidateProStatus } from "./recording-player";
 
 type BillingUser = {
   email: string;
@@ -60,10 +61,14 @@ export function Billing({
   const initialOrderStarted = useRef(false);
 
   useEffect(() => {
-    if (polarReturn && initialUser.isPro) {
+    if (user.isPro) invalidateProStatus();
+  }, [user.isPro]);
+
+  useEffect(() => {
+    if (polarReturn && (initialUser.polarSubscriptionActive || initialUser.proSource?.includes("polar"))) {
       setMessage(vi ? "Thanh toán thành công — Pro đã được kích hoạt." : "Payment confirmed — Pro is now active.");
     }
-  }, [initialUser.isPro, polarReturn, vi]);
+  }, [initialUser.polarSubscriptionActive, initialUser.proSource, polarReturn, vi]);
 
   const refreshUser = useCallback(async () => {
     const response = await fetch("/api/me", { cache: "no-store" });
