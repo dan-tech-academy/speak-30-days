@@ -30,16 +30,34 @@ type CleanVersion = {
   updated_at: number;
 };
 
-let isProForPage: Promise<boolean> | null = null;
+let isProForPage: { promise: Promise<boolean>; expiresAt: number } | null = null;
+
+export function invalidateProStatus() {
+  isProForPage = null;
+}
 
 function currentUserIsPro(): Promise<boolean> {
-  if (!isProForPage) {
-    isProForPage = fetch("/api/me")
-      .then((response) => response.json() as Promise<{ user?: { is_pro?: boolean } }>)
-      .then((data) => data.user?.is_pro === true)
-      .catch(() => false);
+  if (!isProForPage || Date.now() >= isProForPage.expiresAt) {
+    isProForPage = {
+      promise: fetch("/api/me")
+        .then((response) => response.json() as Promise<{ user?: { is_pro?: boolean } }>)
+        .then((data) => data.user?.is_pro === true)
+        .catch(() => false),
+      expiresAt: Date.now() + 60_000,
+    };
   }
-  return isProForPage;
+  return isProForPage.promise;
+}
+
+function formatCoachingSlot(timestamp: number, vi: boolean): string {
+  return new Intl.DateTimeFormat(vi ? "vi-VN" : "en-US", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(new Date(timestamp));
 }
 
 type FeedbackData = {
@@ -314,7 +332,7 @@ export function RecordingPlayer({ recording, onDelete, autoFeedback = false }: {
         {feedback?.status === "processing" && <p className="feedback-processing"><span className="feedback-spinner" />{vi ? "AI đang nghe và nhận xét… (khoảng 30–60 giây)" : "AI is listening and reviewing… (about 30–60 seconds)"}</p>}
         {feedbackBusy && (!feedback || feedback.status !== "processing") && <p className="feedback-processing"><span className="feedback-spinner" />{vi ? "Đang tạo nhận xét…" : "Generating feedback…"}</p>}
         {feedbackError && <p className="clean-error">{feedbackErrorMessage(feedbackError)}</p>}
-        {feedback?.error && feedback.error !== "coach_unavailable" && <p className="clean-error">{feedbackErrorMessage(feedback.error)}</p>}
+        {feedback?.error && feedback.error !== "coach_unavailable" && feedback.error !== "coaching_limit" && <p className="clean-error">{feedbackErrorMessage(feedback.error)}</p>}
         {feedback?.status === "failed" && <button className="button button-secondary" disabled={feedbackBusy} onClick={() => void submitFeedback()}>
           {vi ? "Thử lại" : "Retry"}
         </button>}
@@ -345,8 +363,8 @@ export function RecordingPlayer({ recording, onDelete, autoFeedback = false }: {
             <div>
               <strong>{vi ? "Đã đạt giới hạn nhận xét miễn phí" : "Free coaching limit reached"}</strong>
               <p>{vi
-                ? `Lượt miễn phí tiếp theo${feedback.next_slot_at ? ` vào ${new Date(feedback.next_slot_at).toLocaleString("vi-VN")}` : ""}. Nâng cấp Pro để nhận xét không giới hạn.`
-                : `Your next free session${feedback.next_slot_at ? ` is available ${new Date(feedback.next_slot_at).toLocaleString("en-US")}` : ""}. Upgrade to Pro for unlimited coaching.`}</p>
+                ? `Lượt miễn phí tiếp theo${feedback.next_slot_at ? ` vào ${formatCoachingSlot(feedback.next_slot_at, true)}` : ""}. Nâng cấp Pro để nhận xét không giới hạn.`
+                : `Your next free session${feedback.next_slot_at ? ` is available ${formatCoachingSlot(feedback.next_slot_at, false)}` : ""}. Upgrade to Pro for unlimited coaching.`}</p>
             </div>
             <Link className="button button-primary" href="/pricing">{vi ? "Nâng cấp Pro" : "Upgrade to Pro"}</Link>
           </div>}
