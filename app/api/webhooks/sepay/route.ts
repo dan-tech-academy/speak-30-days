@@ -5,6 +5,7 @@ import { sepayProUntil } from "@/lib/billing/periods";
 import { appEnv, json } from "@/lib/server";
 import { extractSepayReference } from "@/lib/sepay/transfer-content";
 import { verifySepayWebhook } from "@/lib/sepay/client";
+import { sepayBatchAlreadyCredited } from "@/lib/sepay/webhook-race";
 
 type SepayPayload = {
   id?: unknown;
@@ -105,7 +106,12 @@ export async function POST(request: Request) {
       ).bind(eventId, now),
     ]);
     if (results[0]?.meta.changes !== 1) {
-      console.warn("SePay transfer was not applied", { transactionId, reference });
+      const currentOrder = await db.prepare(
+        "SELECT status, sepay_transaction_id FROM billing_orders WHERE id = ?",
+      ).bind(order.id).first<{ status: string; sepay_transaction_id: number | null }>();
+      if (sepayBatchAlreadyCredited(currentOrder, transactionId)) return success();
+      console.warn("SePay transfer was not applied; requesting retry", { transactionId, reference });
+      return json({ success: false }, 503);
     }
     return success();
   } catch (error) {
