@@ -181,7 +181,8 @@ function ProgressChart({
   const formatForLabel = (value: number) => trend === "fillers"
     ? value.toFixed(1)
     : trend === "coverage" ? `${Math.round(value)}%` : String(value);
-  const ariaLabel = `${title}: ${vi ? "ngày" : "day"} ${points[0].day_number} ${formatForLabel(firstValue)} → ${vi ? "ngày" : "day"} ${latest.day_number} ${formatForLabel(latestValue)} ${trendUnit(trend, latest, vi)}`;
+  const ariaUnit = trend === "coverage" ? "" : ` ${trendUnit(trend, latest, vi)}`;
+  const ariaLabel = `${title}: ${vi ? "ngày" : "day"} ${points[0].day_number} ${formatForLabel(firstValue)} → ${vi ? "ngày" : "day"} ${latest.day_number} ${formatForLabel(latestValue)}${ariaUnit}`;
 
   return (
     <article className="card progress-chart-card">
@@ -203,7 +204,10 @@ function ProgressChart({
           {points.map((point) => (
             <tr key={point.recording_id}>
               <th scope="row">{point.day_number}</th>
-              <td>{formatForLabel(trendValue(point, trend))} {trendUnit(trend, point, vi)}</td>
+              <td>
+                {formatForLabel(trendValue(point, trend))}
+                {trend === "coverage" ? "" : ` ${trendUnit(trend, point, vi)}`}
+              </td>
             </tr>
           ))}
         </tbody>
