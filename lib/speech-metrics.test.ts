@@ -57,6 +57,30 @@ describe("speech metrics", () => {
     expect(metrics.fillers.map((filler) => filler.text)).toEqual(["um", "ừm"]);
   });
 
+  it("counts only filler occurrences that are not aligned to the script", () => {
+    const metrics = computeMetrics({
+      words: words(["um", "if", "you", "feel", "an", "um", "coming", "let", "it", "go", "um"]),
+      script: "If you feel an um coming let it go",
+      language: "en",
+      durationMs: 4400,
+    });
+    expect(metrics.fillers).toEqual([
+      { text: "um", start_ms: 0 },
+      { text: "um", start_ms: 4000 },
+    ]);
+    expect(metrics.filler_count).toBe(2);
+  });
+
+  it("counts repeated fillers when only one occurrence aligns with the script", () => {
+    const metrics = computeMetrics({
+      words: words(["um", "alpha", "um", "beta", "um", "gamma", "um", "delta", "um"]),
+      script: "um",
+      language: "en",
+      durationMs: 3600,
+    });
+    expect(metrics.filler_count).toBe(4);
+  });
+
   it("does not count an extra English article as a filler", () => {
     const metrics = computeMetrics({ words: words(["hello", "a", "world"]), script: "hello world", language: "en", durationMs: 1200 });
     expect(metrics.filler_count).toBe(0);
