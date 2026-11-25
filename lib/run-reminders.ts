@@ -1,4 +1,4 @@
-import { localHour, reminderDecision } from "./reminders";
+import { inReminderWindow, localHour, reminderDecision } from "./reminders";
 import { buildReminderEmail } from "./reminder-email";
 
 export type ReminderRunnerEnv = {
@@ -43,7 +43,7 @@ export async function runReminders(env: ReminderRunnerEnv, now: Date) {
       console.error("Reminder timezone failed", user.id, error);
       continue;
     }
-    if (hour !== user.reminder_hour) continue;
+    if (!inReminderWindow(hour, user.reminder_hour)) continue;
 
     try {
       const planDays = await env.DB.prepare(

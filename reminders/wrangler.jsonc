@@ -4,7 +4,7 @@
   "compatibility_date": "2026-11-24",
   "compatibility_flags": ["nodejs_compat"],
   "triggers": {
-    "crons": ["0 * * * *"]
+    "crons": ["*/15 * * * *"]
   },
   "send_email": [
     { "name": "EMAIL" }
@@ -25,7 +25,7 @@
     "development": {
       "name": "speak-30-days-reminders-dev",
       "triggers": {
-        "crons": ["0 * * * *"]
+        "crons": ["*/15 * * * *"]
       },
       "send_email": [
         { "name": "EMAIL" }
