@@ -41,9 +41,11 @@ export function LoginForm() {
     const result = await response.json() as { error?: string };
     setBusy(false);
     if (!response.ok) { setError("invalid_code"); return; }
+    const requestedNext = new URLSearchParams(window.location.search).get("next");
+    const safeNext = requestedNext && /^\/(?!\/|\\)/.test(requestedNext) ? requestedNext : null;
     const plan = await fetch("/api/plan");
     const details = await plan.json() as { plan: unknown };
-    router.push(details.plan ? "/dashboard" : "/onboarding");
+    router.push(details.plan && safeNext ? safeNext : details.plan ? "/dashboard" : "/onboarding");
   }
 
   return (

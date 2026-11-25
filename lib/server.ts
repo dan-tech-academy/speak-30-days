@@ -81,9 +81,9 @@ export async function getCurrentUser(): Promise<AppUser | null> {
   return userFromToken(jar.get("s30_session")?.value);
 }
 
-export async function requireCurrentUser(): Promise<AppUser> {
+export async function requireCurrentUser(nextPath?: string): Promise<AppUser> {
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) redirect(nextPath ? `/login?next=${encodeURIComponent(nextPath)}` : "/login");
   return user;
 }
 
