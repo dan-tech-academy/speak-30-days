@@ -1,0 +1,50 @@
+{
+  "name": "speak-30-days-reminders",
+  "main": "./src/index.ts",
+  "compatibility_date": "2026-11-24",
+  "compatibility_flags": ["nodejs_compat"],
+  "triggers": {
+    "crons": ["*/15 * * * *"]
+  },
+  "send_email": [
+    { "name": "EMAIL" }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "speak-30-days",
+      "database_id": "f8a34a5f-636f-4873-bd06-c75fb10e75a5",
+      "migrations_dir": "../migrations"
+    }
+  ],
+  "vars": {
+    "EMAIL_FROM": "Speak 30 Days <noreply@speak.dantech.app>",
+    "APP_URL": "https://speak-30-days.dan-tran.workers.dev",
+    "REMINDERS_PER_RUN": "20"
+  },
+  "env": {
+    "development": {
+      "name": "speak-30-days-reminders-dev",
+      "triggers": {
+        "crons": ["*/15 * * * *"]
+      },
+      "send_email": [
+        { "name": "EMAIL" }
+      ],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "speak-30-days",
+          "database_id": "00000000-0000-4000-8000-000000000001",
+          "migrations_dir": "../migrations"
+        }
+      ],
+      "vars": {
+        "EMAIL_FROM": "Speak 30 Days <noreply@speak.dantech.app>",
+        "APP_URL": "http://localhost:5173",
+        "APP_ENV": "development",
+        "REMINDERS_PER_RUN": "20"
+      }
+    }
+  }
+}

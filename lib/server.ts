@@ -23,6 +23,8 @@ export type AppUser = {
   tier: string;
   storage_quota_bytes: number;
   storage_used_bytes: number;
+  reminder_enabled: number;
+  reminder_hour: number;
 };
 
 export function appEnv() {
@@ -59,7 +61,7 @@ async function userFromToken(token: string | undefined): Promise<AppUser | null>
   const tokenHash = await sha256(token);
   const row = await bindings.DB.prepare(
     `SELECT u.id, u.email, u.ui_locale, u.timezone, u.tier,
-      u.storage_quota_bytes, u.storage_used_bytes
+      u.storage_quota_bytes, u.storage_used_bytes, u.reminder_enabled, u.reminder_hour
      FROM sessions s JOIN users u ON u.id = s.user_id
      WHERE s.token_hash = ? AND s.expires_at > ?`,
   ).bind(tokenHash, Date.now()).first<AppUser>();
@@ -79,9 +81,9 @@ export async function getCurrentUser(): Promise<AppUser | null> {
   return userFromToken(jar.get("s30_session")?.value);
 }
 
-export async function requireCurrentUser(): Promise<AppUser> {
+export async function requireCurrentUser(nextPath?: string): Promise<AppUser> {
   const user = await getCurrentUser();
-  if (!user) redirect("/login");
+  if (!user) redirect(nextPath ? `/login?next=${encodeURIComponent(nextPath)}` : "/login");
   return user;
 }
 

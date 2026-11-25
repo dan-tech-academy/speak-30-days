@@ -9,7 +9,13 @@ import { FlameIcon } from "./icons";
 type PlanData = {
   plan: { id: string; language: string; start_date: string } | null;
   days: Array<{ day_number: number; week_theme: string; title: string; goal: string; completed_local_date: string | null; takes: number }>;
-  user: { timezone: string; storage_used_bytes: number; storage_quota_bytes: number };
+  user: {
+    timezone: string;
+    storage_used_bytes: number;
+    storage_quota_bytes: number;
+    reminder_enabled: boolean;
+    reminder_hour: number;
+  };
 };
 const themes = {
   vi: { self: "Tuần 1 · Làm quen với chính mình", story: "Tuần 2 · Kể chuyện", opinion: "Tuần 3 · Chia sẻ quan điểm", persuade: "Tuần 4 · Thuyết phục & nhìn lại" },
@@ -21,6 +27,9 @@ export function Dashboard() {
   const vi = locale === "vi";
   const [data, setData] = useState<PlanData | null>(null);
   const [error, setError] = useState(false);
+  const [reminderStatus, setReminderStatus] = useState("");
+  const [reminderSaveError, setReminderSaveError] = useState(false);
+  const [reminderSaving, setReminderSaving] = useState(false);
   useEffect(() => {
     fetch("/api/plan").then(async (response) => {
       if (response.status === 401) { location.href = "/login"; return; }
@@ -36,6 +45,30 @@ export function Dashboard() {
   const nextDay = data?.days.find((day) => getDayAvailability(day.day_number, data.plan!.start_date, completions, today) === "available");
   const used = data?.user.storage_used_bytes ?? 0;
   const quota = data?.user.storage_quota_bytes ?? 1_073_741_824;
+  async function updateReminder(
+    update: Partial<Pick<PlanData["user"], "reminder_enabled" | "reminder_hour">>,
+  ) {
+    setReminderSaving(true);
+    setReminderSaveError(false);
+    setReminderStatus(vi ? "Đang lưu…" : "Saving…");
+    try {
+      const response = await fetch("/api/preferences", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(update),
+      });
+      if (!response.ok) throw new Error("preference_save_failed");
+      setData((current) => current
+        ? { ...current, user: { ...current.user, ...update } }
+        : current);
+      setReminderStatus(vi ? "Đã lưu" : "Saved");
+    } catch {
+      setReminderSaveError(true);
+      setReminderStatus(vi ? "Không thể lưu. Vui lòng thử lại." : "Could not save. Please try again.");
+    } finally {
+      setReminderSaving(false);
+    }
+  }
   if (error) return <main className="content"><p className="error">{vi ? "Không thể tải lộ trình." : "Could not load your plan."}</p></main>;
   if (!data?.plan) return <main className="content"><p className="muted">{vi ? "Đang tải lộ trình…" : "Loading your plan…"}</p></main>;
   const themeOrder = ["self", "story", "opinion", "persuade"] as const;
@@ -60,6 +93,34 @@ export function Dashboard() {
         </div>
         <div className="storage-track"><div className="storage-fill" style={{ width: `${Math.min(100, used / quota * 100)}%` }} /></div>
       </div>
+      <section className="card reminder-card">
+        <h2>{vi ? "Nhắc tập qua email" : "Email reminders"}</h2>
+        <div className="reminder-settings">
+          <label className="reminder-toggle">
+            <input
+              type="checkbox"
+              checked={data.user.reminder_enabled}
+              disabled={reminderSaving}
+              onChange={(event) => void updateReminder({ reminder_enabled: event.currentTarget.checked })}
+            />
+            <span className="reminder-switch" aria-hidden="true" />
+            <span>{vi ? "Bật nhắc tập hằng ngày" : "Send daily practice reminders"}</span>
+          </label>
+          <label className="reminder-hour">
+            <span>{vi ? `Giờ theo ${data.user.timezone}` : `Time in ${data.user.timezone}`}</span>
+            <select
+              value={String(data.user.reminder_hour)}
+              disabled={reminderSaving}
+              onChange={(event) => void updateReminder({ reminder_hour: Number(event.currentTarget.value) })}
+            >
+              {Array.from({ length: 24 }, (_, hour) => (
+                <option key={hour} value={String(hour)}>{String(hour).padStart(2, "0")}:00</option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <p className={`reminder-status${reminderSaveError ? " is-error" : ""}`} role="status">{reminderStatus}</p>
+      </section>
       <div className="card" style={{ padding: "24px clamp(15px,3vw,30px)" }}>
         {themeOrder.map((theme, index) => (
           <section key={theme}>
