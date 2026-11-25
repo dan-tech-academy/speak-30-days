@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { localHour, reminderDecision, type ReminderCandidate } from "./reminders";
+import { inReminderWindow, localHour, reminderDecision, type ReminderCandidate } from "./reminders";
 
 const now = new Date("2025-02-01T10:00:00.000Z");
 
@@ -24,7 +24,7 @@ function candidate(overrides: Partial<ReminderCandidate> = {}): ReminderCandidat
 
 describe("reminderDecision", () => {
   it("does not send at the wrong hour", () => {
-    expect(reminderDecision(candidate({ reminder_hour: 11 }), now)).toEqual({ send: false });
+    expect(reminderDecision(candidate({ reminder_hour: 13 }), now)).toEqual({ send: false });
   });
 
   it("does not send twice on the same local date", () => {
@@ -99,6 +99,52 @@ describe("reminderDecision", () => {
       send: true,
       kind: "daily",
       local_date: "2025-01-02",
+      day_number: 1,
+    });
+  });
+});
+
+describe("inReminderWindow", () => {
+  it("includes the reminder hour and the following two hours", () => {
+    expect(inReminderWindow(19, 19)).toBe(true);
+    expect(inReminderWindow(21, 19)).toBe(true);
+    expect(inReminderWindow(22, 19)).toBe(false);
+  });
+
+  it("does not wrap the catch-up window past midnight", () => {
+    expect(inReminderWindow(22, 22)).toBe(true);
+    expect(inReminderWindow(23, 22)).toBe(true);
+    expect(inReminderWindow(0, 22)).toBe(false);
+    expect(inReminderWindow(23, 23)).toBe(true);
+    expect(inReminderWindow(0, 23)).toBe(false);
+  });
+});
+
+describe("reminderDecision catch-up window", () => {
+  it("sends for a fractional-offset timezone during the catch-up window", () => {
+    const now = new Date("2027-01-10T13:45:00.000Z");
+    expect(localHour(now, "Asia/Kolkata")).toBe(19);
+    expect(reminderDecision(candidate({
+      timezone: "Asia/Kolkata",
+      reminder_hour: 19,
+      plan_start_date: "2027-01-01",
+    }), now)).toMatchObject({
+      send: true,
+      local_date: "2027-01-10",
+      day_number: 1,
+    });
+  });
+
+  it("sends at 03:15 local after the 02:00 hour is skipped by DST", () => {
+    const now = new Date("2027-03-14T07:15:00.000Z");
+    expect(localHour(now, "America/New_York")).toBe(3);
+    expect(reminderDecision(candidate({
+      timezone: "America/New_York",
+      reminder_hour: 2,
+      plan_start_date: "2027-03-14",
+    }), now)).toMatchObject({
+      send: true,
+      local_date: "2027-03-14",
       day_number: 1,
     });
   });

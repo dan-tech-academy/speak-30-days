@@ -28,8 +28,12 @@ export function localHour(date: Date, timezone: string): number {
   return Number(hour);
 }
 
+export function inReminderWindow(hour: number, reminderHour: number): boolean {
+  return reminderHour <= hour && hour <= Math.min(reminderHour + 2, 23);
+}
+
 export function reminderDecision(candidate: ReminderCandidate, now: Date): ReminderDecision {
-  if (localHour(now, candidate.timezone) !== candidate.reminder_hour) return { send: false };
+  if (!inReminderWindow(localHour(now, candidate.timezone), candidate.reminder_hour)) return { send: false };
   const today = dateInTimezone(now, candidate.timezone);
   if (candidate.reminder_last_sent_date === today) return { send: false };
   if (candidate.days.some((day) => day.completed_local_date === today)) return { send: false };
