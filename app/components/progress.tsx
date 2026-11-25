@@ -8,6 +8,7 @@ import type { Direction, ProgressPoint } from "@/lib/progress-summary";
 type Comparison = { pace: Direction; fillers: Direction; pauses: Direction; coverage: Direction };
 type ProgressData = {
   plan: { language: string; start_date: string } | null;
+  ready_recordings?: number;
   days?: Array<{ day_number: number; title: string; completed: boolean }>;
   points?: ProgressPoint[];
   first?: ProgressPoint | null;
@@ -281,6 +282,7 @@ export function Progress() {
   }, []);
 
   const points = data?.points ?? [];
+  const readyRecordings = data?.ready_recordings ?? 0;
   const first = data?.first ?? points[0] ?? null;
   const latest = data?.latest ?? null;
   const singlePoint = first !== null && latest === null;
@@ -299,10 +301,21 @@ export function Progress() {
 
       {!loading && !error && points.length === 0 && (
         <section className="card progress-empty">
-          <p>{vi
-            ? "Nhận xét AI chạy sau mỗi lần ghi. Hoàn thành ngày đầu tiên để bắt đầu theo dõi."
-            : "AI feedback runs after each take. Complete your first day to start tracking progress."}</p>
-          <Link className="button button-primary" href="/dashboard">{vi ? "Về lộ trình →" : "Go to dashboard →"}</Link>
+          <p>{readyRecordings > 0
+            ? (vi
+              ? `Bạn đã có ${readyRecordings} bản ghi nhưng chưa có nhận xét AI. Mở Thư viện và bấm Nhận xét AI trên một bản ghi.`
+              : `You have ${readyRecordings} recordings without AI feedback yet. Open the Library and tap AI feedback on one.`)
+            : (vi
+              ? "Nhận xét AI chạy sau mỗi lần ghi. Hoàn thành ngày đầu tiên để bắt đầu theo dõi."
+              : "AI feedback runs after each take. Complete your first day to start tracking progress.")}</p>
+          <Link
+            className="button button-primary"
+            href={readyRecordings > 0 ? "/library" : "/dashboard"}
+          >
+            {readyRecordings > 0
+              ? (vi ? "Mở Thư viện →" : "Open Library →")
+              : (vi ? "Về lộ trình →" : "Go to dashboard →")}
+          </Link>
         </section>
       )}
 

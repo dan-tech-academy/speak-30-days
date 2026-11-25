@@ -9,7 +9,7 @@ export async function GET(request: Request) {
   if (!plan) return json({ plan: null });
 
   const bindings = appEnv();
-  const [dayRows, recordingRows] = await Promise.all([
+  const [dayRows, recordingRows, readyRecordingRow] = await Promise.all([
     bindings.DB.prepare(
       `SELECT day_number, title, completed_local_date
        FROM plan_days WHERE plan_id = ? ORDER BY day_number ASC`,
@@ -22,6 +22,10 @@ export async function GET(request: Request) {
          AND f.status = 'ready' AND f.metrics_json IS NOT NULL
        ORDER BY r.day_number ASC, r.created_at DESC`,
     ).bind(user.id, plan.id).all<ProgressRow>(),
+    bindings.DB.prepare(
+      `SELECT COUNT(*) AS count
+       FROM recordings WHERE user_id = ? AND plan_id = ? AND status = 'ready'`,
+    ).bind(user.id, plan.id).first<{ count: number }>(),
   ]);
 
   const points = buildPoints(recordingRows.results);
@@ -31,6 +35,7 @@ export async function GET(request: Request) {
 
   return json({
     plan: { language: plan.language, start_date: plan.start_date },
+    ready_recordings: readyRecordingRow?.count ?? 0,
     days: dayRows.results.map(({ day_number, title, completed_local_date }) => ({
       day_number,
       title,
