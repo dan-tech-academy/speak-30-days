@@ -80,7 +80,9 @@ export async function runReminders(env: ReminderRunnerEnv, now: Date) {
       if (claim.meta.changes !== 1) continue;
 
       attempted += 1;
-      const unsubscribeUrl = `${env.APP_URL.replace(/\/+$/, "")}/api/reminders/unsubscribe?token=${encodeURIComponent(token)}`;
+      const appUrl = env.APP_URL.replace(/\/+$/, "");
+      const unsubscribeUrl = `${appUrl}/unsubscribe?token=${encodeURIComponent(token)}`;
+      const oneClickUrl = `${appUrl}/api/reminders/unsubscribe?token=${encodeURIComponent(token)}`;
       try {
         const email = buildReminderEmail({
           locale: user.ui_locale === "en" ? "en" : "vi",
@@ -109,7 +111,7 @@ export async function runReminders(env: ReminderRunnerEnv, now: Date) {
             text: email.text,
             html: email.html,
             headers: {
-              "List-Unsubscribe": `<${unsubscribeUrl}>`,
+              "List-Unsubscribe": `<${oneClickUrl}>`,
               "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
             },
           });
