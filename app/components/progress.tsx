@@ -139,12 +139,35 @@ function trendPointTitle(point: ProgressPoint, trend: Trend, vi: boolean) {
   return `${vi ? "Ngày" : "Day"} ${point.day_number}: ${displayValue}${trend === "coverage" ? "" : ` ${unit}`}`;
 }
 
-function ProgressChart({ points, trend, vi }: { points: ProgressPoint[]; trend: Trend; vi: boolean }) {
+function ProgressChart({
+  points,
+  trend,
+  vi,
+  integer = false,
+}: {
+  points: ProgressPoint[];
+  trend: Trend;
+  vi: boolean;
+  integer?: boolean;
+}) {
   const title = trendName(trend, vi);
   const latest = points.at(-1)!;
   const values = points.map((point) => trendValue(point, trend));
   const target = trend === "pace" ? latest.target_rate : null;
-  const maxValue = niceMaximum(Math.max(1, ...values, target ?? 0) * 1.08);
+  const maxValue = integer
+    ? Math.max(1, Math.ceil(Math.max(0, ...values)))
+    : niceMaximum(Math.max(1, ...values, target ?? 0) * 1.08);
+  const tickLabels = new Set<string>();
+  const yTicks = (integer ? [0, Math.round(maxValue / 2), maxValue] : [maxValue / 3, maxValue * 2 / 3])
+    .map((value) => ({
+      value,
+      label: trend === "fillers" ? value.toFixed(1) : String(Math.round(value)),
+    }))
+    .filter(({ label }) => {
+      if (tickLabels.has(label)) return false;
+      tickLabels.add(label);
+      return true;
+    });
   const left = 48;
   const right = 374;
   const top = 20;
@@ -185,13 +208,12 @@ function ProgressChart({ points, trend, vi }: { points: ProgressPoint[]; trend: 
         </tbody>
       </table>
       <svg className="progress-chart" viewBox="0 0 390 180" role="img" aria-label={ariaLabel}>
-        {[1 / 3, 2 / 3].map((fraction) => {
-          const value = maxValue * fraction;
+        {yTicks.map(({ value, label }) => {
           return (
-            <g key={fraction}>
+            <g key={label}>
               <line className="progress-gridline" x1={left} x2={right} y1={y(value)} y2={y(value)} />
               <text className="progress-y-tick" x={left - 8} y={y(value) + 4} textAnchor="end">
-                {trend === "fillers" ? value.toFixed(1) : Math.round(value)}
+                {label}
               </text>
             </g>
           );
@@ -304,7 +326,7 @@ export function Progress() {
               <div className="progress-chart-grid">
                 <ProgressChart points={points} trend="pace" vi={vi} />
                 <ProgressChart points={points} trend="fillers" vi={vi} />
-                <ProgressChart points={points} trend="pauses" vi={vi} />
+                <ProgressChart points={points} trend="pauses" vi={vi} integer />
                 <ProgressChart points={points} trend="coverage" vi={vi} />
               </div>
             </section>
