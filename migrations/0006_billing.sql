@@ -2,6 +2,7 @@ ALTER TABLE users ADD COLUMN polar_pro_until INTEGER;
 ALTER TABLE users ADD COLUMN sepay_pro_until INTEGER;
 ALTER TABLE users ADD COLUMN polar_customer_id TEXT;
 ALTER TABLE users ADD COLUMN polar_subscription_id TEXT;
+ALTER TABLE users ADD COLUMN polar_event_at INTEGER;
 
 CREATE TABLE billing_orders (
   id TEXT PRIMARY KEY,
