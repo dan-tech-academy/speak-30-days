@@ -1,7 +1,7 @@
 import { generateFeedback } from "@/lib/claude";
 import { annotateTranscript, computeMetrics, wordsFromWhisper, type SpeechMetrics, type WhisperResult, type Word } from "@/lib/speech-metrics";
 import { DISFLUENT_TRANSCRIBE_HINT } from "@/lib/prompts";
-import { anthropicKey, appEnv, getUserFromRequest, json, reserveAiCall, type AppUser } from "@/lib/server";
+import { anthropicKey, appEnv, getUserFromRequest, json, reserveAiCall, reserveCoaching, type AppUser } from "@/lib/server";
 
 const INTERRUPT_AFTER_MS = 3 * 60 * 1000;
 const MAX_ORIGINAL_BYTES = 20 * 1024 * 1024;
@@ -30,13 +30,14 @@ type FeedbackRecording = {
   goal: string;
   script: string;
 };
+const COACHING_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
 function parseJson<T>(value: string | null): T | null {
   if (!value) return null;
   try { return JSON.parse(value) as T; } catch { return null; }
 }
 
-function dto(row: FeedbackRow | null) {
+function dto(row: FeedbackRow | null, nextSlotAt?: number | null) {
   if (!row) return { status: null };
   const transcript = parseJson<{ text?: string; words?: Word[] }>(row.transcript_json);
   return {
@@ -45,8 +46,17 @@ function dto(row: FeedbackRow | null) {
     feedback: parseJson(row.feedback_json),
     transcript_text: transcript?.text ?? null,
     error: row.error,
+    ...(row.error === "coaching_limit" ? { next_slot_at: nextSlotAt ?? null } : {}),
     updated_at: row.updated_at,
   };
+}
+
+async function nextCoachingSlot(userId: string, now = Date.now()): Promise<number | null> {
+  const oldest = await appEnv().DB.prepare(
+    `SELECT created_at FROM coaching_usage
+     WHERE user_id = ? AND created_at > ? ORDER BY created_at ASC LIMIT 1`,
+  ).bind(userId, now - COACHING_WINDOW_MS).first<{ created_at: number }>();
+  return oldest ? oldest.created_at + COACHING_WINDOW_MS : null;
 }
 
 async function readFeedback(recordingId: string, userId: string) {
@@ -106,7 +116,8 @@ export async function GET(request: Request, context: RouteContext) {
   const { id } = await context.params;
   const recording = await getRecording(id, user);
   if (!recording) return json({ error: "recording_not_found" }, 404);
-  return json(dto(await readFeedback(id, user.id)));
+  const row = await readFeedback(id, user.id);
+  return json(dto(row, row?.error === "coaching_limit" ? await nextCoachingSlot(user.id) : null));
 }
 
 export async function POST(request: Request, context: RouteContext) {
@@ -182,8 +193,21 @@ export async function POST(request: Request, context: RouteContext) {
     language: recording.language,
     durationMs: recording.duration_ms ?? words.at(-1)!.end_ms,
   });
+  let coachingUsageId: number | null = null;
+  if (anthropicKey()) {
+    const coaching = await reserveCoaching(user);
+    if (!coaching.allowed) {
+      await bindings.DB.prepare(
+        `UPDATE recording_feedback SET status = 'ready', transcript_json = ?, metrics_json = ?,
+           feedback_json = ?, error = 'coaching_limit', updated_at = ?
+         WHERE recording_id = ? AND user_id = ?`,
+      ).bind(transcriptJson, JSON.stringify(metrics), previous?.feedback_json ?? null, Date.now(), id, user.id).run();
+      return json(dto(await readFeedback(id, user.id), coaching.nextSlotAt));
+    }
+    coachingUsageId = coaching.usageId;
+  }
   let feedback = null;
-  let feedbackError: string | null = null;
+  let feedbackError: string | null = anthropicKey() ? null : "coach_unavailable";
   if (anthropicKey()) {
     try {
       feedback = await generateFeedback({
@@ -200,6 +224,12 @@ export async function POST(request: Request, context: RouteContext) {
     }
   } else {
     feedbackError = "coach_unavailable";
+  }
+  if (!feedback) feedbackError = feedbackError ?? "coach_unavailable";
+  if (coachingUsageId !== null && (feedbackError !== null || !feedback)) {
+    await bindings.DB.prepare(
+      "DELETE FROM coaching_usage WHERE id = ? AND user_id = ?",
+    ).bind(coachingUsageId, user.id).run();
   }
   const previousFeedback = previous?.feedback_json ?? null;
   const keepPreviousFeedback = !feedback && previousFeedback !== null;

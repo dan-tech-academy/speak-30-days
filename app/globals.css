@@ -271,3 +271,65 @@ button { cursor: pointer; }
   .reminder-settings { align-items: flex-start; }
   .reminder-hour { flex: 1 1 100%; justify-content: space-between; }
 }
+.plan-badge { display: inline-flex; align-items: center; width: fit-content; margin-top: 10px; padding: 6px 11px; border: 1px solid #dce7dc; border-radius: 999px; background: #f2f6f1; color: #58685d; font-size: 12px; font-weight: 800; }
+.plan-badge.is-pro { border-color: #b6dcc0; background: #e7f5e9; color: #176e43; }
+.pricing-page,.billing-page { max-width: 1080px; }
+.pricing-heading,.billing-heading { margin: 8px 0 28px; text-align: center; }
+.pricing-heading .section-title,.billing-heading .section-title { margin: 9px 0; }
+.pricing-heading .muted,.billing-heading .muted { max-width: 670px; margin: 0 auto; line-height: 1.55; }
+.billing-toggle { display: flex; width: fit-content; max-width: 100%; margin: 0 auto 22px; padding: 4px; border: 1px solid #dce7dc; border-radius: 14px; background: #f0f5ef; }
+.billing-toggle button { min-height: 42px; padding: 0 16px; border: 0; border-radius: 10px; background: transparent; color: #58685d; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.billing-toggle button.active { background: white; color: #176e43; box-shadow: 0 2px 6px #173b2017; }
+.billing-toggle button span { margin-left: 4px; color: #25814d; font-size: 11px; }
+.pricing-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: stretch; gap: 18px; }
+.pricing-card { display: flex; min-width: 0; flex-direction: column; padding: clamp(20px,4vw,34px); }
+.pricing-pro-card { border-color: #b9d7c0; box-shadow: 0 12px 32px #176e4312; }
+.pricing-card-heading h2 { margin: 6px 0; color: #1d3025; font-size: 26px; }
+.pricing-card-heading p { margin: 0; color: #64746a; font-size: 14px; line-height: 1.5; }
+.pricing-kicker { color: #52705b; font-size: 11px; font-weight: 800; letter-spacing: .08em; }
+.pricing-amount { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin: 22px 0 4px; }
+.pricing-amount strong { color: #193a29; font-size: 43px; letter-spacing: -.06em; }
+.pricing-amount span,.pricing-vnd { color: #68766c; font-size: 13px; }
+.pricing-vnd { margin-bottom: 8px; }
+.pricing-card ul { display: grid; gap: 12px; margin: 18px 0 24px; padding-left: 20px; color: #34483a; font-size: 14px; line-height: 1.45; }
+.pricing-card li::marker { color: #25814d; }
+.pricing-main-cta { margin-top: auto; }
+.pricing-actions { display: grid; gap: 10px; margin-top: auto; }
+.pricing-actions .button { width: 100%; }
+.coming-soon { margin: auto 0 0; padding: 13px; border: 1px dashed #cbd9cb; border-radius: 12px; color: #5b6d60; text-align: center; font-weight: 700; }
+.pricing-renewal { margin: 16px 0 0; color: #718077; font-size: 11px; line-height: 1.5; }
+.billing-plan-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 20px; padding: 22px; }
+.billing-plan-card h2,.billing-section-heading h2,.sepay-order-card h2 { margin: 6px 0; color: #1d3025; font-size: 22px; }
+.billing-plan-card .billing-plan-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.billing-plan-card p { margin: 4px 0 0; font-size: 13px; }
+.billing-plan-card .plan-badge { margin-top: 0; }
+.billing-options { padding: clamp(18px,4vw,28px); }
+.billing-section-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.billing-periods { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin: 20px 0; }
+.billing-periods button { display: grid; min-width: 0; gap: 5px; padding: 14px; border: 1px solid #dce7dc; border-radius: 12px; background: white; color: #20382a; text-align: left; cursor: pointer; }
+.billing-periods button.active { border-color: #25814d; background: #f1f8f2; box-shadow: 0 0 0 1px #25814d; }
+.billing-periods button span { color: #64746a; font-size: 12px; }
+.billing-provider-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.billing-notice,.billing-success { padding: 12px 15px; border-radius: 12px; background: #edf5ed; color: #31513b; line-height: 1.5; }
+.billing-success { border: 1px solid #b8d9bd; }
+.sepay-order-card { margin-top: 20px; padding: clamp(18px,4vw,28px); }
+.sepay-qr { display: block; width: min(100%,340px); height: auto; margin: 18px auto; border: 1px solid #e1eae1; border-radius: 14px; }
+.sepay-amount { margin: 12px 0; color: #193a29; font-size: 24px; font-weight: 800; text-align: center; }
+.transfer-reference { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 13px; border: 1px solid #e1eae1; border-radius: 12px; background: #f8fbf8; }
+.transfer-reference div { display: grid; min-width: 0; gap: 4px; }
+.transfer-reference span { color: #718077; font-size: 12px; }
+.transfer-reference strong { overflow-wrap: anywhere; font-size: 16px; letter-spacing: .04em; }
+.coaching-upgrade-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin: 14px 0; padding: 15px; border: 1px solid #c7dfc9; border-radius: 13px; background: #f0f8ef; }
+.coaching-upgrade-card p { margin: 6px 0 0; color: #526257; font-size: 13px; line-height: 1.5; }
+.coaching-upgrade-card .button { min-height: 40px; white-space: nowrap; }
+@media (max-width: 700px) {
+  .pricing-grid { grid-template-columns: minmax(0,1fr); }
+  .billing-plan-card { align-items: flex-start; }
+}
+@media (max-width: 420px) {
+  .billing-toggle button { padding: 0 10px; font-size: 12px; }
+  .billing-periods { grid-template-columns: minmax(0,1fr); }
+  .billing-provider-actions { display: grid; }
+  .billing-provider-actions .button { width: 100%; }
+  .coaching-upgrade-card .button { width: 100%; }
+}

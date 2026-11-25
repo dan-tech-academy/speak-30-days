@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useLocale } from "@/lib/i18n";
 import { normalizeFiller } from "@/lib/fillers";
 import { useConfirm } from "./confirm-dialog";
@@ -29,6 +30,36 @@ type CleanVersion = {
   updated_at: number;
 };
 
+let isProForPage: { promise: Promise<boolean>; expiresAt: number } | null = null;
+
+export function invalidateProStatus() {
+  isProForPage = null;
+}
+
+function currentUserIsPro(): Promise<boolean> {
+  if (!isProForPage || Date.now() >= isProForPage.expiresAt) {
+    isProForPage = {
+      promise: fetch("/api/me")
+        .then((response) => response.json() as Promise<{ user?: { is_pro?: boolean } }>)
+        .then((data) => data.user?.is_pro === true)
+        .catch(() => false),
+      expiresAt: Date.now() + 60_000,
+    };
+  }
+  return isProForPage.promise;
+}
+
+function formatCoachingSlot(timestamp: number, vi: boolean): string {
+  return new Intl.DateTimeFormat(vi ? "vi-VN" : "en-US", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(new Date(timestamp));
+}
+
 type FeedbackData = {
   status: "processing" | "ready" | "failed" | null;
   metrics?: {
@@ -39,6 +70,7 @@ type FeedbackData = {
   transcript_text?: string | null;
   error?: string | null;
   regenerate_error?: string;
+  next_slot_at?: number | null;
 };
 
 export function RecordingPlayer({ recording, onDelete, autoFeedback = false }: { recording: Recording; onDelete?: () => void; autoFeedback?: boolean }) {
@@ -53,8 +85,14 @@ export function RecordingPlayer({ recording, onDelete, autoFeedback = false }: {
   const [feedback, setFeedback] = useState<FeedbackData | null>(null);
   const [feedbackBusy, setFeedbackBusy] = useState(false);
   const [feedbackError, setFeedbackError] = useState("");
+  const [canClean, setCanClean] = useState<boolean | null>(null);
   const autoFeedbackStarted = useRef(false);
   const optionsDialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    let active = true;
+    void currentUserIsPro().then((isPro) => { if (active) setCanClean(isPro); });
+    return () => { active = false; };
+  }, []);
   useEffect(() => {
     if (recording.cleaned?.status) {
       void fetch(`/api/recordings/${recording.id}/clean`)
@@ -125,6 +163,17 @@ export function RecordingPlayer({ recording, onDelete, autoFeedback = false }: {
     if (optionsOpen && !optionsDialog.current?.open) optionsDialog.current?.showModal();
     if (!optionsOpen && optionsDialog.current?.open) optionsDialog.current.close();
   }, [optionsOpen]);
+  async function showUpgradePrompt() {
+    const shouldUpgrade = await confirm({
+      title: vi ? "Mở khóa tính năng Pro" : "Unlock Pro features",
+      message: vi
+        ? "Làm sạch bản ghi dành cho thành viên Pro. Nâng cấp để dùng tính năng này."
+        : "Recording clean-up is available with Pro. Upgrade to use this feature.",
+      confirmLabel: vi ? "Xem các gói Pro" : "View Pro plans",
+      cancelLabel: vi ? "Để sau" : "Not now",
+    });
+    if (shouldUpgrade) window.location.assign("/pricing");
+  }
   async function submitClean(options: CleanVersion["options"]) {
     setCleanError("");
     const response = await fetch(`/api/recordings/${recording.id}/clean`, {
@@ -134,6 +183,12 @@ export function RecordingPlayer({ recording, onDelete, autoFeedback = false }: {
     });
     const data = await response.json() as { version?: CleanVersion | null; error?: string };
     if (!response.ok) {
+      if (data.error === "pro_required") {
+        setOptionsOpen(false);
+        setCanClean(false);
+        await showUpgradePrompt();
+        return;
+      }
       setCleanError(data.error === "quota_exceeded" ? (vi ? "Dung lượng lưu trữ không đủ." : "Not enough storage space.")
         : data.error === "media_rate_limited" ? (vi ? "Bạn đã đạt giới hạn 20 lượt làm sạch hôm nay." : "You reached today's 20 clean-up limit.")
         : data.error === "media_unavailable" ? (vi ? "Tính năng làm sạch hiện chưa khả dụng." : "Clean-up is currently unavailable.")
@@ -146,6 +201,11 @@ export function RecordingPlayer({ recording, onDelete, autoFeedback = false }: {
   }
   async function startClean(event: FormEvent) {
     event.preventDefault();
+    if (canClean !== true) {
+      setOptionsOpen(false);
+      await showUpgradePrompt();
+      return;
+    }
     await submitClean(cleanOptions);
   }
   async function remove() {
@@ -187,6 +247,9 @@ export function RecordingPlayer({ recording, onDelete, autoFeedback = false }: {
     if (error === "ai_rate_limited") return vi ? "Bạn đã đạt giới hạn AI hôm nay. Hãy thử lại ngày mai." : "You've reached today's AI limit. Try again tomorrow.";
     if (error === "ai_unavailable") return vi ? "AI chưa khả dụng. Hãy thử lại sau." : "AI is unavailable right now. Please try again later.";
     if (error === "feedback_in_progress") return vi ? "Nhận xét đang được tạo." : "Feedback is already being generated.";
+    if (error === "coaching_limit") return vi
+      ? "Bạn đã dùng hết 3 lượt nhận xét AI trong 7 ngày."
+      : "You've used all 3 AI coaching sessions in the last 7 days.";
     return vi ? "Không thể tạo nhận xét. Hãy thử lại." : "Couldn't generate feedback. Please retry.";
   };
   const transcriptParts = (() => {
@@ -213,8 +276,12 @@ export function RecordingPlayer({ recording, onDelete, autoFeedback = false }: {
       <div className="recording-row-actions">
         {cleaned?.status === "queued" || cleaned?.status === "processing"
           ? <span className="clean-status">{vi ? "Đang làm sạch…" : "Cleaning…"}</span>
-          : recording.media_available !== false
-            ? <button className="button button-secondary" onClick={() => {
+            : recording.media_available !== false
+            ? <button className="button button-secondary" disabled={canClean === null} onClick={() => {
+              if (!canClean) {
+                void showUpgradePrompt();
+                return;
+              }
               if (cleaned?.status === "failed") setCleanOptions(cleaned.options);
               setOptionsOpen(true);
             }}>{vi ? "Làm sạch audio/video" : "Clean up"}</button>
@@ -265,7 +332,7 @@ export function RecordingPlayer({ recording, onDelete, autoFeedback = false }: {
         {feedback?.status === "processing" && <p className="feedback-processing"><span className="feedback-spinner" />{vi ? "AI đang nghe và nhận xét… (khoảng 30–60 giây)" : "AI is listening and reviewing… (about 30–60 seconds)"}</p>}
         {feedbackBusy && (!feedback || feedback.status !== "processing") && <p className="feedback-processing"><span className="feedback-spinner" />{vi ? "Đang tạo nhận xét…" : "Generating feedback…"}</p>}
         {feedbackError && <p className="clean-error">{feedbackErrorMessage(feedbackError)}</p>}
-        {feedback?.error && feedback.error !== "coach_unavailable" && <p className="clean-error">{feedbackErrorMessage(feedback.error)}</p>}
+        {feedback?.error && feedback.error !== "coach_unavailable" && feedback.error !== "coaching_limit" && <p className="clean-error">{feedbackErrorMessage(feedback.error)}</p>}
         {feedback?.status === "failed" && <button className="button button-secondary" disabled={feedbackBusy} onClick={() => void submitFeedback()}>
           {vi ? "Thử lại" : "Retry"}
         </button>}
@@ -292,6 +359,15 @@ export function RecordingPlayer({ recording, onDelete, autoFeedback = false }: {
           {feedback.transcript_text && <details className="feedback-transcript"><summary>{vi ? "Bản chép lời" : "Transcript"}</summary><p>{transcriptParts.map((part, index) => fillerNames.has(normalizeFiller(part)) && part.trim()
             ? <mark key={index}>{part}</mark>
             : <span key={index}>{part}</span>)}</p></details>}
+          {feedback.error === "coaching_limit" && <div className="coaching-upgrade-card">
+            <div>
+              <strong>{vi ? "Đã đạt giới hạn nhận xét miễn phí" : "Free coaching limit reached"}</strong>
+              <p>{vi
+                ? `Lượt miễn phí tiếp theo${feedback.next_slot_at ? ` vào ${formatCoachingSlot(feedback.next_slot_at, true)}` : ""}. Nâng cấp Pro để nhận xét không giới hạn.`
+                : `Your next free session${feedback.next_slot_at ? ` is available ${formatCoachingSlot(feedback.next_slot_at, false)}` : ""}. Upgrade to Pro for unlimited coaching.`}</p>
+            </div>
+            <Link className="button button-primary" href="/pricing">{vi ? "Nâng cấp Pro" : "Upgrade to Pro"}</Link>
+          </div>}
           <button className="button button-quiet feedback-regenerate" disabled={feedbackBusy} onClick={() => void submitFeedback(true)}>
             {vi ? (feedback.error === "coach_unavailable" ? "Thử nhận xét lại" : "Nhận xét lại") : "Regenerate feedback"}
           </button>

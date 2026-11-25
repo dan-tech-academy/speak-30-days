@@ -6,13 +6,13 @@ export type Locale = "vi" | "en";
 
 export const messages = {
   vi: {
-    home: "Trang chủ", dashboard: "Lộ trình", progress: "Tiến bộ", library: "Thư viện", signIn: "Đăng nhập",
+    home: "Trang chủ", dashboard: "Lộ trình", progress: "Tiến bộ", library: "Thư viện", pro: "Pro", signIn: "Đăng nhập",
     logOut: "Đăng xuất", brand: "Speak 30 Days", loading: "Đang tải…",
     aiUnavailable: "AI chưa được cấu hình. Vui lòng thử lại sau.",
     locked: "Chưa mở khóa", available: "Có thể luyện tập", completed: "Đã hoàn thành",
   },
   en: {
-    home: "Home", dashboard: "Your plan", progress: "Progress", library: "Library", signIn: "Sign in",
+    home: "Home", dashboard: "Your plan", progress: "Progress", library: "Library", pro: "Pro", signIn: "Sign in",
     logOut: "Sign out", brand: "Speak 30 Days", loading: "Loading…",
     aiUnavailable: "AI is not configured yet. Please try again later.",
     locked: "Locked", available: "Ready to practise", completed: "Completed",

@@ -55,7 +55,8 @@ export function LoginForm() {
     const safeNext = sameOriginPath(requestedNext);
     const plan = await fetch("/api/plan");
     const details = await plan.json() as { plan: unknown };
-    router.push(details.plan && safeNext ? safeNext : details.plan ? "/dashboard" : "/onboarding");
+    const safeWithoutPlan = safeNext?.startsWith("/billing") || safeNext?.startsWith("/pricing");
+    router.push(safeNext && (details.plan || safeWithoutPlan) ? safeNext : details.plan ? "/dashboard" : "/onboarding");
   }
 
   return (

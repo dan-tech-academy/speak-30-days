@@ -2,6 +2,9 @@ import { env } from "cloudflare:workers";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { dateInTimezone, getDayAvailability } from "./progress";
+import { isPro } from "./entitlements";
+import { FREE_COACHING_PER_WEEK, FREE_QUOTA_BYTES, PRO_QUOTA_BYTES } from "./billing/plans";
+import type { BillingEnvironment } from "./billing/config";
 
 type MediaWorkflowBinding = {
   create(options: { id: string; params: { versionId: string } }): Promise<unknown>;
@@ -13,7 +16,7 @@ type AiBinding = {
 type AppEnvironment = Omit<typeof env, "MEDIA_WORKFLOW" | "AI"> & {
   MEDIA_WORKFLOW?: MediaWorkflowBinding;
   AI?: AiBinding;
-};
+} & BillingEnvironment;
 
 export type AppUser = {
   id: string;
@@ -25,6 +28,10 @@ export type AppUser = {
   storage_used_bytes: number;
   reminder_enabled: number;
   reminder_hour: number;
+  polar_pro_until: number | null;
+  sepay_pro_until: number | null;
+  polar_customer_id: string | null;
+  polar_subscription_id: string | null;
 };
 
 export function appEnv() {
@@ -46,6 +53,30 @@ export async function reserveAiCall(user: AppUser): Promise<boolean> {
   return row !== null;
 }
 
+export type CoachingReservation =
+  | { allowed: true; usageId: number | null; nextSlotAt: null }
+  | { allowed: false; usageId: null; nextSlotAt: number };
+
+const COACHING_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
+export async function reserveCoaching(user: AppUser, now = Date.now()): Promise<CoachingReservation> {
+  if (isPro(user, now)) return { allowed: true, usageId: null, nextSlotAt: null };
+
+  const reserved = await appEnv().DB.prepare(
+    `INSERT INTO coaching_usage(user_id, created_at)
+     SELECT ?, ?
+     WHERE (SELECT COUNT(*) FROM coaching_usage WHERE user_id = ? AND created_at > ?) < ?
+     RETURNING id`,
+  ).bind(user.id, now, user.id, now - COACHING_WINDOW_MS, FREE_COACHING_PER_WEEK).first<{ id: number }>();
+  if (reserved) return { allowed: true, usageId: reserved.id, nextSlotAt: null };
+
+  const oldest = await appEnv().DB.prepare(
+    `SELECT created_at FROM coaching_usage
+     WHERE user_id = ? AND created_at > ? ORDER BY created_at ASC LIMIT 1`,
+  ).bind(user.id, now - COACHING_WINDOW_MS).first<{ created_at: number }>();
+  return { allowed: false, usageId: null, nextSlotAt: (oldest?.created_at ?? now) + COACHING_WINDOW_MS };
+}
+
 export function json(data: unknown, status = 200): Response {
   return Response.json(data, { status });
 }
@@ -59,13 +90,32 @@ async function userFromToken(token: string | undefined): Promise<AppUser | null>
   if (!token) return null;
   const bindings = appEnv();
   const tokenHash = await sha256(token);
-  const row = await bindings.DB.prepare(
+  let row = await bindings.DB.prepare(
     `SELECT u.id, u.email, u.ui_locale, u.timezone, u.tier,
-      u.storage_quota_bytes, u.storage_used_bytes, u.reminder_enabled, u.reminder_hour
+      u.storage_quota_bytes, u.storage_used_bytes, u.reminder_enabled, u.reminder_hour,
+      u.polar_pro_until, u.sepay_pro_until, u.polar_customer_id, u.polar_subscription_id
      FROM sessions s JOIN users u ON u.id = s.user_id
      WHERE s.token_hash = ? AND s.expires_at > ?`,
   ).bind(tokenHash, Date.now()).first<AppUser>();
-  return row ?? null;
+  if (!row) return null;
+
+  const now = Date.now();
+  const pro = isPro(row, now);
+  if ((pro && row.storage_quota_bytes < PRO_QUOTA_BYTES) || (!pro && row.storage_quota_bytes > FREE_QUOTA_BYTES)) {
+    const updated = await bindings.DB.prepare(
+      `UPDATE users SET storage_quota_bytes = CASE
+         WHEN MAX(COALESCE(polar_pro_until, 0), COALESCE(sepay_pro_until, 0)) > ? THEN ?
+         ELSE ? END
+       WHERE id = ? AND (
+         (MAX(COALESCE(polar_pro_until, 0), COALESCE(sepay_pro_until, 0)) > ? AND storage_quota_bytes < ?)
+         OR (MAX(COALESCE(polar_pro_until, 0), COALESCE(sepay_pro_until, 0)) <= ? AND storage_quota_bytes > ?)
+       )
+       RETURNING storage_quota_bytes`,
+    ).bind(now, PRO_QUOTA_BYTES, FREE_QUOTA_BYTES, row.id, now, PRO_QUOTA_BYTES, now, FREE_QUOTA_BYTES)
+      .first<{ storage_quota_bytes: number }>();
+    if (updated) row = { ...row, storage_quota_bytes: updated.storage_quota_bytes };
+  }
+  return row;
 }
 
 export async function getUserFromRequest(request: Request): Promise<AppUser | null> {
