@@ -3,6 +3,7 @@ import { requestPlanSchema } from "@/lib/schemas";
 import { reconcileWorkflowVersion } from "@/lib/media-workflow";
 import { anthropicKey, appEnv, getUserFromRequest, json, reserveAiCall } from "@/lib/server";
 import { dateInTimezone, weekTheme } from "@/lib/progress";
+import { isPro, proSource, proUntil } from "@/lib/entitlements";
 
 type RecordingRow = {
   id: string;
@@ -25,7 +26,13 @@ export async function GET(request: Request) {
   const mediaAvailable = Boolean(bindings.MEDIA_WORKFLOW);
   const plan = await bindings.DB.prepare("SELECT * FROM plans WHERE user_id = ? AND status = 'active'")
     .bind(user.id).first<{ id: string; language: string; start_date: string }>();
-  const userWithReminders = { ...user, reminder_enabled: Boolean(user.reminder_enabled) };
+  const userWithReminders = {
+    ...user,
+    reminder_enabled: Boolean(user.reminder_enabled),
+    is_pro: isPro(user),
+    pro_until: proUntil(user),
+    pro_source: proSource(user),
+  };
   if (!plan) return json({
     plan: null,
     days: [],
