@@ -47,9 +47,10 @@ export function Dashboard() {
           <h1 className="section-title" style={{ marginTop: 10 }}>{vi ? "Tiến bộ từng ngày." : "A little progress, daily."}</h1>
           <p className="muted">{vi ? `Ngôn ngữ luyện tập: ${data.plan.language} · Bắt đầu ${data.plan.start_date}` : `Practice language: ${data.plan.language} · Started ${data.plan.start_date}`}</p>
         </div>
-        <div style={{ display: "flex", gap: 12 }}>
+        <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
           <div className="card stat-card"><div className="stat-big" style={{ display: "flex", alignItems: "center", gap: 8 }}><FlameIcon size={24} />{streak}</div><div className="muted" style={{ fontSize: 12 }}>{vi ? "ngày streak" : "day streak"}</div></div>
           <div className="card stat-card"><div className="stat-big">{completeCount}/30</div><div className="muted" style={{ fontSize: 12 }}>{vi ? "ngày hoàn thành" : "days completed"}</div></div>
+          <Link className="progress-dashboard-link" href="/progress">{vi ? "Xem tiến bộ →" : "See your progress →"}</Link>
         </div>
       </div>
       <div className="card" style={{ padding: 24, marginBottom: 22 }}>
