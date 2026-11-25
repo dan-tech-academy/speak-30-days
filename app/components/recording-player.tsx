@@ -30,6 +30,18 @@ type CleanVersion = {
   updated_at: number;
 };
 
+let isProForPage: Promise<boolean> | null = null;
+
+function currentUserIsPro(): Promise<boolean> {
+  if (!isProForPage) {
+    isProForPage = fetch("/api/me")
+      .then((response) => response.json() as Promise<{ user?: { is_pro?: boolean } }>)
+      .then((data) => data.user?.is_pro === true)
+      .catch(() => false);
+  }
+  return isProForPage;
+}
+
 type FeedbackData = {
   status: "processing" | "ready" | "failed" | null;
   metrics?: {
@@ -60,10 +72,7 @@ export function RecordingPlayer({ recording, onDelete, autoFeedback = false }: {
   const optionsDialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     let active = true;
-    void fetch("/api/me")
-      .then((response) => response.json() as Promise<{ user?: { is_pro?: boolean } }>)
-      .then((data) => { if (active) setCanClean(data.user?.is_pro === true); })
-      .catch(() => { if (active) setCanClean(false); });
+    void currentUserIsPro().then((isPro) => { if (active) setCanClean(isPro); });
     return () => { active = false; };
   }, []);
   useEffect(() => {

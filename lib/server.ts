@@ -54,13 +54,13 @@ export async function reserveAiCall(user: AppUser): Promise<boolean> {
 }
 
 export type CoachingReservation =
-  | { allowed: true; nextSlotAt: null }
-  | { allowed: false; nextSlotAt: number };
+  | { allowed: true; usageId: number | null; nextSlotAt: null }
+  | { allowed: false; usageId: null; nextSlotAt: number };
 
 const COACHING_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
 export async function reserveCoaching(user: AppUser, now = Date.now()): Promise<CoachingReservation> {
-  if (isPro(user, now)) return { allowed: true, nextSlotAt: null };
+  if (isPro(user, now)) return { allowed: true, usageId: null, nextSlotAt: null };
 
   const reserved = await appEnv().DB.prepare(
     `INSERT INTO coaching_usage(user_id, created_at)
@@ -68,13 +68,13 @@ export async function reserveCoaching(user: AppUser, now = Date.now()): Promise<
      WHERE (SELECT COUNT(*) FROM coaching_usage WHERE user_id = ? AND created_at > ?) < ?
      RETURNING id`,
   ).bind(user.id, now, user.id, now - COACHING_WINDOW_MS, FREE_COACHING_PER_WEEK).first<{ id: number }>();
-  if (reserved) return { allowed: true, nextSlotAt: null };
+  if (reserved) return { allowed: true, usageId: reserved.id, nextSlotAt: null };
 
   const oldest = await appEnv().DB.prepare(
     `SELECT created_at FROM coaching_usage
      WHERE user_id = ? AND created_at > ? ORDER BY created_at ASC LIMIT 1`,
   ).bind(user.id, now - COACHING_WINDOW_MS).first<{ created_at: number }>();
-  return { allowed: false, nextSlotAt: (oldest?.created_at ?? now) + COACHING_WINDOW_MS };
+  return { allowed: false, usageId: null, nextSlotAt: (oldest?.created_at ?? now) + COACHING_WINDOW_MS };
 }
 
 export function json(data: unknown, status = 200): Response {

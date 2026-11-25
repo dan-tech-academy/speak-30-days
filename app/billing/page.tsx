@@ -34,6 +34,7 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
       proUntil: proUntil(user),
       proSource: proSource(user),
       polarCustomerId: user.polar_customer_id,
+      polarSubscriptionActive: Boolean(user.polar_subscription_id && (user.polar_pro_until ?? 0) > Date.now()),
     }}
     polarEnabled={Boolean(polarCheckoutConfig(env))}
     portalEnabled={Boolean(polarApiConfig(env))}

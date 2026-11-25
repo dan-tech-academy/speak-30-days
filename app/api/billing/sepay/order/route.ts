@@ -31,13 +31,16 @@ function orderResponse(order: OrderRow, config: NonNullable<ReturnType<typeof se
 export async function POST(request: Request) {
   const user = await getUserFromRequest(request);
   if (!user) return json({ error: "unauthorized" }, 401);
-  const config = sepayConfig(appEnv());
-  if (!config) return json({ error: "sepay_unavailable" }, 503);
 
   const body = await request.json().catch(() => null) as { plan?: unknown } | null;
   const plan = body?.plan;
   if (!isBillingPlan(plan)) return json({ error: "invalid_plan" }, 400);
   const now = Date.now();
+  if (user.polar_subscription_id && (user.polar_pro_until ?? 0) > now) {
+    return json({ error: "polar_subscription_active" }, 409);
+  }
+  const config = sepayConfig(appEnv());
+  if (!config) return json({ error: "sepay_unavailable" }, 503);
   const db = appEnv().DB;
   try {
     const existing = await db.prepare(

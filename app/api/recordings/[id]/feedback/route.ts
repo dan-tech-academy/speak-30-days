@@ -193,6 +193,7 @@ export async function POST(request: Request, context: RouteContext) {
     language: recording.language,
     durationMs: recording.duration_ms ?? words.at(-1)!.end_ms,
   });
+  let coachingUsageId: number | null = null;
   if (anthropicKey()) {
     const coaching = await reserveCoaching(user);
     if (!coaching.allowed) {
@@ -203,6 +204,7 @@ export async function POST(request: Request, context: RouteContext) {
       ).bind(transcriptJson, JSON.stringify(metrics), Date.now(), id, user.id).run();
       return json(dto(await readFeedback(id, user.id), coaching.nextSlotAt));
     }
+    coachingUsageId = coaching.usageId;
   }
   let feedback = null;
   let feedbackError: string | null = anthropicKey() ? null : "coach_unavailable";
@@ -222,6 +224,12 @@ export async function POST(request: Request, context: RouteContext) {
     }
   } else {
     feedbackError = "coach_unavailable";
+  }
+  if (!feedback) feedbackError = feedbackError ?? "coach_unavailable";
+  if (coachingUsageId !== null && (feedbackError !== null || !feedback)) {
+    await bindings.DB.prepare(
+      "DELETE FROM coaching_usage WHERE id = ? AND user_id = ?",
+    ).bind(coachingUsageId, user.id).run();
   }
   const previousFeedback = previous?.feedback_json ?? null;
   const keepPreviousFeedback = !feedback && previousFeedback !== null;
