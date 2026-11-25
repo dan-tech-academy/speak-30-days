@@ -15,6 +15,8 @@ type RecordingRow = {
   cleaned_status: string | null;
   cleaned_size_bytes: number | null;
   cleaned_updated_at: number | null;
+  feedback_status: "processing" | "ready" | "failed" | null;
+  feedback_metrics_json: string | null;
   day_title: string | null;
   plan_language: string;
   plan_status: string;
@@ -29,11 +31,13 @@ export async function GET(request: Request) {
     `SELECT r.id, r.plan_id, r.day_number, r.kind, r.mime_type, r.size_bytes, r.duration_ms, r.created_at,
       v.id AS cleaned_id, v.status AS cleaned_status, v.size_bytes AS cleaned_size_bytes,
       v.updated_at AS cleaned_updated_at,
+      f.status AS feedback_status, f.metrics_json AS feedback_metrics_json,
       d.title AS day_title, p.language AS plan_language, p.status AS plan_status
      FROM recordings r
      JOIN plans p ON p.id = r.plan_id
      LEFT JOIN plan_days d ON d.plan_id = r.plan_id AND d.day_number = r.day_number
      LEFT JOIN recording_versions v ON v.recording_id = r.id AND v.kind = 'cleaned'
+     LEFT JOIN recording_feedback f ON f.recording_id = r.id
      WHERE r.user_id = ? AND r.status = 'ready'
      ORDER BY r.created_at DESC`,
   ).bind(user.id).all<RecordingRow>();
@@ -53,6 +57,17 @@ export async function GET(request: Request) {
     recordings: reconciledRecordings.map((recording) => ({
       ...recording,
       media_available: mediaAvailable,
+      feedback: recording.feedback_status ? (() => {
+        let metrics: { rate?: number; rate_unit?: "wpm" | "cpm"; filler_count?: number; script_coverage?: number } = {};
+        try { metrics = JSON.parse(recording.feedback_metrics_json || "{}"); } catch { /* omit malformed metrics */ }
+        return {
+          status: recording.feedback_status,
+          rate: metrics.rate ?? null,
+          rate_unit: metrics.rate_unit ?? null,
+          filler_count: metrics.filler_count ?? null,
+          script_coverage: metrics.script_coverage ?? null,
+        };
+      })() : null,
       cleaned: recording.cleaned_status ? {
         status: recording.cleaned_status,
         size_bytes: recording.cleaned_size_bytes,

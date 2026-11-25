@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { DAY_SCRIPT_SYSTEM, PERSONA_NORMALIZE_SYSTEM, PLAN_OUTLINE_SYSTEM, scriptLengthHint } from "./prompts";
-import { personaSchema, planOutlineSchema, scriptSchema } from "./schemas";
+import { DAY_SCRIPT_SYSTEM, FEEDBACK_SYSTEM, PERSONA_NORMALIZE_SYSTEM, PLAN_OUTLINE_SYSTEM, scriptLengthHint } from "./prompts";
+import { feedbackSchema, personaSchema, planOutlineSchema, scriptSchema } from "./schemas";
+import type { SpeechMetrics, Word } from "./speech-metrics";
 import type { z } from "zod";
 import { anthropicKey, appEnv } from "./server";
 
@@ -72,6 +73,44 @@ const scriptSpec = (
   user: `${JSON.stringify(persona)}\n\nOutput language: ${language}\nDay: ${day.day_number}\nWeek theme: ${day.week_theme}\nTitle: ${day.title}\nGoal: ${day.goal}\nLength: ${scriptLengthHint(language)}\nPrevious days: ${previousTitles.join("; ")}`,
 });
 
+export const feedbackSpec = (input: {
+  language: "Vietnamese" | "English";
+  day: { day_number: number; title: string; goal: string };
+  script: string;
+  transcript: string;
+  words: Word[];
+  metrics: SpeechMetrics;
+}): StructuredSpec<typeof feedbackSchema> => {
+  const { fillers, ...metrics } = input.metrics;
+  const fillerList = fillers.map((filler) => `${filler.text}@${(filler.start_ms / 1000).toFixed(1)}s`).join(", ") || "none";
+  return {
+    name: "speaking_feedback",
+    schema: feedbackSchema,
+    input_schema: {
+      type: "object",
+      properties: {
+        summary: { type: "string" },
+        strengths: { type: "array", description: "2 or 3 items", items: { type: "string" } },
+        improvements: {
+          type: "array",
+          description: "exactly 3 items",
+          items: {
+            type: "object",
+            properties: { title: { type: "string" }, detail: { type: "string" }, drill: { type: "string" } },
+            required: ["title", "detail", "drill"],
+            additionalProperties: false,
+          },
+        },
+        next_focus: { type: "string" },
+      },
+      required: ["summary", "strengths", "improvements", "next_focus"],
+      additionalProperties: false,
+    },
+    system: FEEDBACK_SYSTEM,
+    user: `Feedback language: ${input.language}\nDay ${input.day.day_number}: ${input.day.title}\nGoal: ${input.day.goal}\nScript:\n${input.script}\nTranscript:\n${input.transcript}\nFillers: ${fillerList}\nMetrics: ${JSON.stringify(metrics)}`,
+  };
+};
+
 async function runStructured<T extends z.ZodType>(spec: StructuredSpec<T>): Promise<z.infer<T>> {
   const bindings = appEnv();
   const key = anthropicKey();
@@ -126,4 +165,8 @@ export async function generateScript(
   previousTitles: string[],
 ) {
   return runStructured(scriptSpec(persona, language, day, previousTitles));
+}
+
+export async function generateFeedback(input: Parameters<typeof feedbackSpec>[0]) {
+  return runStructured(feedbackSpec(input));
 }

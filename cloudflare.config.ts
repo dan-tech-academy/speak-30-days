@@ -28,6 +28,7 @@ export default defineConfig({
         id: environment === "development" ? localD1Id : productionD1Id,
       }),
       RECORDINGS: bindings.r2({ name: "speak-30-days-recordings" }),
+      AI: bindings.ai({ dev: { remote: true } }),
       ...(mediaEnabled ? { MEDIA_WORKFLOW: bindings.workflow({
         name: "speak-30-days-clean",
         worker: "speak-30-days-media",

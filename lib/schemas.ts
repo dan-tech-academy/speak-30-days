@@ -30,6 +30,17 @@ export const planOutlineSchema = z.object({
 
 export const scriptSchema = z.object({ script: z.string().min(1) });
 
+export const feedbackSchema = z.object({
+  summary: z.string(),
+  strengths: z.array(z.string()).min(2).max(3),
+  improvements: z.array(z.object({
+    title: z.string(),
+    detail: z.string(),
+    drill: z.string(),
+  })).length(3),
+  next_focus: z.string(),
+});
+
 export const requestPlanSchema = z.object({
   language: z.string().trim().min(2).max(35),
   timezone: z.string().trim().min(1).max(80),

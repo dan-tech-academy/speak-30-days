@@ -7,8 +7,12 @@ type MediaWorkflowBinding = {
   create(options: { id: string; params: { versionId: string } }): Promise<unknown>;
   get(id: string): Promise<{ status(): Promise<{ status: string }> }>;
 };
-type AppEnvironment = Omit<typeof env, "MEDIA_WORKFLOW"> & {
+type AiBinding = {
+  run(model: string, input: Record<string, unknown>): Promise<unknown>;
+};
+type AppEnvironment = Omit<typeof env, "MEDIA_WORKFLOW" | "AI"> & {
   MEDIA_WORKFLOW?: MediaWorkflowBinding;
+  AI?: AiBinding;
 };
 
 export type AppUser = {
