@@ -138,9 +138,18 @@ button { cursor: pointer; }
 .teleprompter.audio { top: 0; left: 0; width: 100%; height: 100%; padding: 20vh 26px; border-radius: 0; background: #06100db8; font-size: 27px; }
 .teleprompter.mirror-text { transform: scaleX(-1); }
 .teleprompter p { margin: 0; }
+.tp-spoken { opacity: .5; }
+.tp-current { color: #e8ffed; text-decoration: underline; text-decoration-color: #85d09a; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.teleprompter-status { display: inline-flex; align-items: center; gap: 7px; margin-top: 8px; padding: 5px 9px; border: 1px solid #b8dfc4; border-radius: 999px; background: #d8f0e1ed; color: #1d5030; font-size: 12px; font-weight: 700; line-height: 1.25; white-space: nowrap; }
+.teleprompter-status::before { content: ""; width: 7px; height: 7px; flex: 0 0 auto; border-radius: 50%; background: #1d5030; }
 .recorder-controls { padding: 22px; border-radius: 20px; background: #1a2b21; }
 .control-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 0; border-bottom: 1px solid #ffffff13; }
 .recorder-controls .button-secondary { background: #273a2e; border-color: #526b59; color: white; }
+.scroll-mode-control { flex-wrap: wrap; }
+.scroll-mode-buttons { display: flex; flex: 0 1 auto; gap: 6px; }
+.scroll-mode-buttons .button { min-height: 38px; padding: 0 10px; font-size: 12px; }
+.scroll-mode-buttons .button[aria-pressed="true"] { border-color: #85d09a; background: #365b41; }
+.scroll-mode-buttons .button:focus-visible { outline: 2px solid #a8e5b7; outline-offset: 2px; }
 .timer { font-size: 34px; font-weight: 800; letter-spacing: -.05em; }
 .progress-track { height: 8px; border-radius: 20px; background: #ffffff22; overflow: hidden; }
 .progress-track span { display: block; height: 100%; background: #85d09a; transition: width .2s; }
