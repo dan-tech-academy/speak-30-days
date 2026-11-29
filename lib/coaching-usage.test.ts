@@ -98,6 +98,16 @@ describe("free AI analysis binding", () => {
     expect(await reserveCoaching(db, free, "rec-2")).toMatchObject({ allowed: false });
   });
 
+  it("refunds nothing when the same analysed take is deleted twice at once", async () => {
+    recording("rec-1");
+    await reserveCoaching(db, free, "rec-1");
+    attempt("rec-1", "ready", 1_000, true);
+    await deleteRecording("rec-1");
+    await deleteRecording("rec-1"); // a second request passed the lookup before the first batch ran
+    expect(await freeAiUsage(db, free.id)).toBe(1);
+    expect(await reserveCoaching(db, free, "rec-2")).toMatchObject({ allowed: false });
+  });
+
   it("refunds a take deleted before it had results, even when its attempt finishes later", async () => {
     recording("rec-1");
     await reserveCoaching(db, free, "rec-1");
