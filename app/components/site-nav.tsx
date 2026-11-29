@@ -1,63 +1,96 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { text, useLocale } from "@/lib/i18n";
+import { usePathname } from "next/navigation";
+import { useLocale, useSession, useSetLocale, useT } from "./app-providers";
+import { CalendarIcon, ChartIcon, LibraryIcon, SparkleIcon, UserIcon } from "./icons";
+
+const IMMERSIVE_PREFIXES = ["/record", "/onboarding", "/login"];
+
+function isActive(pathname: string, href: string) {
+  if (href === "/dashboard") return pathname === "/dashboard" || pathname.startsWith("/day/");
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
 
 export function SiteNav() {
-  const pathname = usePathname();
-  const router = useRouter();
+  const pathname = usePathname() ?? "/";
   const locale = useLocale();
-  const [signedIn, setSignedIn] = useState(false);
-  useEffect(() => { document.documentElement.lang = locale; }, [locale]);
-  useEffect(() => {
-    fetch("/api/me").then(async (response) => {
-      setSignedIn(response.ok);
-      if (response.ok) {
-        const { user } = await response.json() as { user: { ui_locale: string } };
-        const hasLocaleCookie = document.cookie.split(";").some((part) => part.trim().startsWith("s30_locale="));
-        if (!hasLocaleCookie && (user.ui_locale === "vi" || user.ui_locale === "en")) {
-          document.cookie = `s30_locale=${user.ui_locale}; Path=/; Max-Age=31536000; SameSite=Lax`;
-          window.dispatchEvent(new CustomEvent("s30-locale"));
-        }
-      }
-    }).catch(() => setSignedIn(false));
-  }, [pathname]);
-
-  async function switchLocale() {
-    const next = locale === "vi" ? "en" : "vi";
-    document.cookie = `s30_locale=${next}; Path=/; Max-Age=31536000; SameSite=Lax`;
-    window.dispatchEvent(new CustomEvent("s30-locale"));
-    if (signedIn) await fetch("/api/preferences", {
-      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ui_locale: next }),
-    });
-  }
-
-  async function signOut() {
-    setSignedIn(false);
-    await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/");
-    router.refresh();
-  }
+  const setLocale = useSetLocale();
+  const session = useSession();
+  const t = useT();
+  const tabs = [
+    { href: "/dashboard", label: t("Hôm nay", "Today"), icon: <CalendarIcon /> },
+    { href: "/progress", label: t("Tiến bộ", "Progress"), icon: <ChartIcon /> },
+    { href: "/library", label: t("Thư viện", "Library"), icon: <LibraryIcon /> },
+    { href: "/account", label: t("Tài khoản", "Account"), icon: <UserIcon /> },
+  ];
+  const showTabBar = session.signedIn && !IMMERSIVE_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+  const languageToggle = (
+    <button
+      type="button"
+      className="nav-lang"
+      onClick={() => setLocale(locale === "vi" ? "en" : "vi")}
+      aria-label={t("Chuyển sang tiếng Anh", "Switch to Vietnamese")}
+    >
+      {locale === "vi" ? "EN" : "VI"}
+    </button>
+  );
 
   return (
-    <header className="topbar">
-      <Link href="/" className="brand" aria-label={text(locale, "brand")}>
-        <span className="brand-mark">S</span><span>{text(locale, "brand")}</span>
-      </Link>
-      <div className="nav-actions">
-        <nav className="nav-links">
-          {signedIn && <Link href="/dashboard" aria-current={pathname === "/dashboard" ? "page" : undefined}>{text(locale, "dashboard")}</Link>}
-          {signedIn && <Link href="/progress" aria-current={pathname === "/progress" ? "page" : undefined}>{text(locale, "progress")}</Link>}
-          {signedIn && <Link href="/library">{text(locale, "library")}</Link>}
-          <Link href={signedIn ? "/billing" : "/pricing"} aria-current={pathname === "/billing" || pathname === "/pricing" ? "page" : undefined}>{text(locale, "pro")}</Link>
+    <>
+      <header className="topbar">
+        <Link href={session.signedIn ? "/dashboard" : "/"} className="brand" aria-label="Speak 30 Days">
+          <span className="brand-mark" aria-hidden="true">30</span>
+          <span className="brand-name">Speak 30 Days</span>
+        </Link>
+        {session.signedIn ? (
+          <nav className="nav-links" aria-label={t("Điều hướng chính", "Main navigation")}>
+            {tabs.slice(0, 3).map((tab) => (
+              <Link key={tab.href} href={tab.href} aria-current={isActive(pathname, tab.href) ? "page" : undefined}>
+                {tab.label}
+              </Link>
+            ))}
+          </nav>
+        ) : (
+          <nav className="nav-links" aria-label={t("Điều hướng chính", "Main navigation")}>
+            <Link href="/#how-it-works">{t("Cách hoạt động", "How it works")}</Link>
+            <Link href="/pricing" aria-current={pathname === "/pricing" ? "page" : undefined}>{t("Bảng giá", "Pricing")}</Link>
+          </nav>
+        )}
+        <div className="nav-actions">
+          {languageToggle}
+          {session.signedIn ? (
+            <>
+              {session.isPro
+                ? <Link className="nav-pro is-pro" href="/billing"><SparkleIcon size={15} />Pro</Link>
+                : <Link className="nav-pro" href="/pricing"><SparkleIcon size={15} />{t("Nâng cấp", "Upgrade")}</Link>}
+              <Link
+                className="nav-account"
+                href="/account"
+                aria-label={t("Tài khoản", "Account")}
+                aria-current={pathname === "/account" ? "page" : undefined}
+              >
+                <UserIcon size={19} />
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link className="button button-quiet nav-signin" href="/login">{t("Đăng nhập", "Sign in")}</Link>
+              <Link className="button button-primary button-sm nav-start" href="/login">{t("Bắt đầu miễn phí", "Start free")}</Link>
+            </>
+          )}
+        </div>
+      </header>
+      {showTabBar && (
+        <nav className="tabbar" aria-label={t("Điều hướng nhanh", "Quick navigation")}>
+          {tabs.map((tab) => (
+            <Link key={tab.href} href={tab.href} aria-current={isActive(pathname, tab.href) ? "page" : undefined}>
+              {tab.icon}
+              <span>{tab.label}</span>
+            </Link>
+          ))}
         </nav>
-        <button className="button button-quiet" onClick={switchLocale} aria-label={locale === "vi" ? "Chuyển ngôn ngữ" : "Switch language"}>{locale === "vi" ? "EN" : "VI"}</button>
-        {signedIn
-          ? <button className="button button-quiet" onClick={signOut}>{text(locale, "logOut")}</button>
-          : <Link className="button button-secondary" href="/login">{text(locale, "signIn")}</Link>}
-      </div>
-    </header>
+      )}
+    </>
   );
 }

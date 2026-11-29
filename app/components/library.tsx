@@ -1,63 +1,120 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { useLocale } from "@/lib/i18n";
-import { RecordingPlayer, type Recording } from "./recording-player";
+import { useRouter } from "next/navigation";
+import type { RecordingSummary } from "@/lib/practice-data";
+import { formatBytes } from "@/lib/format";
+import { useLocale, useT } from "./app-providers";
+import { RecordingPlayer } from "./recording-player";
+import { ArrowRightIcon, LibraryIcon } from "./icons";
 
-type LibraryData = {
-  recordings: Array<Recording & { day_title?: string; plan_id?: string; plan_status?: string }>;
-};
-
-export function Library() {
-  const locale = useLocale();
-  const vi = locale === "vi";
-  const [data, setData] = useState<LibraryData | null>(null);
-  const [error, setError] = useState(false);
-  async function load() {
-    const response = await fetch("/api/recordings");
-    if (response.status === 401) { location.href = "/login"; return; }
-    const result = await response.json() as LibraryData;
-    setData({ recordings: result.recordings });
+function groupByDay(recordings: RecordingSummary[]) {
+  const groups = new Map<number, RecordingSummary[]>();
+  for (const recording of recordings) {
+    groups.set(recording.day_number, [...(groups.get(recording.day_number) ?? []), recording]);
   }
-  useEffect(() => { void load().catch(() => setError(true)); }, []);
-  if (error) return <main className="content"><p className="error">{vi ? "Không thể tải các bản ghi." : "Could not load your recordings."}</p></main>;
-  if (!data) return <main className="content"><p className="muted">{vi ? "Đang tải thư viện…" : "Loading your library…"}</p></main>;
-  const recordings = data.recordings ?? [];
-  const comparisonPlanId = recordings.find((item) => item.plan_status === "active")?.plan_id ?? recordings[0]?.plan_id;
-  const comparisonTakes = recordings.filter((item) => item.plan_id === comparisonPlanId);
-  const dayOne = comparisonTakes.filter((item) => item.day_number === 1).at(-1);
-  const latest = comparisonTakes[0];
-  const dayTitle = (number: number, planId?: string) => recordings.find((item) => item.day_number === number && item.plan_id === planId)?.day_title ?? "";
-  const days = [...new Set(recordings.map((item) => item.day_number))].sort((a, b) => b - a);
+  return [...groups.entries()].sort((a, b) => b[0] - a[0]);
+}
+
+function DayGroups({ recordings, isPro, aiLocked }: { recordings: RecordingSummary[]; isPro: boolean; aiLocked: boolean }) {
+  const t = useT();
+  const router = useRouter();
   return (
-    <main className="content">
-      <span className="eyebrow">{vi ? "THƯ VIỆN TIẾN BỘ" : "PROGRESS LIBRARY"}</span>
-      <h1 className="section-title" style={{ margin: "10px 0" }}>{vi ? "Các bản ghi của bạn" : "Your recordings"}</h1>
-      <p className="muted">{vi ? `${recordings.length} bản ghi đã lưu trong ${days.length} ngày.` : `${recordings.length} saved takes across ${days.length} days.`}</p>
-      {dayOne && latest && dayOne.id !== latest.id && <section style={{ marginTop: 30 }}>
-        <h2 style={{ fontSize: 19 }}>{vi ? "Ngày đầu tiên và hiện tại" : "Day 1 vs your latest take"}</h2>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(280px,1fr))", gap: 15 }}>
-          {[dayOne, latest].map((recording, index) => <div className="card" key={recording.id} style={{ padding: 18 }}>
-            <p className="eyebrow">{index === 0 ? (vi ? "NGÀY 01" : "DAY 01") : `${vi ? "NGÀY" : "DAY"} ${String(recording.day_number).padStart(2, "0")}`}</p>
-            <strong>{dayTitle(recording.day_number, recording.plan_id)}</strong>
-            <div style={{ marginTop: 12 }}>
-              {recording.kind === "video"
-                ? <video controls playsInline preload="metadata" src={`/api/recordings/${recording.id}/media`} style={{ width: "100%", maxHeight: 300, borderRadius: 12, background: "#111" }} />
-                : <audio controls preload="metadata" src={`/api/recordings/${recording.id}/media`} style={{ width: "100%" }} />}
-            </div>
-          </div>)}
+    <>
+      {groupByDay(recordings).map(([dayNumber, takes]) => (
+        <section key={dayNumber} className="library-day">
+          <h2>
+            <span className="library-day-number">{t(`Ngày ${String(dayNumber).padStart(2, "0")}`, `Day ${String(dayNumber).padStart(2, "0")}`)}</span>
+            <span>{takes[0].day_title}</span>
+          </h2>
+          {takes.map((recording) => (
+            <RecordingPlayer
+              key={recording.id}
+              recording={recording}
+              planLanguage={recording.plan_language}
+              isPro={isPro}
+              aiLocked={aiLocked}
+              lazyFeedback
+              onDeleted={() => router.refresh()}
+            />
+          ))}
+        </section>
+      ))}
+    </>
+  );
+}
+
+export function Library({
+  recordings,
+  isPro,
+  aiLocked,
+  storageUsed,
+  storageQuota,
+}: {
+  recordings: RecordingSummary[];
+  isPro: boolean;
+  aiLocked: boolean;
+  storageUsed: number;
+  storageQuota: number;
+}) {
+  const t = useT();
+  const locale = useLocale();
+  const active = recordings.filter((recording) => recording.plan_status === "active");
+  const archived = recordings.filter((recording) => recording.plan_status !== "active");
+  const dayOne = active.filter((recording) => recording.day_number === 1).at(-1);
+  const latest = active[0];
+  const days = new Set(active.map((recording) => recording.day_number)).size;
+  const usage = storageQuota ? Math.min(1, storageUsed / storageQuota) : 0;
+
+  return (
+    <main className="content library-page">
+      <header className="page-head">
+        <div>
+          <span className="eyebrow">{t("Thư viện", "Library")}</span>
+          <h1 className="section-title">{t("Các bản ghi của bạn", "Your recordings")}</h1>
+          <p className="muted">{t(`${active.length} bản ghi trong ${days} ngày của lộ trình hiện tại.`, `${active.length} takes across ${days} days of your current plan.`)}</p>
         </div>
-      </section>}
-      {recordings.length === 0
-        ? <div className="card" style={{ padding: 30, marginTop: 25, textAlign: "center" }}>
-          <p>{vi ? "Bản ghi đầu tiên của bạn sẽ xuất hiện tại đây." : "Your first saved take will show up here."}</p>
-          <Link className="button button-primary" href="/dashboard">{vi ? "Mở lộ trình" : "Open your plan"}</Link>
+        <div className="storage-mini" aria-label={t("Dung lượng lưu trữ", "Storage")}>
+          <span>{formatBytes(storageUsed, locale)} / {formatBytes(storageQuota, locale)}</span>
+          <div className={`meter${usage >= 0.8 ? " is-warn" : ""}`}><span style={{ width: `${usage * 100}%` }} /></div>
         </div>
-        : days.map((dayNumber) => <section key={dayNumber} className="card library-day-card">
-          <h2 style={{ fontSize: 17, margin: "0 0 8px" }}>{vi ? `Ngày ${String(dayNumber).padStart(2, "0")}` : `Day ${String(dayNumber).padStart(2, "0")}`} · {dayTitle(dayNumber, recordings.find((item) => item.day_number === dayNumber)?.plan_id)}</h2>
-          {recordings.filter((recording) => recording.day_number === dayNumber).map((recording) => <RecordingPlayer key={recording.id} recording={recording} onDelete={() => void load()} />)}
-        </section>)}
+      </header>
+
+      {dayOne && latest && dayOne.id !== latest.id && (
+        <section className="card card-pad compare-card">
+          <h2 className="card-title">{t("Ngày 1 và lần ghi mới nhất", "Day 1 vs your latest take")}</h2>
+          <p className="muted">{t("Xem hai bản cạnh nhau để thấy giọng nói, tốc độ và sự tự tin đã thay đổi thế nào.", "Watch them side by side to hear how your voice, pace and confidence have changed.")}</p>
+          <div className="compare-grid">
+            {[dayOne, latest].map((recording, index) => (
+              <figure key={recording.id}>
+                {recording.kind === "video"
+                  ? <video controls playsInline preload="metadata" src={`/api/recordings/${recording.id}/media`} />
+                  : <audio controls preload="metadata" src={`/api/recordings/${recording.id}/media`} />}
+                <figcaption><strong>{index === 0 ? t("Ngày 1", "Day 1") : t(`Ngày ${recording.day_number}`, `Day ${recording.day_number}`)}</strong> · {recording.day_title}</figcaption>
+              </figure>
+            ))}
+          </div>
+          <Link className="button button-quiet button-sm" href="/progress">{t("Xem biểu đồ tiến bộ", "See progress charts")}<ArrowRightIcon size={16} /></Link>
+        </section>
+      )}
+
+      {recordings.length === 0 ? (
+        <section className="card card-pad empty-state">
+          <span className="empty-icon"><LibraryIcon size={26} /></span>
+          <h2>{t("Chưa có bản ghi nào", "No recordings yet")}</h2>
+          <p className="muted">{t("Bản ghi đầu tiên của bạn sẽ xuất hiện ở đây cùng nhận xét AI.", "Your first take will appear here with its AI feedback.")}</p>
+          <Link className="button button-primary" href="/dashboard">{t("Bắt đầu bài hôm nay", "Start today's practice")}<ArrowRightIcon /></Link>
+        </section>
+      ) : (
+        <DayGroups recordings={active} isPro={isPro} aiLocked={aiLocked} />
+      )}
+
+      {archived.length > 0 && (
+        <details className="archived">
+          <summary>{t(`Lộ trình trước (${archived.length} bản ghi)`, `Previous plans (${archived.length} takes)`)}</summary>
+          <DayGroups recordings={archived} isPro={isPro} aiLocked={aiLocked} />
+        </details>
+      )}
     </main>
   );
 }

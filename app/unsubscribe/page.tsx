@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useLocale } from "@/lib/i18n";
+import { useLocale } from "../components/app-providers";
 
 export default function UnsubscribePage() {
   const locale = useLocale();
