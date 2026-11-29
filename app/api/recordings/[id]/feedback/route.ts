@@ -1,7 +1,10 @@
 import { generateFeedback } from "@/lib/claude";
 import { annotateTranscript, computeMetrics, wordsFromWhisper, type SpeechMetrics, type WhisperResult, type Word } from "@/lib/speech-metrics";
 import { DISFLUENT_TRANSCRIBE_HINT } from "@/lib/prompts";
-import { anthropicKey, appEnv, getUserFromRequest, json, reserveAiCall, reserveCoaching, type AppUser } from "@/lib/server";
+import { Buffer } from "node:buffer";
+import { feedbackAccess } from "@/lib/billing/ai-access";
+import { isPro } from "@/lib/entitlements";
+import { anthropicKey, appEnv, freeAiUsage, getUserFromRequest, json, reserveAiCall, reserveCoaching, type AppUser } from "@/lib/server";
 
 const INTERRUPT_AFTER_MS = 3 * 60 * 1000;
 const MAX_ORIGINAL_BYTES = 20 * 1024 * 1024;
@@ -30,14 +33,12 @@ type FeedbackRecording = {
   goal: string;
   script: string;
 };
-const COACHING_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
-
 function parseJson<T>(value: string | null): T | null {
   if (!value) return null;
   try { return JSON.parse(value) as T; } catch { return null; }
 }
 
-function dto(row: FeedbackRow | null, nextSlotAt?: number | null) {
+function dto(row: FeedbackRow | null) {
   if (!row) return { status: null };
   const transcript = parseJson<{ text?: string; words?: Word[] }>(row.transcript_json);
   return {
@@ -46,17 +47,8 @@ function dto(row: FeedbackRow | null, nextSlotAt?: number | null) {
     feedback: parseJson(row.feedback_json),
     transcript_text: transcript?.text ?? null,
     error: row.error,
-    ...(row.error === "coaching_limit" ? { next_slot_at: nextSlotAt ?? null } : {}),
     updated_at: row.updated_at,
   };
-}
-
-async function nextCoachingSlot(userId: string, now = Date.now()): Promise<number | null> {
-  const oldest = await appEnv().DB.prepare(
-    `SELECT created_at FROM coaching_usage
-     WHERE user_id = ? AND created_at > ? ORDER BY created_at ASC LIMIT 1`,
-  ).bind(userId, now - COACHING_WINDOW_MS).first<{ created_at: number }>();
-  return oldest ? oldest.created_at + COACHING_WINDOW_MS : null;
 }
 
 async function readFeedback(recordingId: string, userId: string) {
@@ -116,8 +108,7 @@ export async function GET(request: Request, context: RouteContext) {
   const { id } = await context.params;
   const recording = await getRecording(id, user);
   if (!recording) return json({ error: "recording_not_found" }, 404);
-  const row = await readFeedback(id, user.id);
-  return json(dto(row, row?.error === "coaching_limit" ? await nextCoachingSlot(user.id) : null));
+  return json(dto(await readFeedback(id, user.id)));
 }
 
 export async function POST(request: Request, context: RouteContext) {
@@ -132,6 +123,13 @@ export async function POST(request: Request, context: RouteContext) {
   const existing = await readFeedback(id, user.id);
   if (existing?.status === "ready" && !regenerate) return json(dto(existing));
   if (existing?.status === "processing") return json({ error: "feedback_in_progress" }, 409);
+  const access = feedbackAccess({
+    isPro: isPro(user),
+    freeAiUsed: isPro(user) ? 0 : await freeAiUsage(user.id),
+    recordingCoached: Boolean(existing?.feedback_json),
+    regenerate,
+  });
+  if (access === "pro_required") return json({ error: "pro_required" }, 402);
   const previous = existing;
 
   const bindings = appEnv();
@@ -161,14 +159,9 @@ export async function POST(request: Request, context: RouteContext) {
   if (buffer.byteLength > MAX_ORIGINAL_BYTES) {
     return failureResponse(id, user.id, "feedback_source_too_large", previous);
   }
-  const bytes = new Uint8Array(buffer);
-  let binary = "";
-  for (let offset = 0; offset < bytes.length; offset += 32_768) {
-    binary += String.fromCharCode(...bytes.subarray(offset, offset + 32_768));
-  }
   const planLanguage = recording.language.toLowerCase().split(/[-_]/)[0];
   const whisperInput: Record<string, unknown> = {
-    audio: btoa(binary),
+    audio: Buffer.from(buffer).toString("base64"),
     vad_filter: false,
     ...(planLanguage.length >= 2 && planLanguage.length <= 3 && /^[a-z]+$/.test(planLanguage) ? { language: planLanguage } : {}),
     ...(planLanguage === "vi" || planLanguage === "en" ? { initial_prompt: DISFLUENT_TRANSCRIBE_HINT[planLanguage] } : {}),
@@ -202,7 +195,7 @@ export async function POST(request: Request, context: RouteContext) {
            feedback_json = ?, error = 'coaching_limit', updated_at = ?
          WHERE recording_id = ? AND user_id = ?`,
       ).bind(transcriptJson, JSON.stringify(metrics), previous?.feedback_json ?? null, Date.now(), id, user.id).run();
-      return json(dto(await readFeedback(id, user.id), coaching.nextSlotAt));
+      return json(dto(await readFeedback(id, user.id)));
     }
     coachingUsageId = coaching.usageId;
   }
