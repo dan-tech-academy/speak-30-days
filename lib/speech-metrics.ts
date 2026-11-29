@@ -1,4 +1,5 @@
 import { fillersFor, normalizeFiller } from "./fillers";
+import { SCRIPT_SECONDS, countSpokenUnits, speakingRate, usesCharacterUnits } from "./speaking-rate";
 
 export type Word = { text: string; start_ms: number; end_ms: number };
 export type WhisperResult = {
@@ -10,6 +11,8 @@ export type SpeechMetrics = {
   rate: number;
   rate_unit: "wpm" | "cpm";
   target_rate: number;
+  /** Comfortable presentation pace for the script language, same unit as rate. */
+  natural_rate: { min: number; max: number };
   fillers: { text: string; start_ms: number }[];
   filler_count: number;
   long_pauses: number;
@@ -30,7 +33,7 @@ export function wordsFromWhisper(result: WhisperResult): Word[] {
 }
 
 export function isCharacterRate(language: string) {
-  return ["zh", "ja", "ko", "th"].includes(language.toLowerCase().split(/[-_]/)[0]);
+  return usesCharacterUnits(language);
 }
 
 function unitsOf(text: string, characterRate: boolean) {
@@ -93,9 +96,8 @@ export function computeMetrics({
     return partIndexes;
   });
   const transcriptUnits = transcriptParts.map((part) => part.normalized);
-  const rateScriptUnits = characterRate
-    ? Array.from(script.normalize("NFKC")).filter((character) => !/\s/u.test(character)).length
-    : scriptUnits.length;
+  // Letters and digits only for character scripts, so punctuation and Thai combining marks never inflate the rate.
+  const rateScriptUnits = countSpokenUnits(script, language);
   const { matched, length } = lcsTranscriptIndexes(transcriptUnits, scriptUnits);
   const fillerSet = fillersFor(language);
   const fillers = words.flatMap((word, wordIndex) => {
@@ -109,14 +111,16 @@ export function computeMetrics({
   const pauses = words.slice(1).map((word, index) => Math.max(0, word.start_ms - words[index].end_ms));
   const speakingMs = words.length ? Math.max(0, words.at(-1)!.end_ms - words[0].start_ms) : 0;
   const rateUnits = characterRate
-    ? words.reduce((total, word) => total + Array.from(word.text.normalize("NFKC")).filter((character) => !/\s/u.test(character)).length, 0)
+    ? words.reduce((total, word) => total + countSpokenUnits(word.text, language), 0)
     : transcriptUnits.length;
+  const natural = speakingRate(language);
   return {
     duration_ms: durationMs,
     speaking_ms: speakingMs,
     rate: speakingMs ? Math.round(rateUnits * 60_000 / speakingMs) : 0,
     rate_unit: characterRate ? "cpm" : "wpm",
-    target_rate: Math.round(rateScriptUnits / 1.5),
+    target_rate: Math.round(rateScriptUnits / (SCRIPT_SECONDS / 60)),
+    natural_rate: { min: natural.min, max: natural.max },
     fillers,
     filler_count: fillers.length,
     long_pauses: pauses.filter((pause) => pause >= 1500).length,

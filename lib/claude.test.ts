@@ -11,6 +11,7 @@ const metrics: SpeechMetrics = {
   rate: 0,
   rate_unit: "wpm",
   target_rate: 0,
+  natural_rate: { min: 133, max: 153 },
   fillers: [],
   filler_count: 0,
   long_pauses: 0,

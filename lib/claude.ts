@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { DAY_SCRIPT_SYSTEM, FEEDBACK_SYSTEM, PERSONA_NORMALIZE_SYSTEM, PLAN_OUTLINE_SYSTEM, scriptLengthHint } from "./prompts";
+import { DAY_SCRIPT_SYSTEM, FEEDBACK_SYSTEM, PERSONA_NORMALIZE_SYSTEM, PLAN_OUTLINE_SYSTEM } from "./prompts";
+import { reviewScriptLength, scriptLengthHint } from "./speaking-rate";
 import { feedbackSchema, personaSchema, planOutlineSchema, scriptSchema } from "./schemas";
 import type { SpeechMetrics, Word } from "./speech-metrics";
 import type { z } from "zod";
@@ -11,6 +12,11 @@ type StructuredSpec<T extends z.ZodType> = {
   input_schema: Record<string, unknown>;
   system: string;
   user: string;
+  /**
+   * Soft check run after schema validation: returns an instruction for a retry, or null when the
+   * output is acceptable. When retries run out the closest attempt is still returned.
+   */
+  review?: (data: z.infer<T>) => { issue: string; distance: number } | null;
 };
 
 const personaSpec = (raw: string): StructuredSpec<typeof personaSchema> => ({
@@ -71,6 +77,7 @@ const scriptSpec = (
   input_schema: { type: "object", properties: { script: { type: "string" } }, required: ["script"], additionalProperties: false },
   system: DAY_SCRIPT_SYSTEM,
   user: `${JSON.stringify(persona)}\n\nOutput language: ${language}\nDay: ${day.day_number}\nWeek theme: ${day.week_theme}\nTitle: ${day.title}\nGoal: ${day.goal}\nLength: ${scriptLengthHint(language)}\nPrevious days: ${previousTitles.join("; ")}`,
+  review: (data) => reviewScriptLength(data.script, language),
 });
 
 export const feedbackSpec = (input: {
@@ -111,24 +118,39 @@ export const feedbackSpec = (input: {
   };
 };
 
+const SERVER_FALLBACK_BETA = "server-side-fallback-2026-07-01";
+
 async function runStructured<T extends z.ZodType>(spec: StructuredSpec<T>): Promise<z.infer<T>> {
   const bindings = appEnv();
   const key = anthropicKey();
   if (!key) throw new Response(JSON.stringify({ error: "ai_unavailable" }), { status: 503 });
+  const client = new Anthropic({ apiKey: key });
+  const model = bindings.ANTHROPIC_MODEL || "claude-opus-5-5";
 
   let validationError = "";
+  let closest: { data: z.infer<T>; distance: number } | null = null;
   for (let attempt = 0; attempt < 2; attempt += 1) {
-    const client = new Anthropic({ apiKey: key });
-    const response = await client.messages.stream({
-      model: bindings.ANTHROPIC_MODEL || "claude-opus-5-5",
+    const response = await client.beta.messages.stream({
+      model,
       max_tokens: 32000,
       system: spec.system,
-      messages: [{ role: "user", content: `${spec.user}${validationError ? `\n\nFix previous output validation issue: ${validationError}` : ""}` }],
+      messages: [{ role: "user", content: `${spec.user}${validationError ? `\n\nFix this issue with your previous output: ${validationError}` : ""}` }],
       output_config: {
         effort: "high",
         format: { type: "json_schema", schema: spec.input_schema },
       },
+      betas: [SERVER_FALLBACK_BETA],
+      fallbacks: "default",
     }).finalMessage();
+    console.log(JSON.stringify({
+      event: "claude_usage",
+      task: spec.name,
+      attempt,
+      model: response.model,
+      stop_reason: response.stop_reason,
+      input_tokens: response.usage.input_tokens,
+      output_tokens: response.usage.output_tokens,
+    }));
     if (response.stop_reason === "refusal" || response.stop_reason === "max_tokens") {
       throw new Error(`Claude stopped with ${response.stop_reason}`);
     }
@@ -144,8 +166,18 @@ async function runStructured<T extends z.ZodType>(spec: StructuredSpec<T>): Prom
     }
 
     const parsed = spec.schema.safeParse(output);
-    if (parsed.success) return parsed.data;
-    validationError = parsed.error.message;
+    if (!parsed.success) {
+      validationError = parsed.error.message;
+      continue;
+    }
+    const review = spec.review?.(parsed.data) ?? null;
+    if (!review) return parsed.data;
+    if (!closest || review.distance < closest.distance) closest = { data: parsed.data, distance: review.distance };
+    validationError = review.issue;
+  }
+  if (closest) {
+    console.warn(JSON.stringify({ event: "claude_soft_review_failed", task: spec.name, issue: validationError }));
+    return closest.data;
   }
   throw new Error(`Claude returned invalid ${spec.name} data: ${validationError}`);
 }

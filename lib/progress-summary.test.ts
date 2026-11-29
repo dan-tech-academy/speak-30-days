@@ -80,6 +80,12 @@ describe("buildPoints", () => {
     expect(point.fillers_per_min).toBe(2);
     expect(point.duration_ms).toBe(90_000);
   });
+
+  it("measures fillers per minute of speech when speaking time is known", () => {
+    const metrics = { duration_ms: 90_000, speaking_ms: 60_000, rate: 120, rate_unit: "wpm", target_rate: 150, filler_count: 3, long_pauses: 2, script_coverage: 0.5 };
+    const [point] = buildPoints([row({ metrics_json: JSON.stringify(metrics) })]);
+    expect(point.fillers_per_min).toBe(3);
+  });
 });
 
 describe("compareMetrics", () => {
