@@ -43,11 +43,12 @@ export async function POST(request: Request) {
   if (!config) return json({ error: "sepay_unavailable" }, 503);
   const db = appEnv().DB;
   try {
+    // Reuse a recent pending order only while its amount still matches the current price.
     const existing = await db.prepare(
       `SELECT id, reference, amount_vnd FROM billing_orders
-       WHERE user_id = ? AND plan = ? AND status = 'pending' AND created_at > ?
+       WHERE user_id = ? AND plan = ? AND status = 'pending' AND created_at > ? AND amount_vnd = ?
        ORDER BY created_at DESC LIMIT 1`,
-    ).bind(user.id, plan, now - ORDER_REUSE_MS).first<OrderRow>();
+    ).bind(user.id, plan, now - ORDER_REUSE_MS, PLANS[plan].vnd).first<OrderRow>();
     if (existing) return json(orderResponse(existing, config));
 
     const id = crypto.randomUUID();

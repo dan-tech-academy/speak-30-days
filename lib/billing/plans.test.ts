@@ -1,15 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { FREE_COACHING_PER_WEEK, FREE_QUOTA_BYTES, PLANS, PRO_QUOTA_BYTES, isBillingPlan } from "./plans";
+import { FREE_AI_RECORDINGS, FREE_QUOTA_BYTES, PLANS, PRO_QUOTA_BYTES, formatUsd, isBillingPlan, yearlySavingsPercent } from "./plans";
 
 describe("billing plans", () => {
   it("keeps product prices and periods in one source of truth", () => {
     expect(PLANS).toEqual({
-      monthly: { usd: 19, vnd: 299_000, months: 1 },
-      yearly: { usd: 99, vnd: 1_499_000, months: 12 },
+      monthly: { usd: 11.9, vnd: 300_000, months: 1 },
+      yearly: { usd: 99, vnd: 2_499_000, months: 12 },
     });
     expect(FREE_QUOTA_BYTES).toBe(1_073_741_824);
     expect(PRO_QUOTA_BYTES).toBe(53_687_091_200);
-    expect(FREE_COACHING_PER_WEEK).toBe(3);
+    expect(FREE_AI_RECORDINGS).toBe(1);
+  });
+
+  it("shows prices and yearly savings consistently in both currencies", () => {
+    expect(formatUsd(11.9)).toBe("$11.90");
+    expect(formatUsd(99)).toBe("$99");
+    expect(yearlySavingsPercent("usd")).toBe(31);
+    expect(yearlySavingsPercent("vnd")).toBe(31);
   });
 
   it("validates only supported billing plans", () => {

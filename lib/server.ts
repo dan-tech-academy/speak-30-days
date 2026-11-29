@@ -1,9 +1,10 @@
 import { env } from "cloudflare:workers";
 import { cookies } from "next/headers";
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { dateInTimezone, getDayAvailability } from "./progress";
 import { isPro } from "./entitlements";
-import { FREE_COACHING_PER_WEEK, FREE_QUOTA_BYTES, PRO_QUOTA_BYTES } from "./billing/plans";
+import { FREE_AI_RECORDINGS, FREE_QUOTA_BYTES, PRO_QUOTA_BYTES } from "./billing/plans";
 import type { BillingEnvironment } from "./billing/config";
 
 type MediaWorkflowBinding = {
@@ -54,27 +55,26 @@ export async function reserveAiCall(user: AppUser): Promise<boolean> {
 }
 
 export type CoachingReservation =
-  | { allowed: true; usageId: number | null; nextSlotAt: null }
-  | { allowed: false; usageId: null; nextSlotAt: number };
+  | { allowed: true; usageId: number | null }
+  | { allowed: false; usageId: null };
 
-const COACHING_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+/** Lifetime count of AI coaching sessions a free account has used. */
+export async function freeAiUsage(userId: string): Promise<number> {
+  const row = await appEnv().DB.prepare("SELECT COUNT(*) AS used FROM coaching_usage WHERE user_id = ?")
+    .bind(userId).first<{ used: number }>();
+  return row?.used ?? 0;
+}
 
+/** Atomically claims one of the free account's lifetime AI sessions; Pro accounts are never limited. */
 export async function reserveCoaching(user: AppUser, now = Date.now()): Promise<CoachingReservation> {
-  if (isPro(user, now)) return { allowed: true, usageId: null, nextSlotAt: null };
-
+  if (isPro(user, now)) return { allowed: true, usageId: null };
   const reserved = await appEnv().DB.prepare(
     `INSERT INTO coaching_usage(user_id, created_at)
      SELECT ?, ?
-     WHERE (SELECT COUNT(*) FROM coaching_usage WHERE user_id = ? AND created_at > ?) < ?
+     WHERE (SELECT COUNT(*) FROM coaching_usage WHERE user_id = ?) < ?
      RETURNING id`,
-  ).bind(user.id, now, user.id, now - COACHING_WINDOW_MS, FREE_COACHING_PER_WEEK).first<{ id: number }>();
-  if (reserved) return { allowed: true, usageId: reserved.id, nextSlotAt: null };
-
-  const oldest = await appEnv().DB.prepare(
-    `SELECT created_at FROM coaching_usage
-     WHERE user_id = ? AND created_at > ? ORDER BY created_at ASC LIMIT 1`,
-  ).bind(user.id, now - COACHING_WINDOW_MS).first<{ created_at: number }>();
-  return { allowed: false, usageId: null, nextSlotAt: (oldest?.created_at ?? now) + COACHING_WINDOW_MS };
+  ).bind(user.id, now, user.id, FREE_AI_RECORDINGS).first<{ id: number }>();
+  return reserved ? { allowed: true, usageId: reserved.id } : { allowed: false, usageId: null };
 }
 
 export function json(data: unknown, status = 200): Response {
@@ -126,10 +126,11 @@ export async function getUserFromRequest(request: Request): Promise<AppUser | nu
   return userFromToken(token ? decodeURIComponent(token) : undefined);
 }
 
-export async function getCurrentUser(): Promise<AppUser | null> {
+/** The signed-in user for the current page render; memoized so layout and page share one D1 lookup. */
+export const getCurrentUser = cache(async (): Promise<AppUser | null> => {
   const jar = await cookies();
   return userFromToken(jar.get("s30_session")?.value);
-}
+});
 
 export async function requireCurrentUser(nextPath?: string): Promise<AppUser> {
   const user = await getCurrentUser();
