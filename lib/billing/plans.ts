@@ -1,5 +1,5 @@
 export const PLANS = {
-  monthly: { usd: 11.9, vnd: 300_000, months: 1 },
+  monthly: { usd: 19, vnd: 500_000, months: 1 },
   yearly: { usd: 99, vnd: 2_499_000, months: 12 },
 } as const;
 
