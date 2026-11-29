@@ -1,6 +1,6 @@
 # Speak 30 Days — redesign
 
-Status: third pass in progress after the owner's review of the second look (English only, no eyebrows, no over-explaining, no dot separators, one path) · Branch: `claude/friendly-einstein-y2swef` · Started 2026-11-29
+Status: third pass done on all 31 artboards (English only, no eyebrows, no over-explaining, no dot separators, one path; canvas version 21, 2026-11-29); waiting for the owner's review · Branch: `claude/friendly-einstein-y2swef` · Started 2026-11-29
 Canvas: https://claude.ai/artifact/UEr6Hr8uNeLaxPmEvbQRsn (private to the owner)
 
 ## Outcome
@@ -234,7 +234,7 @@ Phone artboards are 390 wide; the height is the viewport (844) or the content. `
 - The root is `<div class="s30 phone">` (add `is-studio` for the dark room); `$preview` in `data-props` matches the frame size in `project/canvas.json`.
 - Links between artboards are `<a href="Name.dc.html">` styled as the button itself; never a button inside a link.
 - Always include the `<script type="text/x-dc" data-dc-script>` block with `class Component extends DCLogic`.
-- Check each artboard with the local preview (`preview/shot.cjs Name:390`), which reports its size, overflow, fonts and errors; `preview/verify_all.py` runs it over every board in the index at its indexed size. Shoot a screen that has a sticky dock at its full height, or the dock is drawn mid-page.
+- Check each artboard with the local preview (`preview/shot.cjs Name:390`), which reports its size, overflow, fonts and errors; `preview/verify_all.py` runs it over every board in the index at its indexed size; `preview/check_copy.py` checks the copy rules and `preview/eyebrow-audit.cjs` looks for eyebrows on the rendered boards. Shoot a screen that has a sticky dock at its full height, or the dock is drawn mid-page.
 - The scratch canvas folder and its preview scripts live only in the session that drew them; the canvas artifact is the durable copy and can be read back file by file.
 - Rules in an artboard's own `<helmet><style>` must start with `.s30 `, or the kit's rules win on specificity. `.s30 .stack` and the other helpers do not match the root element itself.
 - Boolean attributes need a hole (`open="{{ true }}"`); a bare `open` is read as false.
@@ -250,8 +250,16 @@ The entries under "Screens" are the copy. An artboard may carry a few strings th
 | 1 | Interview, design language, kit, reference screen | done |
 | 2 | All artboards on the canvas, each rendered locally with no errors or overflow | done (first look) |
 | 2b | Look redone under the owner's three rules on all 31 artboards | done (canvas version 17) |
-| 2c | English only, no eyebrows, no over-explaining, no dot separators, one path, on all 31 artboards | in progress |
+| 2c | English only, no eyebrows, no over-explaining, no dot separators, one path, on all 31 artboards | done (canvas version 21) |
 | 3 | Owner review and revisions | pending |
 | 4 | Apply to the web app (tokens, shell, screens, new features with migrations), in the order the owner accepts | pending |
 
 **Verification on 2026-11-29 (canvas version 17).** All 31 artboards were rendered at their indexed size: no script error, no horizontal overflow, and every frame matches the height of its content. Each file carries one font link, and only Be Vietnam Pro appears in computed styles. A computed-style audit of every element found no border, outline, underline, inset ring, dashed stroke, text-transform or emoji. A rendered-contrast audit found no text below 4.5:1. The interactive boards respond to clicks: the landing page's audience tabs, the period switches on `Pricing` and `Pro`, the sign-in code step and the goal options.
+
+**Verification of the third pass on 2026-11-29 (canvas version 21).** All 31 artboards are English only. `preview/check_copy.py` finds no Vietnamese letter and no dot separator, and every file declares `lang="en"`. `preview/eyebrow-audit.cjs` finds no small line above a larger bold one; its only matches are the chips that sit on the camera above the teleprompter text. The render, computed-style and contrast audits of the second pass still pass on every board, and the interactive boards respond to clicks.
+
+Strings on the artboards that the entries do not list: axis ticks and marker values on timelines, tracks and charts; "Drill:" as the lead-in of each blue drill tile; "Today" on the current day in lists; "Upgrade" on the app bar of `Progress` in its Free state; "Storage" beside the storage figure on `Me`; "All 6 charts" on `DeskJourney`; a day 8 script inside the fold on `DayDetail`; the teleprompter settings on `DeskStudio` ("Scroll with", "Voice", "Time", "Text size", "Mirror text", "Pause text"); one line in the sign-in mail ("Didn't ask for it? Ignore this email."); short fold answers on `Pro`, `Pricing` and `Landing`; accessibility names.
+
+Facts that went out with the explanations and that a user may miss: the description of each week; the week and day number inside tiles; the three tips on `Prep`; the rule text for rest days; when a reminder is sent and when a new day opens; the 5-minute maximum on `Studio`; the monthly equivalent of the yearly price; the VietQR stacking rule outside its fold.
+
+Decisions taken in this pass that the owner has not confirmed: the dollar price leads and VietQR stays as the second payment method with its amount in VND; the interface-language control is gone and the script-language field stays, set to English; "Record" is the main verb where the Vietnamese copy said "Lên sóng".
