@@ -91,11 +91,14 @@ describe("validation and quotas", () => {
     expect(recordingCreateSchema.safeParse({ ...base, mime_type: `video/mp4;${"x".repeat(160)}` }).success).toBe(false);
   });
 
-  it("returns script-length guidance for common writing systems", () => {
-    expect(scriptLengthHint("zh-CN")).toContain("330-380 characters");
-    expect(scriptLengthHint("ja")).toContain("330-380 characters");
-    expect(scriptLengthHint("ko")).toContain("280-320 characters");
-    expect(scriptLengthHint("th")).toContain("450-520 characters");
-    expect(scriptLengthHint("vi")).toContain("200-230 words");
+  it("returns script-length guidance sized to each language's natural pace", () => {
+    expect(scriptLengthHint("en")).toBe("200-230 words");
+    expect(scriptLengthHint("vi")).toContain("235-270 Vietnamese syllables");
+    expect(scriptLengthHint("zh-CN")).toContain("240-275 characters");
+    expect(scriptLengthHint("ja")).toContain("350-400 characters");
+    expect(scriptLengthHint("ko")).toContain("320-370 characters");
+    expect(scriptLengthHint("th")).toContain("490-565 characters");
+    expect(scriptLengthHint("de")).toBe("150-175 words");
+    expect(scriptLengthHint("xx")).toBe("170-200 words");
   });
 });
