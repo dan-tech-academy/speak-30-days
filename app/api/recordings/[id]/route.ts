@@ -1,3 +1,4 @@
+import { releaseCoachingOnDelete } from "@/lib/coaching-usage";
 import { appEnv, getUserFromRequest, json } from "@/lib/server";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -35,6 +36,8 @@ export async function DELETE(request: Request, context: RouteContext) {
          SELECT 1 FROM recordings WHERE id = ? AND user_id = ? AND status = 'ready'
        )`,
     ).bind(id, user.id, id, user.id, id, user.id),
+    // Settle the AI analysis while the feedback row still shows whether this take received results.
+    releaseCoachingOnDelete(bindings.DB, user.id, id),
     bindings.DB.prepare("DELETE FROM recording_feedback WHERE recording_id = ? AND user_id = ?").bind(id, user.id),
     bindings.DB.prepare("DELETE FROM recordings WHERE id = ? AND user_id = ? AND status = 'ready'").bind(id, user.id),
   ]);

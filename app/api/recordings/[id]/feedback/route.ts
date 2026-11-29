@@ -69,12 +69,14 @@ async function readFeedback(recordingId: string, userId: string) {
   return row ?? null;
 }
 
-async function saveFailure(recordingId: string, userId: string, error: string, transcriptJson: string | null = null) {
+// A failure is written only while the row still carries this attempt's start time, so an attempt that fails
+// late never wipes results that a newer attempt saved meanwhile.
+async function saveFailure(recordingId: string, userId: string, error: string, attemptStartedAt: number, transcriptJson: string | null) {
   const now = Date.now();
   await appEnv().DB.prepare(
     `UPDATE recording_feedback SET status = 'failed', transcript_json = ?, metrics_json = NULL,
-       feedback_json = NULL, error = ?, updated_at = ? WHERE recording_id = ? AND user_id = ?`,
-  ).bind(transcriptJson, error, now, recordingId, userId).run();
+       feedback_json = NULL, error = ?, updated_at = ? WHERE recording_id = ? AND user_id = ? AND updated_at = ?`,
+  ).bind(transcriptJson, error, now, recordingId, userId, attemptStartedAt).run();
   return readFeedback(recordingId, userId);
 }
 
@@ -83,15 +85,16 @@ async function failureResponse(
   userId: string,
   error: string,
   previous: FeedbackRow | null,
+  attemptStartedAt: number,
   transcriptJson: string | null = null,
 ) {
   if (previous?.status === "ready") {
     await appEnv().DB.prepare(
-      "UPDATE recording_feedback SET status = 'ready', error = ?, updated_at = ? WHERE recording_id = ? AND user_id = ?",
-    ).bind(previous.error, Date.now(), recordingId, userId).run();
+      "UPDATE recording_feedback SET status = 'ready', error = ?, updated_at = ? WHERE recording_id = ? AND user_id = ? AND updated_at = ?",
+    ).bind(previous.error, Date.now(), recordingId, userId, attemptStartedAt).run();
     return json({ ...dto(await readFeedback(recordingId, userId)), regenerate_error: error });
   }
-  return json(dto(await saveFailure(recordingId, userId, error, transcriptJson)));
+  return json(dto(await saveFailure(recordingId, userId, error, attemptStartedAt, transcriptJson)));
 }
 
 async function getRecording(id: string, user: AppUser) {
@@ -148,7 +151,7 @@ export async function POST(request: Request, context: RouteContext) {
     // Nothing was produced, so the analysis goes back unless the recording already has results; this also
     // covers retries of an interrupted analysis, whose binding an earlier attempt created.
     await releaseUnusedCoaching(user, id, startedAt);
-    return failureResponse(id, user.id, error, previous, transcriptJson);
+    return failureResponse(id, user.id, error, previous, startedAt, transcriptJson);
   };
   await bindings.DB.prepare(
     `INSERT INTO recording_feedback(recording_id, user_id, status, ui_locale, created_at, updated_at)
