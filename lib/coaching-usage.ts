@@ -49,7 +49,9 @@ export async function reserveCoaching(
  * Gives a recording's analysis back after an attempt that produced nothing (missing audio, no speech, a
  * transcription error), whichever attempt first bound it, so a failed retry of an interrupted analysis never
  * strands the free one. The binding stays once any attempt has saved results for the recording, and while a
- * newer attempt on it is still running. `attemptStartedAt` is the `updated_at` this attempt wrote when it began.
+ * newer attempt on it is still running. A deleted recording is settled by its deletion (`releaseCoachingOnDelete`),
+ * because deleting removes the saved results this check relies on. `attemptStartedAt` is the `updated_at` this
+ * attempt wrote when it began.
  */
 export async function releaseUnusedCoaching(
   db: D1Database,
@@ -60,19 +62,43 @@ export async function releaseUnusedCoaching(
   await db.prepare(
     `DELETE FROM coaching_usage
      WHERE user_id = ? AND recording_id = ?
+       AND EXISTS (SELECT 1 FROM recordings r WHERE r.id = ? AND r.user_id = ?)
        AND NOT EXISTS (
          SELECT 1 FROM recording_feedback f
          WHERE f.recording_id = ? AND f.user_id = ?
            AND (f.metrics_json IS NOT NULL OR (f.status = 'processing' AND f.updated_at <> ?))
        )`,
-  ).bind(userId, recordingId, recordingId, userId, attemptStartedAt).run();
+  ).bind(userId, recordingId, recordingId, userId, recordingId, userId, attemptStartedAt).run();
 }
 
-/** Keeps a recording that received results bound to its analysis, even if an older failed attempt released it. */
+/**
+ * The statement to run in the batch that deletes a recording, before its feedback row goes. The analysis comes
+ * back only if the recording never had results saved, so deleting an analysed take never refunds it, while a
+ * take deleted before its analysis finished does not use the free one up.
+ */
+export function releaseCoachingOnDelete(db: D1Database, userId: string, recordingId: string): D1PreparedStatement {
+  return db.prepare(
+    `DELETE FROM coaching_usage
+     WHERE user_id = ? AND recording_id = ?
+       AND NOT EXISTS (
+         SELECT 1 FROM recording_feedback f
+         WHERE f.recording_id = ? AND f.user_id = ? AND f.metrics_json IS NOT NULL
+       )`,
+  ).bind(userId, recordingId, recordingId, userId);
+}
+
+/**
+ * Binds a recording whose results were saved, even if an older failed attempt released its analysis. Nothing is
+ * bound when the results were not saved, for example because the recording was deleted while the attempt ran.
+ */
 export async function keepCoachingBound(db: D1Database, userId: string, recordingId: string, now = Date.now()): Promise<void> {
   await db.prepare(
     `INSERT INTO coaching_usage(user_id, created_at, recording_id)
      SELECT ?, ?, ?
-     WHERE NOT EXISTS (SELECT 1 FROM coaching_usage WHERE user_id = ? AND recording_id = ?)`,
-  ).bind(userId, now, recordingId, userId, recordingId).run();
+     WHERE NOT EXISTS (SELECT 1 FROM coaching_usage WHERE user_id = ? AND recording_id = ?)
+       AND EXISTS (
+         SELECT 1 FROM recording_feedback f
+         WHERE f.recording_id = ? AND f.user_id = ? AND f.metrics_json IS NOT NULL
+       )`,
+  ).bind(userId, now, recordingId, userId, recordingId, recordingId, userId).run();
 }
