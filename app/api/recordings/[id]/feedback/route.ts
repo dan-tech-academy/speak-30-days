@@ -3,6 +3,7 @@ import { annotateTranscript, computeMetrics, wordsFromWhisper, type SpeechMetric
 import { DISFLUENT_TRANSCRIBE_HINT } from "@/lib/prompts";
 import { Buffer } from "node:buffer";
 import { feedbackAccess } from "@/lib/billing/ai-access";
+import { settleInterruptedAttempt } from "@/lib/feedback-attempts";
 import { isPro } from "@/lib/entitlements";
 import {
   anthropicKey, appEnv, freeAiUsage, getUserFromRequest, json, keepCoachingBound, releaseUnusedCoaching, reserveAiCall, reserveCoaching,
@@ -56,15 +57,13 @@ function dto(row: FeedbackRow | null) {
 
 async function readFeedback(recordingId: string, userId: string) {
   const db = appEnv().DB;
-  let row = await db.prepare(
+  const select = () => db.prepare(
     "SELECT status, ui_locale, transcript_json, metrics_json, feedback_json, error, updated_at FROM recording_feedback WHERE recording_id = ? AND user_id = ?",
   ).bind(recordingId, userId).first<FeedbackRow>();
+  const row = await select();
   if (row?.status === "processing" && row.updated_at < Date.now() - INTERRUPT_AFTER_MS) {
-    const updatedAt = Date.now();
-    await db.prepare(
-      "UPDATE recording_feedback SET status = 'failed', error = 'feedback_interrupted', updated_at = ? WHERE recording_id = ? AND user_id = ? AND status = 'processing' AND updated_at = ?",
-    ).bind(updatedAt, recordingId, userId, row.updated_at).run();
-    row = { ...row, status: "failed", error: "feedback_interrupted", updated_at: updatedAt };
+    await settleInterruptedAttempt(db, recordingId, userId, row.updated_at);
+    return select();
   }
   return row ?? null;
 }

@@ -74,17 +74,20 @@ export async function releaseUnusedCoaching(
 /**
  * The statement to run in the batch that deletes a recording, before its feedback row goes. The analysis comes
  * back only if the recording never had results saved, so deleting an analysed take never refunds it, while a
- * take deleted before its analysis finished does not use the free one up.
+ * take deleted before its analysis finished does not use the free one up. It acts only while the recording still
+ * exists, so a second, concurrent deletion of the same take (whose batch runs after the first removed the
+ * results) refunds nothing.
  */
 export function releaseCoachingOnDelete(db: D1Database, userId: string, recordingId: string): D1PreparedStatement {
   return db.prepare(
     `DELETE FROM coaching_usage
      WHERE user_id = ? AND recording_id = ?
+       AND EXISTS (SELECT 1 FROM recordings r WHERE r.id = ? AND r.user_id = ? AND r.status = 'ready')
        AND NOT EXISTS (
          SELECT 1 FROM recording_feedback f
          WHERE f.recording_id = ? AND f.user_id = ? AND f.metrics_json IS NOT NULL
        )`,
-  ).bind(userId, recordingId, recordingId, userId);
+  ).bind(userId, recordingId, recordingId, userId, recordingId, userId);
 }
 
 /**
