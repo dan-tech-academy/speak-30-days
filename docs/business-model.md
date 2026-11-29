@@ -18,10 +18,11 @@ Decided by the owner on 2026-11-29. Research behind it: `plans/reports/researche
 
 | Period | VietQR (SePay, prepaid, stacks) | Card (Polar, auto-renews) |
 |---|---|---|
-| Monthly | 300,000 VND | $11.90 |
-| Yearly | 2,499,000 VND (save 31%) | $99 (save 31%) |
+| Monthly | 500,000 VND | $19 |
+| Yearly | 2,499,000 VND (save 58%) | $99 (save 57%) |
 
-- The app shows prices from `lib/billing/plans.ts`. VietQR orders charge that amount; card charges come from the Polar products, so the Polar monthly product must be set to $11.90.
+- Raised on 2026-11-29 from 300,000 VND / $11.90 monthly; the yearly price did not change, so yearly is now the clear value option.
+- The app shows prices from `lib/billing/plans.ts`. VietQR orders charge that amount; card charges come from the Polar products, so the Polar monthly product must be priced at $19.
 - A pending VietQR order is reused for 24 hours only while its amount matches the current price.
 
 ## Where the rules live
@@ -36,7 +37,7 @@ Decided by the owner on 2026-11-29. Research behind it: `plans/reports/researche
 - Claude Opus 5.5 costs $4 per million input tokens and $20 per million output tokens, and thinking tokens bill as output. At high effort, one script costs about $0.05–0.10 and one coaching session about $0.06–0.10.
 - Whisper on Workers AI costs $0.0005 per audio minute, and R2 storage costs $0.015 per GB-month. Neither is a material cost.
 - A free user who finishes all 30 days costs roughly $2–3, almost all of it script generation, plus one coaching session.
-- A Pro user coached daily costs roughly $4–6 a month in AI. Against $11.90, Polar keeps about 8–9%, and VietQR has no percentage fee.
+- A Pro user coached daily costs roughly $4–6 a month in AI. Against $19 a month, Polar keeps about 8%, and VietQR has no percentage fee. A yearly subscriber who practises daily all year would cost roughly $50–70 in AI against $99, so the yearly margin is thin only for the heaviest users.
 - Every Claude call logs `{"event":"claude_usage", task, input_tokens, output_tokens}` to Workers logs. Aggregate it by task to replace these estimates with real numbers.
 
 ## Not done yet

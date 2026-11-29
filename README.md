@@ -82,7 +82,7 @@ The public `/pricing` page enables a payment method only when its required bindi
 
 ### Polar card subscriptions
 
-Create two recurring Polar products: monthly at `$11.90` and yearly at `$99`. The prices the app displays, and the VietQR amounts (300,000 VND monthly, 2,499,000 VND yearly), live in `lib/billing/plans.ts`; keep the Polar products in step with them. Configure these bindings:
+Create two recurring Polar products: monthly at `$19` and yearly at `$99`. The prices the app displays, and the VietQR amounts (500,000 VND monthly, 2,499,000 VND yearly), live in `lib/billing/plans.ts`; keep the Polar products in step with them. Configure these bindings:
 
 - Secrets: `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET`, `POLAR_PRODUCT_MONTHLY_ID`, `POLAR_PRODUCT_YEARLY_ID`
 - Variable: `POLAR_SERVER` (`production` or `sandbox`; defaults by environment)
