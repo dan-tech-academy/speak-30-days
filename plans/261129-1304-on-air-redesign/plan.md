@@ -1,6 +1,6 @@
-# Speak 30 Days — "Lên sóng" (On Air) redesign
+# Speak 30 Days — redesign
 
-Status: all 31 artboards on the canvas, awaiting owner sign-off · Branch: `claude/friendly-einstein-y2swef` · Started 2026-11-29
+Status: look being redone after owner feedback (one typeface, no hairlines, clean modern style) · Branch: `claude/friendly-einstein-y2swef` · Started 2026-11-29
 Canvas: https://claude.ai/artifact/UEr6Hr8uNeLaxPmEvbQRsn (private to the owner)
 
 ## Outcome
@@ -12,7 +12,7 @@ A completely new UI, UX and content design for Speak 30 Days, presented on a des
 - **Audience**: all four groups at once. Working people building a personal brand, new creators, people practising spoken English, and people who are nervous in meetings, interviews and presentations.
 - **Problems to solve thoroughly**: all four. Too long before the first take; the daily loop spans three pages; the Free plan gives no reason to return; feedback is wordy and detached from the video.
 - **Features to add**: progress without AI for Free (streak calendar, duration against 90 seconds, a three-question self-check), rest days that keep the streak (2 per plan), a day 1 → day 30 share card (numbers only). **Not chosen**: speaking from bullet points; scripts stay verbatim.
-- **Look**: "Lên sóng": the camera is the hero.
+- **Look**: first "Lên sóng" (camera as hero), then rejected in review the same day: one typeface (Be Vietnam Pro), no hairlines, a clean modern look in the manner of Apple's interfaces.
 - Kept without asking: the name Speak 30 Days, the prices and Free/Pro packaging decided on 2026-11-29 (`docs/business-model.md`), Vietnamese first with English to follow, phone first.
 
 ## Constraints
@@ -22,6 +22,8 @@ A completely new UI, UX and content design for Speak 30 Days, presented on a des
 - Prices and packaging come from `lib/billing/plans.ts`; the design does not change them. Recording clean-up is listed only when the media stack is enabled.
 - Every string will need an English version at implementation; the canvas is drawn in Vietnamese.
 - Text contrast at least 4.5:1; touch targets at least 44px; no emoji as UI; no fake status bars.
+- One typeface and no borders or hairlines anywhere (owner's rules).
+- The look is original work in a clean modern manner; no Apple trademark, typeface, icon set or product screen is copied.
 
 ## Non-goals
 
@@ -35,30 +37,38 @@ A completely new UI, UX and content design for Speak 30 Days, presented on a des
 3. The daily session is one continuous flow: prepare → on air → review → feedback, with no tab bar and no page hopping.
 4. A Free account has something to see and a reason to return every day without AI.
 5. AI feedback leads with one thing to do tomorrow, pins fillers and long pauses to the timeline, and folds the rest.
-6. Each artboard renders locally without errors or horizontal overflow, in the fonts named below.
+6. Each artboard renders locally without errors or horizontal overflow, loads Be Vietnam Pro only and draws no border or hairline.
 
 ## Design language
 
-**Concept.** Two rooms. *Hậu trường* (backstage) is light and calm: prepare, read, look back. *Phòng thu* (studio) is dark: record and watch. Pressing "Lên sóng" walks the user from the light room into the dark one. Camera vocabulary runs through the product: viewfinder corner marks, a tally light, takes, timecodes, the 30 days as a contact sheet of film frames.
+The first look ("Lên sóng": warm charcoal, signal red, a condensed display face, a mono face, hairlines and viewfinder marks) was rejected by the owner on 2026-11-29. Content, flows and features stood; the look was redone under three rules.
 
-**Tokens** live in `project/kit.css` on the canvas (class `.s30`; add `.is-studio` to a root or block for the dark room).
+**Owner's rules.**
+1. One typeface on the whole product: Be Vietnam Pro.
+2. Rounded corners are welcome; borders and hairlines are not. No border, outline, divider, ruled row, decorative underline, dashed box or corner mark.
+3. A clean, modern look and palette in the manner of Apple's interfaces.
 
-| Role | Backstage | Studio |
+**How it is built.** Surfaces are told apart by tone, spacing and soft shadow, never by a line. App screens are a light gray page with white tiles; marketing pages are white with light gray tiles and alternate with gray and black bands; recording and watching happen in a black room. Tiles have radii of 24 to 32px, buttons are pills, the tab bar is a floating capsule, inputs are filled, lists are separate tiles with a 2px gap, charts carry no grid or axis lines.
+
+**Tokens** live in `project/kit.css` on the canvas (class `.s30`; `.is-white` for white pages, `.is-gray` for gray bands, `.is-studio` for the black room).
+
+| Role | Light | Black room |
 |---|---|---|
-| bg / surface / surface-2 | `#F1F0EC` / `#FBFAF7` / `#E8E6DF` | `#141210` / `#1E1B18` / `#2A2622` |
-| ink / ink-2 / ink-3 | `#171512` / `#45413A` / `#625D54` | `#F2EEE6` / `#C9C3B8` / `#A9A397` |
-| line / line-strong | `#D8D5CC` / `#B9B5AB` | `#36312B` / `#5E564C` |
-| signal fill (text on it is ink) | `#FF4B2B` | `#FF5A3C` |
-| signal as text | `#C2300F` | `#FF5A3C` |
-| data-1 fillers / data-2 pauses | `#E8421C` / `#2F5BD9` | `#FF5A3C` / `#6492F5` |
+| bg / surface | `#F5F5F7` / `#FFFFFF` (swapped on white pages) | `#000000` / `#1C1C1E` |
+| ink / ink-2 / ink-3 | `#1D1D1F` / `#424245` / `#68686D` | `#F5F5F7` / `#C7C7CC` / `#A1A1A6` |
+| tonal fill (`--track`) | ink at 6% | white at 12% |
+| accent fill (white text on it) / accent as text | `#0071E3` / `#0066CC` | `#0071E3` / `#2997FF` |
+| recording dot and button / red as text | `#FF3B30` / `#D70015` | `#FF453A` |
+| switch on | `#34C759` | `#34C759` |
+| data-1 fillers / data-2 pauses | `#E8590C` / `#5E5CE6` | `#EA7A2A` / `#7D7AFF` |
 
-Both data pairs pass the dataviz validator (lightness band, chroma, CVD separation, 3:1 against the surface).
+Both data pairs pass the dataviz validator on every surface they sit on; every text pair is at least 4.5:1.
 
-**Type.** Big Shoulders 800 for identity (titles, day numbers, the streak); Be Vietnam Pro for text, controls and every measured number; JetBrains Mono for timecodes and small uppercase labels. All three carry full Vietnamese diacritics. Sentence case in copy; labels are uppercased by CSS.
+**Type.** Be Vietnam Pro only, weights 400 to 700. Titles are bold with tight tracking (34 / 27 / 21px on the phone, up to 88px on the landing page); text is 16px; labels are 12.5px semibold in sentence case; timecodes and measured numbers use tabular figures of the same face.
 
-**Colour meaning.** Signal red means on air: the tally light, today, the "Lên sóng" button, the main marketing call to action, and filler marks. Every other primary button is ink. Blue is the second data colour and the focus ring. Done is solid ink, not green.
+**Colour meaning.** Blue is the one accent: the main action of a screen, links, selection and today. Black is the strong neutral button and a recorded day. Red is reserved for recording: the dot, the record button and the REC chip, never text on a fill. Green appears only on a switch that is on.
 
-**Shape.** Small radii (4 to 10px), hairlines, no shadows, no gradient washes, no left-border accent cards.
+**Where a ring survives.** Nothing on the canvas draws an outline: the code box being typed in is a tinted fill with a caret, a selected option is a tinted tile, a chart's target is a row of dots. The one ring left in the kit is the keyboard focus indicator (`:focus-visible`), which appears only while someone moves through the page with the keyboard and is required for them to see where they are.
 
 **Voice.** A calm crew member talking to the presenter. Short sentences, concrete numbers, no hype, no exclamation chains. The app says "bạn"; scripts say "tôi".
 
@@ -134,7 +144,7 @@ Three fixes (title · what happened · drill):
 
 **Day 30 (completion).** 30/30 days, 37 takes, 44 minutes on air, 2 rest days used. Fillers 4,8 → 1,2 mỗi phút; pace chậm 16% → đúng nhịp; long pauses 5 → 1; confidence 2 → 4; day 30 take 01:29.
 
-**Prices.** Written with the letter "đ" (Big Shoulders has no ₫ glyph). Pro 500.000đ mỗi tháng or 2.499.000đ mỗi năm (tiết kiệm 58%, about 208.000đ mỗi tháng); by card $19 or $99 (tiết kiệm 57%). VietQR is prepaid, never renews by itself, and periods stack; cards renew and can be cancelled any time. Free: the whole 30-day plan and daily scripts, the voice-following teleprompter, video or audio, AI feedback on the first take, self-check and basic progress, 2 rest days, the share card, reminders, 1 GB. Pro adds AI feedback on every take with the marked timeline, three fixes with drills, full progress charts, and 50 GB.
+**Prices.** Written with the "₫" sign, as `formatVnd` in `lib/billing/plans.ts` does (Be Vietnam Pro has the glyph). Pro 500.000₫ mỗi tháng or 2.499.000₫ mỗi năm (tiết kiệm 58%, about 208.000₫ mỗi tháng); by card $19 or $99 (tiết kiệm 57%). VietQR is prepaid, never renews by itself, and periods stack; cards renew and can be cancelled any time. Free: the whole 30-day plan and daily scripts, the voice-following teleprompter, video or audio, AI feedback on the first take, self-check and basic progress, 2 rest days, the share card, reminders, 1 GB. Pro adds AI feedback on every take with the marked timeline, three fixes with drills, full progress charts, and 50 GB.
 
 ## Screens
 
@@ -160,7 +170,7 @@ Phone artboards are 390 wide; the height is the viewport (844) or the content. E
 
 ### Gói Free, ngày nghỉ, hoàn thành
 
-- **13 `FreeResult`**. The Nhận xét step on a Free account whose first-take AI review is used. Label "Ngày 02 · Lần 1 · 01:44", title "Đã lưu. Giờ tự chấm 20 giây." Three questions: "Bạn tự tin đến đâu?" (scale 1 to 5, 3 selected, ends "Rất run" / "Rất tự tin") · "Nói có trôi chảy không?" (Vấp nhiều / Vài chỗ (on) / Trôi chảy) · "Mắt nhìn ống kính?" (Ít / Lúc có lúc không / Hầu hết (on)). Card "Thời lượng": 01:44 with a bar against 90 seconds and "Dài hơn nhịp 90 giây 14 giây." A studio slate, the honest upgrade moment: label "HLV AI chưa nghe lần ghi này", title "Bạn tự thấy vài chỗ vấp. AI chỉ ra đúng giây nào.", three lines ("Tốc độ và từ đệm, đánh dấu ngay trên video" · "3 việc cần sửa kèm bài tập 2 phút" · "Một việc cần nhớ cho ngày mai"), signal "Mở HLV AI với Pro" linking to `Pro`, caption "500.000đ mỗi tháng hoặc 2.499.000đ mỗi năm.", link "Xem lại nhận xét AI của Ngày 1". Dock: ink "Xong hôm nay".
+- **13 `FreeResult`**. The Nhận xét step on a Free account whose first-take AI review is used. Label "Ngày 02 · Lần 1 · 01:44", title "Đã lưu. Giờ tự chấm 20 giây." Three questions: "Bạn tự tin đến đâu?" (scale 1 to 5, 3 selected, ends "Rất run" / "Rất tự tin") · "Nói có trôi chảy không?" (Vấp nhiều / Vài chỗ (on) / Trôi chảy) · "Mắt nhìn ống kính?" (Ít / Lúc có lúc không / Hầu hết (on)). Card "Thời lượng": 01:44 with a bar against 90 seconds and "Dài hơn nhịp 90 giây 14 giây." A studio slate, the honest upgrade moment: label "HLV AI chưa nghe lần ghi này", title "Bạn tự thấy vài chỗ vấp. AI chỉ ra đúng giây nào.", three lines ("Tốc độ và từ đệm, đánh dấu ngay trên video" · "3 việc cần sửa kèm bài tập 2 phút" · "Một việc cần nhớ cho ngày mai"), signal "Mở HLV AI với Pro" linking to `Pro`, caption "500.000₫ mỗi tháng hoặc 2.499.000₫ mỗi năm.", link "Xem lại nhận xét AI của Ngày 1". Dock: ink "Xong hôm nay".
 - **14 `RestDay`** (Hôm nay tab, 390×844). Label "Thứ Hai, 30 tháng 11". Title "Hôm qua bạn vắng mặt." Lead "Chuỗi 8 ngày vẫn giữ được nếu bạn dùng một ngày nghỉ." "7 ngày gần đây" as seven calendar cells (24 to 28 done, 29 dashed with "Vắng", 30 today). A card "Ngày nghỉ còn lại 2/2" with caption "Mỗi lộ trình có 2 ngày nghỉ. Ngày nghỉ giữ chuỗi, không bỏ bài: Ngày 9 vẫn là bài tiếp theo." Ink "Dùng 1 ngày nghỉ, giữ chuỗi 8 ngày"; quiet "Bắt đầu chuỗi mới từ hôm nay". A compact studio slate "Ngày 09 vẫn mở" with the title and signal "Lên sóng Ngày 9". Tab bar.
 - **15 `Complete`**. A studio slate: label "Hoàn thành thử thách", the number 30/30 very large, "Bạn đã lên sóng đủ 30 ngày." Two take thumbnails side by side ("Ngày 01 · 01:52", "Ngày 30 · 01:29") and line "Xem hai bản cạnh nhau". "Từ Ngày 1 tới Ngày 30": four rows with before → after. Three totals. Ink "Tạo thẻ chia sẻ" linking to `ShareCard`; line "Bắt đầu lộ trình mới"; caption "Lộ trình mới có 30 chủ đề khác. Bản ghi cũ vẫn nằm trong Hành trình." Tab bar.
 - **16 `ShareCard`** (fixed 1080×1350, studio). Numbers only, no face or voice: brand, "30 ngày lên sóng", the number 30/30 at poster size, "Minh Anh", a contact sheet of 30 filled frames, three facts ("44 phút trước camera" · "Từ đệm 4,8 → 1,2 mỗi phút" · "Tự tin 2 → 4"), the line "Mỗi ngày 90 giây." and the placeholder "[TÊN MIỀN]".
@@ -171,15 +181,15 @@ Phone artboards are 390 wide; the height is the viewport (844) or the content. E
 - **18 `Progress`** (one tweak: plan Free or Pro, default Free). Segmented with Tiến bộ on. "Ngày 1 và hôm nay": two take thumbnails and line "Xem cạnh nhau". Three totals. "Bạn tự thấy" for everyone: a line chart of self-rated confidence and a bar chart of duration against a 90-second target line. "HLV AI đo được": four small line charts (Từ đệm mỗi phút, Tốc độ so với mục tiêu, Khoảng lặng dài, Bám kịch bản). On Pro all nine days are plotted. On Free only day 1 is plotted and a notice reads "Gói Free: AI đo bản ghi đầu tiên. Pro đo mọi lần ghi và nối thành đường." with a link to `Pro`. Charts follow the dataviz rules: 2px lines, markers with a surface ring, solid hairline grid, one end label, text in ink, never in the series colour.
 - **19 `DayDetail`** (day 8). Back to Hành trình, "Ngày 08/30". Label "Tuần 2 · Kể chuyện · đã ghi 28/11", the day 8 title and skill. Take 2 as a card: player, "Lần 2 · 01:31 · 28/11 20:14", chips (174 tiếng/phút · 3 từ đệm · 96% kịch bản), an inset "HLV dặn", actions "Xem nhận xét", "Tải xuống", "Xóa". Take 1 as a compact row. A closed fold "Kịch bản của ngày này". Dock: line "Ghi thêm một lần", caption "Ngày đã ghi vẫn mở để bạn tập lại."
 - **20 `Me`**. Avatar "MA", name, email, Pro chip. Sections: "Hồ sơ nói" (three rows, caption "AI viết các kịch bản chưa tạo từ hồ sơ này.", line "Sửa") · "Nhắc lên sóng" ("Email lúc 20:00", "Chỉ gửi khi hôm đó bạn chưa ghi · Asia/Ho Chi Minh", switch on) · "Ngôn ngữ giao diện" (Tiếng Việt on / English) · "Gói thành viên" ("Pro · đến 29 tháng 12, 2026", line "Quản lý", storage "312 MB / 50 GB" with a meter) · "Lộ trình" ("Tiếng Việt · bắt đầu 21/11", "8/30 ngày · còn 2 ngày nghỉ", quiet "Lộ trình mới") · quiet "Đăng xuất". Tab bar with Tôi active.
-- **21 `Pro`**. Back link. Label "Pro", title "HLV AI nghe mọi lần ghi của bạn.", lead "Gói Free đủ để đi hết 30 ngày. Pro cho bạn biết chính xác cần sửa gì sau mỗi lần lên sóng." Period switch (Theo tháng / Theo năm · tiết kiệm 58%, on). Price 2.499.000đ with "mỗi năm · khoảng 208.000đ mỗi tháng · thẻ quốc tế $99". A Free / Pro comparison of seven rows. Ink "Chuyển khoản VietQR · 2.499.000đ" linking to `VietQR`; line "Thanh toán thẻ · $99". A notice with the two payment rules. Three folds: "Hết Pro thì bản ghi ra sao?" · "Thanh toán VietQR nhiều lần thì sao?" · "Bản ghi có riêng tư không?" (answers in `app/components/pricing.tsx`).
-- **22 `VietQR`**. Back to Pro. Label "Thanh toán VietQR", title "Quét mã để thanh toán." A framed square placeholder "[MÃ VIETQR]". Amount 2.499.000đ, "Pro 12 tháng". A card with "Nội dung chuyển khoản", the reference "S30 8F2K9Q" and line "Sao chép". Status with tally: "Đang chờ thanh toán. Trang tự kiểm tra mỗi 5 giây." Caption "Thời hạn trả trước được cộng vào sau ngày hết hạn hiện tại." Three steps.
+- **21 `Pro`**. Back link. Label "Pro", title "HLV AI nghe mọi lần ghi của bạn.", lead "Gói Free đủ để đi hết 30 ngày. Pro cho bạn biết chính xác cần sửa gì sau mỗi lần lên sóng." Period switch (Theo tháng / Theo năm · tiết kiệm 58%, on). Price 2.499.000₫ with "mỗi năm · khoảng 208.000₫ mỗi tháng · thẻ quốc tế $99". A Free / Pro comparison of seven rows. Ink "Chuyển khoản VietQR · 2.499.000₫" linking to `VietQR`; line "Thanh toán thẻ · $99". A notice with the two payment rules. Three folds: "Hết Pro thì bản ghi ra sao?" · "Thanh toán VietQR nhiều lần thì sao?" · "Bản ghi có riêng tư không?" (answers in `app/components/pricing.tsx`).
+- **22 `VietQR`**. Back to Pro. Label "Thanh toán VietQR", title "Quét mã để thanh toán." A framed square placeholder "[MÃ VIETQR]". Amount 2.499.000₫, "Pro 12 tháng". A card with "Nội dung chuyển khoản", the reference "S30 8F2K9Q" and line "Sao chép". Status with tally: "Đang chờ thanh toán. Trang tự kiểm tra mỗi 5 giây." Caption "Thời hạn trả trước được cộng vào sau ngày hết hạn hiện tại." Three steps.
 
 ### Web, desktop, system
 
 - **`Landing`** (page, 1440, fluid) and **`LandingMobile`** (390). Hero, "Bạn lên hình để làm gì?" with the four audiences, a five-minute session in three steps, the 30 days in four stages, the feedback you can act on, privacy, Free against Pro, questions, final call. One marked placeholder for real day 1 / day 30 footage.
 - **`Pricing`** (page, 1440, fluid). Free against Pro, period switch, both payment rails, questions.
 - **`DeskToday`**, **`DeskStudio`**, **`DeskFeedback`**, **`DeskJourney`** (pages, 1440). The same content as the phone screens in two-column layouts.
-- **`System`** (1440). Colours with roles, the three typefaces, buttons, chips, frames, form controls, data marks.
+- **`System`** (1440). The owner's three rules, the three surface sets, colours with roles, the single typeface and its scale, radii and shadows, components, the black room, data marks.
 - **`Emails`** (1280). The daily reminder, the streak-at-risk reminder and the sign-in code, restyled; subjects and facts from `lib/reminder-email.ts`. No emoji.
 
 ## What changes in the product
@@ -194,17 +204,18 @@ Phone artboards are 390 wide; the height is the viewport (844) or the content. E
 | Duration against 90 seconds | `recordings.duration_ms` already stored |
 | Rest days, 2 per plan | New table (plan, local date), streak rule in `lib/progress.ts`, one route |
 | Share card | Drawn in the browser from progress data; no backend |
-| Web fonts | Three families, self-hosted or Google Fonts |
+| Web fonts | One family, Be Vietnam Pro in weights 400 to 700, self-hosted or from Google Fonts |
 
 ## Canvas authoring rules
 
 - One file per artboard under `project/` in the scratch canvas folder; `project/kit.css` is shared and has one owner. Do not edit it from a parallel task: use inline styles or the artboard's own `<helmet><style>` for one-off needs.
-- Copy the head and helmet lines of `Main.dc.html` exactly (support script, kit link, the Google Fonts link, `body{margin:0}`).
+- Copy the head and helmet lines of `Main.dc.html` exactly (support script, kit link, the single Be Vietnam Pro font link, `body{margin:0}`).
+- No `border`, `outline` or underline in any artboard; use the kit's tiles, tonal fills and spacing.
 - Close every element, including SVG children (`<path ...></path>`); quote every attribute; no `{{` in copy; write `&amp;` for `&`.
 - The root is `<div class="s30 phone">` (add `is-studio` for the dark room); `$preview` in `data-props` matches the frame size in `project/canvas.json`.
 - Links between artboards are `<a href="Name.dc.html">` styled as the button itself; never a button inside a link.
 - Always include the `<script type="text/x-dc" data-dc-script>` block with `class Component extends DCLogic`.
-- Check each artboard with the local preview (`preview/shot.cjs Name:390`), which reports its size, overflow, fonts and errors. Shoot a screen that has a sticky dock at its full height, or the dock is drawn mid-page.
+- Check each artboard with the local preview (`preview/shot.cjs Name:390`), which reports its size, overflow, fonts and errors; `preview/verify_all.py` runs it over every board in the index at its indexed size. Shoot a screen that has a sticky dock at its full height, or the dock is drawn mid-page.
 - Rules in an artboard's own `<helmet><style>` must start with `.s30 `, or the kit's rules win on specificity. `.s30 .stack` and the other helpers do not match the root element itself.
 - Boolean attributes need a hole (`open="{{ true }}"`); a bare `open` is read as false.
 
@@ -228,6 +239,7 @@ Small additions made while drawing, each easy to remove if the owner prefers the
 | # | Phase | Status |
 |---|---|---|
 | 1 | Interview, design language, kit, reference screen | done |
-| 2 | All artboards on the canvas, each rendered locally with no errors or overflow | done |
+| 2 | All artboards on the canvas, each rendered locally with no errors or overflow | done (first look) |
+| 2b | Look redone under the owner's three rules on all 31 artboards | in progress |
 | 3 | Owner review and revisions | pending |
 | 4 | Apply to the web app (tokens, shell, screens, new features with migrations), in the order the owner accepts | pending |
