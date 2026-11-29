@@ -22,6 +22,7 @@ type CleanVersion = {
 export function RecordingPlayer({
   recording,
   planLanguage,
+  timezone,
   isPro,
   aiLocked,
   autoFeedback = false,
@@ -31,6 +32,8 @@ export function RecordingPlayer({
 }: {
   recording: RecordingSummary;
   planLanguage: string;
+  /** The user's time zone, so server and browser render the same timestamp. */
+  timezone: string;
   isPro: boolean;
   aiLocked: boolean;
   autoFeedback?: boolean;
@@ -163,7 +166,7 @@ export function RecordingPlayer({
       <div className="take-body">
         <div className="take-meta">
           <span className="take-kind">{recording.kind === "video" ? <CameraIcon size={16} /> : <MicrophoneIcon size={16} />}{title ?? (recording.kind === "video" ? t("Bản ghi video", "Video take") : t("Bản ghi âm", "Audio take"))}</span>
-          <span className="muted">{formatDateTime(recording.created_at, locale)}</span>
+          <span className="muted" suppressHydrationWarning>{formatDateTime(recording.created_at, locale, { timeZone: timezone })}</span>
           {recording.duration_ms != null && <span className="muted">{formatClock(recording.duration_ms)}</span>}
         </div>
         <div className="take-actions">

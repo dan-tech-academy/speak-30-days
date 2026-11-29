@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { RecordingSummary } from "@/lib/practice-data";
+import type { CoachingStatus, RecordingSummary } from "@/lib/practice-data";
+import { aiLockedFor } from "@/lib/billing/ai-access";
 import { formatBytes } from "@/lib/format";
 import { useLocale, useT } from "./app-providers";
 import { RecordingPlayer } from "./recording-player";
@@ -16,7 +17,7 @@ function groupByDay(recordings: RecordingSummary[]) {
   return [...groups.entries()].sort((a, b) => b[0] - a[0]);
 }
 
-function DayGroups({ recordings, isPro, aiLocked }: { recordings: RecordingSummary[]; isPro: boolean; aiLocked: boolean }) {
+function DayGroups({ recordings, isPro, coaching, timezone }: { recordings: RecordingSummary[]; isPro: boolean; coaching: CoachingStatus; timezone: string }) {
   const t = useT();
   const router = useRouter();
   return (
@@ -32,8 +33,9 @@ function DayGroups({ recordings, isPro, aiLocked }: { recordings: RecordingSumma
               key={recording.id}
               recording={recording}
               planLanguage={recording.plan_language}
+              timezone={timezone}
               isPro={isPro}
-              aiLocked={aiLocked}
+              aiLocked={aiLockedFor(coaching, recording.id)}
               lazyFeedback
               onDeleted={() => router.refresh()}
             />
@@ -47,13 +49,15 @@ function DayGroups({ recordings, isPro, aiLocked }: { recordings: RecordingSumma
 export function Library({
   recordings,
   isPro,
-  aiLocked,
+  coaching,
+  timezone,
   storageUsed,
   storageQuota,
 }: {
   recordings: RecordingSummary[];
   isPro: boolean;
-  aiLocked: boolean;
+  coaching: CoachingStatus;
+  timezone: string;
   storageUsed: number;
   storageQuota: number;
 }) {
@@ -106,13 +110,13 @@ export function Library({
           <Link className="button button-primary" href="/dashboard">{t("Bắt đầu bài hôm nay", "Start today's practice")}<ArrowRightIcon /></Link>
         </section>
       ) : (
-        <DayGroups recordings={active} isPro={isPro} aiLocked={aiLocked} />
+        <DayGroups recordings={active} isPro={isPro} coaching={coaching} timezone={timezone} />
       )}
 
       {archived.length > 0 && (
         <details className="archived">
           <summary>{t(`Lộ trình trước (${archived.length} bản ghi)`, `Previous plans (${archived.length} takes)`)}</summary>
-          <DayGroups recordings={archived} isPro={isPro} aiLocked={aiLocked} />
+          <DayGroups recordings={archived} isPro={isPro} coaching={coaching} timezone={timezone} />
         </details>
       )}
     </main>

@@ -12,7 +12,8 @@ export default async function LibraryPage() {
     <Library
       recordings={recordings}
       isPro={isPro(user)}
-      aiLocked={!coaching.unlimited && coaching.remaining === 0}
+      coaching={coaching}
+      timezone={user.timezone}
       storageUsed={user.storage_used_bytes}
       storageQuota={user.storage_quota_bytes}
     />

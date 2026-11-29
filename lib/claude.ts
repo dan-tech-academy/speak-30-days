@@ -130,18 +130,25 @@ async function runStructured<T extends z.ZodType>(spec: StructuredSpec<T>): Prom
   let validationError = "";
   let closest: { data: z.infer<T>; distance: number } | null = null;
   for (let attempt = 0; attempt < 2; attempt += 1) {
-    const response = await client.beta.messages.stream({
-      model,
-      max_tokens: 32000,
-      system: spec.system,
-      messages: [{ role: "user", content: `${spec.user}${validationError ? `\n\nFix this issue with your previous output: ${validationError}` : ""}` }],
-      output_config: {
-        effort: "high",
-        format: { type: "json_schema", schema: spec.input_schema },
-      },
-      betas: [SERVER_FALLBACK_BETA],
-      fallbacks: "default",
-    }).finalMessage();
+    let response;
+    try {
+      response = await client.beta.messages.stream({
+        model,
+        max_tokens: 32000,
+        system: spec.system,
+        messages: [{ role: "user", content: `${spec.user}${validationError ? `\n\nFix this issue with your previous output: ${validationError}` : ""}` }],
+        output_config: {
+          effort: "high",
+          format: { type: "json_schema", schema: spec.input_schema },
+        },
+        betas: [SERVER_FALLBACK_BETA],
+        fallbacks: "default",
+      }).finalMessage();
+    } catch (error) {
+      // A failed rewrite must not throw away a usable earlier attempt.
+      if (closest) return closest.data;
+      throw error;
+    }
     console.log(JSON.stringify({
       event: "claude_usage",
       task: spec.name,
@@ -152,11 +159,14 @@ async function runStructured<T extends z.ZodType>(spec: StructuredSpec<T>): Prom
       output_tokens: response.usage.output_tokens,
     }));
     if (response.stop_reason === "refusal" || response.stop_reason === "max_tokens") {
+      if (closest) return closest.data;
       throw new Error(`Claude stopped with ${response.stop_reason}`);
     }
 
     let output: unknown;
-    const text = response.content.find((block) => block.type === "text")?.text;
+    // A server-side fallback mid-stream splits the answer into text before and after the fallback block.
+    const textBlocks = response.content.filter((block) => block.type === "text");
+    const text = textBlocks.length ? textBlocks.map((block) => block.text).join("") : undefined;
     try {
       if (text === undefined) throw new Error("Claude returned no text content block");
       output = JSON.parse(text);

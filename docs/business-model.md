@@ -28,8 +28,8 @@ Decided by the owner on 2026-11-29. Research behind it: `plans/reports/researche
 ## Where the rules live
 
 - `lib/billing/plans.ts`: prices, storage quotas, `FREE_AI_RECORDINGS`.
-- `lib/billing/ai-access.ts`: who may run AI feedback. A free account may retry its first recording until coaching succeeds, but cannot regenerate it or analyse a second recording. The check runs before transcription, so locked requests cost nothing.
-- `lib/server.ts` `reserveCoaching`: atomic lifetime claim in `coaching_usage`; a failed coaching call releases the claim.
+- `lib/billing/ai-access.ts`: who may run AI feedback. A free account may retry its one analysed recording (for example after an interrupted analysis) until coaching succeeds, but cannot regenerate it or analyse another recording. The check runs before transcription, so locked requests cost nothing.
+- `lib/server.ts` `reserveCoaching`: binds the analysis to the recording in `coaching_usage` atomically before Whisper runs, so parallel requests cannot analyse extra recordings. The binding is released only when nothing was produced (missing audio, no speech, transcription error); a coaching failure keeps it so the user retries on the same recording. Pro analyses are recorded too, so an account whose Pro lapses has no free analysis left, and deleting a recording never refunds it.
 - Upgrade prompts: feedback panel, day page, dashboard stat, progress page, storage at 80% and above, the clean-up button.
 
 ## Unit economics (estimates, to be replaced by measurements)

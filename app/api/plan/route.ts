@@ -18,7 +18,7 @@ export async function GET(request: Request) {
     pro_source: proSource(user),
   };
   if (!plan) return json({ plan: null, days: [], recordings: [], user: userWithReminders, media_available: mediaAvailable });
-  const [days, recordings] = await Promise.all([listPlanDays(plan.id), listRecordings(user)]);
+  const [days, recordings] = await Promise.all([listPlanDays(plan.id, user.id), listRecordings(user)]);
   return json({
     plan,
     days,

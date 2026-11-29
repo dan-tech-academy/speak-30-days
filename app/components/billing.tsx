@@ -31,7 +31,9 @@ export function Billing({
   initialPlan,
   initialSePay,
   polarReturn,
+  timezone,
 }: {
+  timezone: string;
   initialUser: BillingUser;
   polarEnabled: boolean;
   portalEnabled: boolean;
@@ -212,7 +214,7 @@ export function Billing({
         ? (vi ? "Polar + SePay" : "Polar + SePay")
         : (vi ? "Gói miễn phí" : "Free plan");
   const until = user.isPro && user.proUntil
-    ? new Date(user.proUntil).toLocaleDateString(vi ? "vi-VN" : "en-US", { year: "numeric", month: "long", day: "numeric" })
+    ? new Date(user.proUntil).toLocaleDateString(vi ? "vi-VN" : "en-US", { year: "numeric", month: "long", day: "numeric", timeZone: timezone })
     : null;
 
   return (
@@ -230,7 +232,7 @@ export function Billing({
             {user.isPro ? "Pro" : (vi ? "Miễn phí" : "Free")}
             <span className={`plan-badge${user.isPro ? " is-pro" : ""}`}>{user.isPro ? "Pro" : (vi ? "Miễn phí" : "Free")}</span>
           </h2>
-          <p className="muted">{sourceName}{until ? ` · ${vi ? "đến" : "until"} ${until}` : ""}</p>
+          <p className="muted" suppressHydrationWarning>{sourceName}{until ? ` · ${vi ? "đến" : "until"} ${until}` : ""}</p>
         </div>
         {user.polarCustomerId && portalEnabled && !user.polarSubscriptionActive && <button className="button button-secondary" type="button" disabled={openingPortal} onClick={() => void openPortal()}>
           {openingPortal ? (vi ? "Đang mở…" : "Opening…") : (vi ? "Quản lý gói thẻ" : "Manage card subscription")}

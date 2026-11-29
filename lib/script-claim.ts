@@ -1,5 +1,7 @@
-/** A claim older than this is treated as abandoned (the Worker that held it died or timed out). */
-export const SCRIPT_CLAIM_STALE_MS = 150_000;
+/** The generating request refreshes its claim this often while Claude is writing. */
+export const SCRIPT_CLAIM_HEARTBEAT_MS = 15_000;
+/** A claim not refreshed for this long is abandoned (its Worker was cancelled or died). */
+export const SCRIPT_CLAIM_STALE_MS = 60_000;
 
 export type ScriptRequestDecision =
   | { action: "return_existing" }

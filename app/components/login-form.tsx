@@ -77,7 +77,13 @@ export function LoginForm() {
       });
       const result = await response.json().catch(() => ({})) as { error?: string; has_plan?: boolean };
       if (!response.ok) {
-        setError(result.error === "code_expired" ? "code_expired" : "invalid_code");
+        if (response.status >= 500) {
+          // Server trouble, not a wrong code: allow the same code to be submitted again.
+          submittedCodeRef.current = "";
+          setError("request_error");
+        } else {
+          setError(result.error === "code_expired" ? "code_expired" : "invalid_code");
+        }
         setBusy(false);
         return;
       }
@@ -86,6 +92,7 @@ export function LoginForm() {
       const target = next && (result.has_plan || billingPath) ? next : result.has_plan ? "/dashboard" : "/onboarding";
       window.location.assign(target);
     } catch {
+      submittedCodeRef.current = "";
       setError("network");
       setBusy(false);
     }
