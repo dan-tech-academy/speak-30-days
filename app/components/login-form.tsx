@@ -2,20 +2,11 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { safeNextPath } from "@/lib/safe-next-path";
 import { useT } from "./app-providers";
 import { ArrowLeftIcon, CheckIcon, ShieldIcon } from "./icons";
 
 const RESEND_SECONDS = 30;
-
-function safeNextPath(value: string | null): string | null {
-  if (!value || !value.startsWith("/") || value.startsWith("//")) return null;
-  try {
-    const url = new URL(value, window.location.origin);
-    return url.origin === window.location.origin ? `${url.pathname}${url.search}${url.hash}` : null;
-  } catch {
-    return null;
-  }
-}
 
 export function LoginForm() {
   const t = useT();
@@ -87,7 +78,7 @@ export function LoginForm() {
         setBusy(false);
         return;
       }
-      const next = safeNextPath(new URLSearchParams(window.location.search).get("next"));
+      const next = safeNextPath(new URLSearchParams(window.location.search).get("next"), window.location.origin);
       const billingPath = next?.startsWith("/billing") || next?.startsWith("/pricing");
       const target = next && (result.has_plan || billingPath) ? next : result.has_plan ? "/dashboard" : "/onboarding";
       window.location.assign(target);
