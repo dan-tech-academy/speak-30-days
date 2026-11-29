@@ -1,13 +1,14 @@
 import { recordingCreateSchema, isWithinStorageQuota } from "@/lib/schemas";
-import { listRecordings } from "@/lib/practice-data";
+import { listApiRecordings } from "@/lib/practice-data";
 import { activePlan, appEnv, dayIsAvailable, getUserFromRequest, json } from "@/lib/server";
 
 export async function GET(request: Request) {
   const user = await getUserFromRequest(request);
   if (!user) return json({ error: "unauthorized" }, 401);
   return json({
-    recordings: await listRecordings(user),
+    recordings: await listApiRecordings(user),
     media_available: Boolean(appEnv().MEDIA_WORKFLOW),
+    user,
   });
 }
 

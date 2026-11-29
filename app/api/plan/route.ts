@@ -1,6 +1,6 @@
 import { generatePlan } from "@/lib/claude";
 import { requestPlanSchema } from "@/lib/schemas";
-import { getActivePlan, listPlanDays, listRecordings } from "@/lib/practice-data";
+import { listApiRecordings, listPlanDays, type PlanRow } from "@/lib/practice-data";
 import { anthropicKey, appEnv, getUserFromRequest, json, reserveAiCall } from "@/lib/server";
 import { dateInTimezone, weekTheme } from "@/lib/progress";
 import { isPro, proSource, proUntil } from "@/lib/entitlements";
@@ -9,7 +9,9 @@ export async function GET(request: Request) {
   const user = await getUserFromRequest(request);
   if (!user) return json({ error: "unauthorized" }, 401);
   const mediaAvailable = Boolean(appEnv().MEDIA_WORKFLOW);
-  const plan = await getActivePlan(user.id);
+  // The whole plan row: API clients read fields such as `status` and `created_at`.
+  const plan = await appEnv().DB.prepare("SELECT * FROM plans WHERE user_id = ? AND status = 'active'")
+    .bind(user.id).first<PlanRow>();
   const userWithReminders = {
     ...user,
     reminder_enabled: Boolean(user.reminder_enabled),
@@ -18,11 +20,12 @@ export async function GET(request: Request) {
     pro_source: proSource(user),
   };
   if (!plan) return json({ plan: null, days: [], recordings: [], user: userWithReminders, media_available: mediaAvailable });
-  const [days, recordings] = await Promise.all([listPlanDays(plan.id, user.id), listRecordings(user)]);
+  const [days, recordings] = await Promise.all([listPlanDays(plan.id, user.id), listApiRecordings(user, plan.id)]);
   return json({
     plan,
     days,
-    recordings: recordings.filter((recording) => recording.plan_id === plan.id),
+    // Grouped by day, newest take first, as this endpoint has always listed them.
+    recordings: recordings.sort((a, b) => a.day_number - b.day_number || b.created_at - a.created_at),
     media_available: mediaAvailable,
     user: userWithReminders,
   });
