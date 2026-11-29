@@ -28,6 +28,7 @@ export type Direction = "better" | "worse" | "same";
 
 type Metrics = {
   duration_ms?: unknown;
+  speaking_ms?: unknown;
   rate?: unknown;
   rate_unit?: unknown;
   target_rate?: unknown;
@@ -77,6 +78,8 @@ export function buildPoints(rows: ProgressRow[]): ProgressPoint[] {
 
     seenDays.add(row.day_number);
     const durationMs = isNumber(metrics.duration_ms) ? metrics.duration_ms : row.duration_ms ?? 0;
+    // Fillers per minute of actual speech; older rows without speaking time fall back to the recording length.
+    const speechMs = isNumber(metrics.speaking_ms) && metrics.speaking_ms > 0 ? metrics.speaking_ms : durationMs;
     points.push({
       day_number: row.day_number,
       recording_id: row.id,
@@ -86,7 +89,7 @@ export function buildPoints(rows: ProgressRow[]): ProgressPoint[] {
       rate_unit: metrics.rate_unit,
       target_rate: metrics.target_rate,
       filler_count: metrics.filler_count,
-      fillers_per_min: Math.round(metrics.filler_count / Math.max(durationMs, 1000) * 60_000 * 10) / 10,
+      fillers_per_min: Math.round(metrics.filler_count / Math.max(speechMs, 1000) * 60_000 * 10) / 10,
       long_pauses: metrics.long_pauses,
       script_coverage: metrics.script_coverage,
       duration_ms: durationMs,

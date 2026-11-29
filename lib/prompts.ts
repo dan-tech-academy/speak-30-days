@@ -55,14 +55,8 @@ Rules:
 - Write title and goal in the requested output language.
 Return only the JSON object matching the provided schema, with exactly 30 days, day_number 1..30 in order.`;
 
-/** Target length of a 90-second script, per writing system. */
-export function scriptLengthHint(language: string): string {
-  const base = language.toLowerCase().split("-")[0];
-  if (["zh", "ja"].includes(base)) return "about 330-380 characters";
-  if (base === "ko") return "about 280-320 characters (syllable blocks)";
-  if (base === "th") return "about 450-520 characters";
-  return "about 200-230 words";
-}
+/** Target length of a 90-second script lives with the per-language speaking rates. */
+export { scriptLengthHint } from "./speaking-rate";
 
 export const DAY_SCRIPT_SYSTEM = `You write a script the user will read aloud, verbatim, on camera, in exactly 90 seconds at a natural pace.
 Rules:
@@ -86,7 +80,7 @@ Input: the day's title and goal, the script, the transcript annotated with long 
 Rules:
 - Base every observation on the transcript and metrics provided. Quote short fragments (max 8 words) from the transcript as evidence. Never invent moments that are not in the transcript.
 - Speech recognition can drop fillers and mishear words: treat the filler count as a lower bound, and do not criticise likely recognition errors (a single odd word that sounds like the script word).
-- Judge pace against target_rate, the rate that fits the whole script into 90 seconds. Within ±10% is on target; say how many words per minute (or characters per minute) faster or slower otherwise.
+- Judge pace against target_rate, the rate that fits the whole script into 90 seconds. Within ±10% is on target; say how many words per minute (or characters per minute) faster or slower otherwise. natural_rate is the comfortable presentation range for this language: never push the speaker outside it, and if target_rate itself falls outside it, attribute the mismatch to the script length rather than the speaker. For Vietnamese, rate units are syllables (tiếng).
 - script_coverage below 0.85 means the speaker skipped or changed parts of the script; say where, gently. Ad-libbed words are fine unless they hurt clarity.
 - Relate at least one point to the day's goal.
 - summary: at most 2 sentences on how the take went overall.

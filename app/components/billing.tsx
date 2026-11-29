@@ -2,9 +2,8 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { PLANS, type BillingPlan } from "@/lib/billing/plans";
-import { useLocale } from "@/lib/i18n";
-import { invalidateProStatus } from "./recording-player";
+import { PLANS, formatUsd, formatVnd, yearlySavingsPercent, type BillingPlan } from "@/lib/billing/plans";
+import { useLocale } from "./app-providers";
 
 type BillingUser = {
   email: string;
@@ -24,10 +23,6 @@ type BillingOrder = {
   status: "pending" | "paid";
 };
 
-function formatVnd(amount: number, locale: "vi" | "en") {
-  return `${amount.toLocaleString(locale === "vi" ? "vi-VN" : "en-US")}₫`;
-}
-
 export function Billing({
   initialUser,
   polarEnabled,
@@ -36,7 +31,9 @@ export function Billing({
   initialPlan,
   initialSePay,
   polarReturn,
+  timezone,
 }: {
+  timezone: string;
   initialUser: BillingUser;
   polarEnabled: boolean;
   portalEnabled: boolean;
@@ -61,10 +58,6 @@ export function Billing({
   );
   const [polarTimedOut, setPolarTimedOut] = useState(false);
   const initialOrderStarted = useRef(false);
-
-  useEffect(() => {
-    if (user.isPro) invalidateProStatus();
-  }, [user.isPro]);
 
   useEffect(() => {
     if (polarReturn && (initialUser.polarSubscriptionActive || initialUser.proSource?.includes("polar"))) {
@@ -221,7 +214,7 @@ export function Billing({
         ? (vi ? "Polar + SePay" : "Polar + SePay")
         : (vi ? "Gói miễn phí" : "Free plan");
   const until = user.isPro && user.proUntil
-    ? new Date(user.proUntil).toLocaleDateString(vi ? "vi-VN" : "en-US", { year: "numeric", month: "long", day: "numeric" })
+    ? new Date(user.proUntil).toLocaleDateString(vi ? "vi-VN" : "en-US", { year: "numeric", month: "long", day: "numeric", timeZone: timezone })
     : null;
 
   return (
@@ -239,7 +232,7 @@ export function Billing({
             {user.isPro ? "Pro" : (vi ? "Miễn phí" : "Free")}
             <span className={`plan-badge${user.isPro ? " is-pro" : ""}`}>{user.isPro ? "Pro" : (vi ? "Miễn phí" : "Free")}</span>
           </h2>
-          <p className="muted">{sourceName}{until ? ` · ${vi ? "đến" : "until"} ${until}` : ""}</p>
+          <p className="muted" suppressHydrationWarning>{sourceName}{until ? ` · ${vi ? "đến" : "until"} ${until}` : ""}</p>
         </div>
         {user.polarCustomerId && portalEnabled && !user.polarSubscriptionActive && <button className="button button-secondary" type="button" disabled={openingPortal} onClick={() => void openPortal()}>
           {openingPortal ? (vi ? "Đang mở…" : "Opening…") : (vi ? "Quản lý gói thẻ" : "Manage card subscription")}
@@ -251,7 +244,7 @@ export function Billing({
         ? "Thanh toán đang được xử lý. Pro sẽ xuất hiện sau khi Polar gửi xác nhận; hãy tải lại trang sau ít phút."
         : "Your payment is processing. Pro will appear after Polar confirms it; please refresh in a few minutes."}</p>}
       {message && <p className="billing-success" role="status">{message}</p>}
-      {error && <p className="clean-error" role="alert">{error}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
       {user.polarSubscriptionActive && <div className="billing-notice" role="status">
         {vi
           ? (sepayEnabled
@@ -276,14 +269,14 @@ export function Billing({
         <div className="billing-periods">
           {(Object.keys(PLANS) as BillingPlan[]).map((period) => (
             <button key={period} type="button" className={plan === period ? "active" : ""} aria-pressed={plan === period} onClick={() => setPlan(period)}>
-              <strong>{vi ? (period === "monthly" ? "1 tháng" : "12 tháng") : (period === "monthly" ? "1 month" : "12 months")}</strong>
-              <span>${PLANS[period].usd} · {formatVnd(PLANS[period].vnd, locale)}</span>
+              <strong>{vi ? (period === "monthly" ? "1 tháng" : "12 tháng") : (period === "monthly" ? "1 month" : "12 months")}{period === "yearly" && <em className="badge badge-brand">{vi ? `Tiết kiệm ${yearlySavingsPercent("vnd")}%` : `Save ${yearlySavingsPercent("usd")}%`}</em>}</strong>
+              <span>{formatVnd(PLANS[period].vnd, locale)} · {formatUsd(PLANS[period].usd)}</span>
             </button>
           ))}
         </div>
         <div className="billing-provider-actions">
           {polarEnabled && <button className="button button-primary" type="button" disabled={startingCheckout} onClick={() => void startPolarCheckout()}>
-            {startingCheckout ? (vi ? "Đang chuyển…" : "Opening…") : (vi ? `Thanh toán thẻ · $${PLANS[plan].usd}` : `Pay by card · $${PLANS[plan].usd}`)}
+            {startingCheckout ? (vi ? "Đang chuyển…" : "Opening…") : (vi ? `Thanh toán thẻ · ${formatUsd(PLANS[plan].usd)}` : `Pay by card · ${formatUsd(PLANS[plan].usd)}`)}
           </button>}
           {sepayEnabled && !user.polarSubscriptionActive && <button className="button button-secondary" type="button" disabled={creatingOrder} onClick={() => void createOrder(plan)}>
             {creatingOrder ? (vi ? "Đang tạo mã…" : "Preparing QR…") : (vi ? `Tạo QR VietQR · ${formatVnd(PLANS[plan].vnd, locale)}` : `Create VietQR · ${formatVnd(PLANS[plan].vnd, locale)}`)}

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useLocale } from "@/lib/i18n";
+import { useLocale } from "./app-providers";
 import { tokenizeScript } from "@/lib/script-align";
 import { useConfirm } from "./confirm-dialog";
 import { useVoiceFollow } from "./use-voice-follow";
@@ -13,7 +13,38 @@ type Phase = "preview" | "countdown" | "recording" | "review" | "uploading";
 const TARGET_SECONDS = 90;
 const MAX_RECORDING_SECONDS = 300;
 
-export function Recorder() {
+function recorderErrorMessage(error: string, vi: boolean): string {
+  const messages: Record<string, [string, string]> = {
+    ai_unavailable: ["AI đang tạm thời không khả dụng. Hãy thử lại sau.", "AI is temporarily unavailable. Please try again later."],
+    ai_rate_limited: ["Bạn đã dùng hết lượt AI hôm nay. Hãy quay lại vào ngày mai.", "You've used today's AI allowance. Come back tomorrow."],
+    day_not_found: ["Không tìm thấy ngày luyện tập.", "Practice day not found."],
+    script_error: ["Không thể tạo kịch bản. Hãy thử lại.", "Couldn't generate the script. Please try again."],
+    camera_permission_denied: ["Bạn chưa cho phép dùng micro/camera. Hãy bật quyền trong cài đặt trình duyệt rồi tải lại trang.", "Microphone or camera access was blocked. Allow it in your browser settings and reload."],
+    camera_not_found: ["Không tìm thấy micro hoặc camera trên thiết bị.", "No microphone or camera was found."],
+    camera_unavailable: ["Không mở được micro/camera. Hãy đóng ứng dụng khác đang dùng chúng rồi tải lại.", "Couldn't open your microphone or camera. Close other apps using them and reload."],
+    recording_unsupported: ["Trình duyệt này không hỗ trợ ghi hình. Hãy thử Chrome, Edge hoặc Safari mới nhất.", "This browser can't record. Try the latest Chrome, Edge or Safari."],
+    quota_exceeded: ["Hết dung lượng lưu trữ. Hãy xóa bớt bản ghi cũ trong Thư viện hoặc nâng cấp Pro.", "Storage is full. Delete older takes in the Library or upgrade to Pro."],
+    recording_prepare_error: ["Không thể chuẩn bị bản ghi để tải lên. Hãy thử lại.", "Couldn't prepare this recording for upload. Please retry."],
+    recording_save_error: ["Không thể lưu bản ghi. Hãy thử lại.", "Couldn't save the recording. Please retry."],
+    upload_failed: ["Tải lên thất bại — kiểm tra kết nối mạng rồi bấm Lưu lại.", "Upload failed — check your connection and press Save again."],
+  };
+  const message = messages[error];
+  return message ? message[vi ? 0 : 1] : error;
+}
+
+export function Recorder({
+  dayNumber,
+  initialKind,
+  initialScript,
+  planLanguage: language,
+  dayTitle,
+}: {
+  dayNumber: number;
+  initialKind: "audio" | "video";
+  initialScript: string | null;
+  planLanguage: string;
+  dayTitle: string;
+}) {
   const router = useRouter();
   const confirm = useConfirm();
   const locale = useLocale();
@@ -42,11 +73,11 @@ export function Recorder() {
   const lastFrameAtRef = useRef(0);
   const scrollOffsetRef = useRef(0);
   const blobUrlRef = useRef("");
-  const [day, setDay] = useState(1);
-  const [kind, setKind] = useState<"audio" | "video">("video");
+  const day = dayNumber;
+  const kind = initialKind;
   const [streamReady, setStreamReady] = useState(false);
-  const [script, setScript] = useState("");
-  const [planLanguage, setPlanLanguage] = useState("vi");
+  const [script, setScript] = useState(initialScript ?? "");
+  const planLanguage = language;
   const [phase, setPhase] = useState<Phase>("preview");
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [countdown, setCountdown] = useState(3);
@@ -91,9 +122,6 @@ export function Recorder() {
 
   useEffect(() => {
     let cancelled = false;
-    const params = new URLSearchParams(location.search);
-    setDay(Number(params.get("day")) || 1);
-    setKind(params.get("kind") === "audio" ? "audio" : "video");
     try {
       const saved = JSON.parse(localStorage.getItem("s30_teleprompter") || "{}");
       setSpeed(Math.min(2, Math.max(.5, Number(saved.speed) || 1)));
@@ -102,30 +130,19 @@ export function Recorder() {
       setScrollMode(saved.scrollMode === "time" ? "time" : "voice");
     } catch { /* keep defaults */ }
     setSettingsLoaded(true);
-    fetch("/api/plan").then(async (response) => {
-      if (cancelled) return;
-      if (response.status === 401) { location.href = "/login"; return; }
-      const result = await response.json() as {
-        plan?: { language?: string } | null;
-        days?: Array<{ day_number: number; script?: string }>;
-      };
-      if (cancelled) return;
-      setPlanLanguage(typeof result.plan?.language === "string" ? result.plan.language : "vi");
-      const dayNumber = Number(params.get("day")) || 1;
-      const entry = result.days?.find((item: { day_number: number }) => item.day_number === dayNumber);
-      if (!entry) { setError("day_not_found"); return; }
-      if (entry.script) { setScript(entry.script); return; }
-      const generated = await fetch(`/api/plan/days/${dayNumber}/script`, { method: "POST" });
-      const output = await generated.json() as { error?: string; script?: string };
-      if (cancelled) return;
-      if (!generated.ok) throw new Error(output.error);
-      if (output.script) setScript(output.script);
-    }).catch((cause: Error) => {
-      if (cancelled) return;
-      setError(cause.message === "ai_unavailable" || cause.message === "ai_rate_limited"
-        ? cause.message
-        : "script_error");
-    });
+    if (!initialScript) {
+      fetch(`/api/plan/days/${dayNumber}/script`, { method: "POST" })
+        .then(async (response) => {
+          const output = await response.json() as { error?: string; script?: string };
+          if (cancelled) return;
+          if (!response.ok || !output.script) throw new Error(output.error || "script_error");
+          setScript(output.script);
+        })
+        .catch((cause: Error) => {
+          if (cancelled) return;
+          setError(cause.message === "ai_unavailable" || cause.message === "ai_rate_limited" ? cause.message : "script_error");
+        });
+    }
     return () => {
       cancelled = true;
       if (mediaRef.current) {
@@ -403,7 +420,7 @@ export function Recorder() {
             }
           }
           navigatingRef.current = true;
-          location.href = `/day/${day}?feedback=${created.id}`;
+          router.push(`/day/${day}?feedback=${created.id}`);
         }
         else {
           setPhase("review");
@@ -441,9 +458,10 @@ export function Recorder() {
   if (scriptOffset < script.length) scriptNodes.push(script.slice(scriptOffset));
   return (
     <main className="recorder-page">
-      <div style={{ width: "min(1220px,94vw)", margin: "0 auto", paddingTop: 19, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+      <div className="recorder-top">
         <Link
           href={`/day/${day}`}
+          className="recorder-back"
           onClick={async (event) => {
             if (phase !== "countdown" && phase !== "recording" && phase !== "review" && phase !== "uploading") return;
             if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
@@ -462,35 +480,11 @@ export function Recorder() {
               router.push(`/day/${day}`);
             }
           }}
-          style={{ color: "#d9e9de", fontSize: 14 }}
         >← {vi ? `Ngày ${day}` : `Day ${day}`}</Link>
-        <span style={{ color: "#b7c9bc", fontSize: 13 }}>{kind === "video" ? (vi ? "Ghi hình camera" : "Camera video") : (vi ? "Ghi âm" : "Audio recording")}</span>
+        <span className="recorder-title">{dayTitle}</span>
+        <span className="recorder-kind">{kind === "video" ? (vi ? "Video" : "Video") : (vi ? "Âm thanh" : "Audio")}</span>
       </div>
-      {error && <p className="error" style={{ width: "min(1220px,94vw)", margin: "15px auto 0" }}>{error === "ai_unavailable"
-        ? (vi ? "AI chưa được cấu hình." : "AI is not configured.")
-        : error === "ai_rate_limited"
-          ? (vi ? "Bạn đã đạt giới hạn 40 lượt AI hôm nay. Hãy thử lại ngày mai." : "You've reached today's 40 AI calls. Try again tomorrow.")
-          : error === "day_not_found"
-            ? (vi ? "Không tìm thấy ngày luyện tập." : "Practice day not found.")
-            : error === "script_error"
-              ? (vi ? "Không thể tạo kịch bản. Hãy thử lại." : "Couldn't generate the script. Please try again.")
-              : error === "camera_permission_denied"
-                ? (vi ? "Bạn chưa cấp quyền micro/camera. Hãy cho phép truy cập trong cài đặt trình duyệt." : "Microphone or camera permission was denied. Allow access in browser settings.")
-                : error === "camera_not_found"
-                  ? (vi ? "Không tìm thấy micro hoặc camera phù hợp trên thiết bị." : "No compatible microphone or camera was found.")
-              : error === "camera_unavailable"
-                ? (vi ? "Không thể mở micro/camera. Hãy kiểm tra thiết bị rồi tải lại." : "Couldn't access your microphone or camera. Check your device and reload.")
-                    : error === "recording_unsupported"
-                      ? (vi ? "Trình duyệt không hỗ trợ ghi hình trên thiết bị này." : "Recording is not supported by this browser.")
-                      : error === "quota_exceeded"
-                        ? (vi ? "Dung lượng lưu trữ đã hết. Hãy xóa bản ghi cũ để tiếp tục." : "Storage quota exceeded. Delete an older take to continue.")
-                        : error === "recording_prepare_error"
-                          ? (vi ? "Không thể chuẩn bị bản ghi để tải lên." : "Couldn't prepare this recording for upload.")
-                          : error === "recording_save_error"
-                            ? (vi ? "Không thể lưu bản ghi." : "Couldn't save the recording.")
-                            : error === "upload_failed"
-                              ? (vi ? "Tải lên thất bại. Hãy thử lại." : "Upload failed. Please try again.")
-                              : error}</p>}
+      {error && <p className="error recorder-error" role="alert">{recorderErrorMessage(error, vi)}</p>}
       <div className="recorder-layout">
         <section className="camera-stage">
           {phase === "review" && blob && (kind === "video"
@@ -526,6 +520,8 @@ export function Recorder() {
             <button className="button button-secondary" onClick={retake}>{vi ? "Ghi lại" : "Retake"}</button>
           </div>}
           {phase === "uploading" && <div><p>{vi ? `Đang tải lên… ${progress}%` : `Uploading… ${progress}%`}</p><div className="progress-track"><span style={{ width: `${progress}%` }} /></div></div>}
+          <details className="recorder-settings" open={phase === "preview" ? undefined : false}>
+            <summary>{vi ? "Cài đặt teleprompter" : "Teleprompter settings"}</summary>
           <div className="control-line scroll-mode-control">
             <span>{vi ? "Cuộn theo" : "Scroll by"}</span>
             <div className="scroll-mode-buttons">
@@ -537,7 +533,8 @@ export function Recorder() {
           <div className="control-line"><span>{vi ? "Cỡ chữ" : "Text size"}</span><div><button className="button button-secondary" onClick={() => setFontSize(Math.max(15, fontSize - 2))}>−</button>　{fontSize}px　<button className="button button-secondary" onClick={() => setFontSize(Math.min(42, fontSize + 2))}>+</button></div></div>
           <div className="control-line"><span>{vi ? "Phản chiếu chữ" : "Mirror text"}</span><button className="button button-secondary" aria-pressed={mirrorText} onClick={() => setMirrorText(!mirrorText)}>{mirrorText ? (vi ? "Bật" : "On") : (vi ? "Tắt" : "Off")}</button></div>
           <div className="control-line"><span>{vi ? "Cuộn tự động" : "Auto-scroll"}</span><button className="button button-secondary" aria-pressed={!pausedScroll} onClick={() => setPausedScroll(!pausedScroll)}>{pausedScroll ? (vi ? "Tiếp tục" : "Resume") : (vi ? "Tạm dừng" : "Pause")}</button></div>
-          <p className="recorder-message" style={{ marginTop: 18 }}>{scrollMode === "voice"
+          </details>
+          <p className="recorder-message">{scrollMode === "voice"
             ? vi
               ? "Kịch bản cuộn theo lời bạn đọc; ngừng nói thì chữ dừng. Nói xong thì bấm Dừng (tối đa 5 phút)."
               : "The script follows your voice and holds when you pause. Press Stop when you're done (5 minutes max)."
