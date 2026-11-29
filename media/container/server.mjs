@@ -169,8 +169,10 @@ const server = http.createServer(async (request, response) => {
     if (!response.headersSent) sendJson(response, 500, { error: "media_failed" });
     else response.destroy(error);
   } finally {
-    await rm(directory, { recursive: true, force: true });
+    // Release the slot before cleanup: the response is already sent and each job has its own directory,
+    // so a caller that retries immediately must not see a stale "busy".
     busy = false;
+    await rm(directory, { recursive: true, force: true });
   }
 });
 
