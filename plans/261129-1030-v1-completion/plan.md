@@ -21,7 +21,7 @@ Take the Devin-built MVP to a shippable v1 across five areas the owner named: UI
 
 ## Owner decisions (2026-11-29)
 
-- Pricing: monthly 500,000 VND / $19, yearly 2,499,000 VND / $99 (raised from 300,000 VND / $11.90 the same day; the Polar monthly product must be $19).
+- Pricing: monthly 500,000 VND / $19, yearly 2,499,000 VND / $99. The owner first chose 300,000 VND / $11.90 monthly and raised it the same day. Production charged 299,000 VND / $19 monthly and 1,499,000 VND / $99 yearly, so only the VND prices change and the Polar products stay as they are.
 - Free tier: AI feedback (transcription, metrics and coaching) only for the first recording, lifetime, plus 1 GB storage. Plan and daily scripts stay free (interpretation to confirm in the final report).
 - Growth loops: affiliate program later; no share cards, referrals or streak freeze in this round.
 - Speaking-rate targets follow the research table; English anchor stays 200-230 words; character units exclude punctuation and Thai combining marks.

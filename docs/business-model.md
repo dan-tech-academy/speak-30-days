@@ -21,8 +21,8 @@ Decided by the owner on 2026-11-29. Research behind it: `plans/reports/researche
 | Monthly | 500,000 VND | $19 |
 | Yearly | 2,499,000 VND (save 58%) | $99 (save 57%) |
 
-- Raised on 2026-11-29 from 300,000 VND / $11.90 monthly; the yearly price did not change, so yearly is now the clear value option.
-- The app shows prices from `lib/billing/plans.ts`. VietQR orders charge that amount; card charges come from the Polar products, so the Polar monthly product must be priced at $19.
+- Set on 2026-11-29. Before that, VietQR charged 299,000 VND monthly and 1,499,000 VND yearly. Card prices were already $19 and $99 and do not change.
+- The app shows prices from `lib/billing/plans.ts`. VietQR orders charge that amount; card charges come from the Polar products, so they must stay at $19 monthly and $99 yearly.
 - A pending VietQR order is reused for 24 hours only while its amount matches the current price.
 
 ## Where the rules live
