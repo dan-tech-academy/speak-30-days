@@ -55,26 +55,48 @@ export async function reserveAiCall(user: AppUser): Promise<boolean> {
 }
 
 export type CoachingReservation =
-  | { allowed: true; usageId: number | null }
-  | { allowed: false; usageId: null };
+  | { allowed: true; usageId: number | null; fresh: boolean }
+  | { allowed: false; usageId: null; fresh: false };
 
-/** Lifetime count of AI coaching sessions a free account has used. */
-export async function freeAiUsage(userId: string): Promise<number> {
-  const row = await appEnv().DB.prepare("SELECT COUNT(*) AS used FROM coaching_usage WHERE user_id = ?")
-    .bind(userId).first<{ used: number }>();
+/**
+ * AI analyses the account has used on recordings other than `recordingId` (all of them when omitted).
+ * Rows from before analyses were bound to recordings have no recording and always count.
+ */
+export async function freeAiUsage(userId: string, recordingId: string | null = null): Promise<number> {
+  const row = await appEnv().DB.prepare(
+    `SELECT COUNT(*) AS used FROM coaching_usage
+     WHERE user_id = ? AND (? IS NULL OR recording_id IS NULL OR recording_id <> ?)`,
+  ).bind(userId, recordingId, recordingId).first<{ used: number }>();
   return row?.used ?? 0;
 }
 
-/** Atomically claims one of the free account's lifetime AI sessions; Pro accounts are never limited. */
-export async function reserveCoaching(user: AppUser, now = Date.now()): Promise<CoachingReservation> {
-  if (isPro(user, now)) return { allowed: true, usageId: null };
-  const reserved = await appEnv().DB.prepare(
-    `INSERT INTO coaching_usage(user_id, created_at)
-     SELECT ?, ?
-     WHERE (SELECT COUNT(*) FROM coaching_usage WHERE user_id = ?) < ?
+/**
+ * Binds an AI analysis to a recording before any AI work starts. A free account may hold one binding for
+ * life; asking again for the same recording reuses it, so an interrupted analysis can be retried. Pro
+ * analyses are recorded too, so an account whose Pro lapses has already used its free analysis.
+ */
+export async function reserveCoaching(user: AppUser, recordingId: string, now = Date.now()): Promise<CoachingReservation> {
+  const db = appEnv().DB;
+  const existing = () => db.prepare("SELECT id FROM coaching_usage WHERE user_id = ? AND recording_id = ? LIMIT 1")
+    .bind(user.id, recordingId).first<{ id: number }>();
+  const held = await existing();
+  if (held) return { allowed: true, usageId: held.id, fresh: false };
+  const limit = isPro(user, now) ? Number.MAX_SAFE_INTEGER : FREE_AI_RECORDINGS;
+  const reserved = await db.prepare(
+    `INSERT INTO coaching_usage(user_id, created_at, recording_id)
+     SELECT ?, ?, ?
+     WHERE NOT EXISTS (SELECT 1 FROM coaching_usage WHERE user_id = ? AND recording_id = ?)
+       AND (SELECT COUNT(*) FROM coaching_usage WHERE user_id = ?) < ?
      RETURNING id`,
-  ).bind(user.id, now, user.id, FREE_AI_RECORDINGS).first<{ id: number }>();
-  return reserved ? { allowed: true, usageId: reserved.id } : { allowed: false, usageId: null };
+  ).bind(user.id, now, recordingId, user.id, recordingId, user.id, limit).first<{ id: number }>();
+  if (reserved) return { allowed: true, usageId: reserved.id, fresh: true };
+  const raced = await existing();
+  return raced ? { allowed: true, usageId: raced.id, fresh: false } : { allowed: false, usageId: null, fresh: false };
+}
+
+/** Gives back an analysis that produced nothing (no audio, no speech) so another recording can use it. */
+export async function releaseCoaching(user: AppUser, usageId: number): Promise<void> {
+  await appEnv().DB.prepare("DELETE FROM coaching_usage WHERE id = ? AND user_id = ?").bind(usageId, user.id).run();
 }
 
 export function json(data: unknown, status = 200): Response {

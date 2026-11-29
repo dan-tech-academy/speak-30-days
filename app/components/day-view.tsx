@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { DayData } from "@/lib/practice-data";
 import { WEEK_THEMES, formatCountdown, msUntilLocalMidnight } from "@/lib/format";
 import { scriptStats } from "@/lib/speaking-rate";
+import { aiLockedFor } from "@/lib/billing/ai-access";
 import { useConfirm } from "./confirm-dialog";
 import { useLocale, useT } from "./app-providers";
 import { RecordingPlayer } from "./recording-player";
@@ -140,10 +141,10 @@ export function DayView({ data, autoFeedbackId }: { data: DayData; autoFeedbackI
             <button type="button" aria-pressed={mode === "audio"} onClick={() => chooseMode("audio")}><MicrophoneIcon />{t("Chỉ âm thanh", "Audio only")}</button>
           </div>
           <Link
-            className={`button button-primary button-lg button-block${script ? "" : " disabled"}`}
-            aria-disabled={!script}
-            href={script ? `/record?day=${dayNumber}&kind=${mode}` : "#"}
-            onClick={(event) => { if (!script) event.preventDefault(); }}
+            className={`button button-primary button-lg button-block${script && !scriptBusy ? "" : " disabled"}`}
+            aria-disabled={!script || scriptBusy}
+            href={script && !scriptBusy ? `/record?day=${dayNumber}&kind=${mode}` : "#"}
+            onClick={(event) => { if (!script || scriptBusy) event.preventDefault(); }}
           >
             {mode === "video" ? <CameraIcon /> : <MicrophoneIcon />}{t("Bắt đầu ghi", "Start recording")}
           </Link>
@@ -206,8 +207,9 @@ export function DayView({ data, autoFeedbackId }: { data: DayData; autoFeedbackI
             key={recording.id}
             recording={recording}
             planLanguage={data.plan.language}
+            timezone={data.viewer.timezone}
             isPro={data.viewer.is_pro}
-            aiLocked={!coaching.unlimited && coaching.remaining === 0}
+            aiLocked={aiLockedFor(coaching, recording.id)}
             autoFeedback={recording.id === autoFeedbackId}
             lazyFeedback={index > 0 && recording.id !== autoFeedbackId}
             title={t(`Lần ghi ${data.takes.length - index}`, `Take ${data.takes.length - index}`)}

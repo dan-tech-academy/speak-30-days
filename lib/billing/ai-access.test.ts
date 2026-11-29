@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { feedbackAccess } from "./ai-access";
+import { aiLockedFor, feedbackAccess } from "./ai-access";
 
 describe("feedbackAccess", () => {
   it("lets Pro accounts analyse and regenerate any recording", () => {
@@ -21,5 +21,18 @@ describe("feedbackAccess", () => {
   it("requires Pro to regenerate coaching that already succeeded", () => {
     expect(feedbackAccess({ isPro: false, freeAiUsed: 1, recordingCoached: true, regenerate: true })).toBe("pro_required");
     expect(feedbackAccess({ isPro: false, freeAiUsed: 1, recordingCoached: true, regenerate: false })).toBe("allowed");
+  });
+});
+
+describe("aiLockedFor", () => {
+  it("keeps the recording that holds the free analysis retryable", () => {
+    const coaching = { unlimited: false as const, remaining: 0, free_recording_id: "first" };
+    expect(aiLockedFor(coaching, "first")).toBe(false);
+    expect(aiLockedFor(coaching, "second")).toBe(true);
+  });
+
+  it("never locks Pro accounts or accounts with an analysis left", () => {
+    expect(aiLockedFor({ unlimited: true }, "any")).toBe(false);
+    expect(aiLockedFor({ unlimited: false, remaining: 1, free_recording_id: null }, "any")).toBe(false);
   });
 });

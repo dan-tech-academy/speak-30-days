@@ -4,7 +4,7 @@ import { DISFLUENT_TRANSCRIBE_HINT } from "@/lib/prompts";
 import { Buffer } from "node:buffer";
 import { feedbackAccess } from "@/lib/billing/ai-access";
 import { isPro } from "@/lib/entitlements";
-import { anthropicKey, appEnv, freeAiUsage, getUserFromRequest, json, reserveAiCall, reserveCoaching, type AppUser } from "@/lib/server";
+import { anthropicKey, appEnv, freeAiUsage, getUserFromRequest, json, releaseCoaching, reserveAiCall, reserveCoaching, type AppUser } from "@/lib/server";
 
 const INTERRUPT_AFTER_MS = 3 * 60 * 1000;
 const MAX_ORIGINAL_BYTES = 20 * 1024 * 1024;
@@ -123,9 +123,10 @@ export async function POST(request: Request, context: RouteContext) {
   const existing = await readFeedback(id, user.id);
   if (existing?.status === "ready" && !regenerate) return json(dto(existing));
   if (existing?.status === "processing") return json({ error: "feedback_in_progress" }, 409);
+  const pro = isPro(user);
   const access = feedbackAccess({
-    isPro: isPro(user),
-    freeAiUsed: isPro(user) ? 0 : await freeAiUsage(user.id),
+    isPro: pro,
+    freeAiUsed: pro ? 0 : await freeAiUsage(user.id, id),
     recordingCoached: Boolean(existing?.feedback_json),
     regenerate,
   });
@@ -135,6 +136,14 @@ export async function POST(request: Request, context: RouteContext) {
   const bindings = appEnv();
   if (!bindings.AI) return json({ error: "ai_unavailable" }, 503);
   if (!(await reserveAiCall(user))) return json({ error: "ai_rate_limited" }, 429);
+  // Bind the analysis to this recording before any AI work: parallel requests cannot analyse extra
+  // recordings, and an interrupted analysis stays retryable on the same recording.
+  const reservation = await reserveCoaching(user, id);
+  if (!reservation.allowed) return json({ error: "pro_required" }, 402);
+  const failWithoutOutput = async (error: string, transcriptJson: string | null = null) => {
+    if (reservation.fresh && reservation.usageId !== null) await releaseCoaching(user, reservation.usageId);
+    return failureResponse(id, user.id, error, previous, transcriptJson);
+  };
   const now = Date.now();
   await bindings.DB.prepare(
     `INSERT INTO recording_feedback(recording_id, user_id, status, ui_locale, created_at, updated_at)
@@ -145,20 +154,18 @@ export async function POST(request: Request, context: RouteContext) {
 
   const sourceKey = recording.analysis_r2_key || recording.r2_key;
   if (!recording.analysis_r2_key && recording.size_bytes > MAX_ORIGINAL_BYTES) {
-    return failureResponse(id, user.id, "feedback_source_too_large", previous);
+    return failWithoutOutput("feedback_source_too_large");
   }
   let buffer: ArrayBuffer;
   try {
     const source = await bindings.RECORDINGS.get(sourceKey);
-    if (!source) return failureResponse(id, user.id, "transcribe_failed", previous);
+    if (!source) return failWithoutOutput("transcribe_failed");
     buffer = await source.arrayBuffer();
   } catch (error) {
     console.error("Feedback source read failed", error);
-    return failureResponse(id, user.id, "transcribe_failed", previous);
+    return failWithoutOutput("transcribe_failed");
   }
-  if (buffer.byteLength > MAX_ORIGINAL_BYTES) {
-    return failureResponse(id, user.id, "feedback_source_too_large", previous);
-  }
+  if (buffer.byteLength > MAX_ORIGINAL_BYTES) return failWithoutOutput("feedback_source_too_large");
   const planLanguage = recording.language.toLowerCase().split(/[-_]/)[0];
   const whisperInput: Record<string, unknown> = {
     audio: Buffer.from(buffer).toString("base64"),
@@ -172,13 +179,11 @@ export async function POST(request: Request, context: RouteContext) {
     words = wordsFromWhisper(result);
   } catch (error) {
     console.error("Feedback transcription failed", error);
-    return failureResponse(id, user.id, "transcribe_failed", previous);
+    return failWithoutOutput("transcribe_failed");
   }
   const transcript = annotateTranscript(words);
   const transcriptJson = JSON.stringify({ text: transcript, words });
-  if (words.length < 5) {
-    return failureResponse(id, user.id, "no_speech", previous, transcriptJson);
-  }
+  if (words.length < 5) return failWithoutOutput("no_speech", transcriptJson);
 
   const metrics = computeMetrics({
     words,
@@ -186,21 +191,9 @@ export async function POST(request: Request, context: RouteContext) {
     language: recording.language,
     durationMs: recording.duration_ms ?? words.at(-1)!.end_ms,
   });
-  let coachingUsageId: number | null = null;
-  if (anthropicKey()) {
-    const coaching = await reserveCoaching(user);
-    if (!coaching.allowed) {
-      await bindings.DB.prepare(
-        `UPDATE recording_feedback SET status = 'ready', transcript_json = ?, metrics_json = ?,
-           feedback_json = ?, error = 'coaching_limit', updated_at = ?
-         WHERE recording_id = ? AND user_id = ?`,
-      ).bind(transcriptJson, JSON.stringify(metrics), previous?.feedback_json ?? null, Date.now(), id, user.id).run();
-      return json(dto(await readFeedback(id, user.id)));
-    }
-    coachingUsageId = coaching.usageId;
-  }
+  // A coaching failure keeps the binding: the metrics were produced and the user retries on this recording.
   let feedback = null;
-  let feedbackError: string | null = anthropicKey() ? null : "coach_unavailable";
+  let feedbackError: string | null = null;
   if (anthropicKey()) {
     try {
       feedback = await generateFeedback({
@@ -218,12 +211,6 @@ export async function POST(request: Request, context: RouteContext) {
   } else {
     feedbackError = "coach_unavailable";
   }
-  if (!feedback) feedbackError = feedbackError ?? "coach_unavailable";
-  if (coachingUsageId !== null && (feedbackError !== null || !feedback)) {
-    await bindings.DB.prepare(
-      "DELETE FROM coaching_usage WHERE id = ? AND user_id = ?",
-    ).bind(coachingUsageId, user.id).run();
-  }
   const previousFeedback = previous?.feedback_json ?? null;
   const keepPreviousFeedback = !feedback && previousFeedback !== null;
   await bindings.DB.prepare(
@@ -233,7 +220,7 @@ export async function POST(request: Request, context: RouteContext) {
     transcriptJson,
     JSON.stringify(metrics),
     feedback ? JSON.stringify(feedback) : previousFeedback,
-    feedback || keepPreviousFeedback ? null : feedbackError,
+    feedback || keepPreviousFeedback ? null : feedbackError ?? "coach_unavailable",
     Date.now(),
     id,
     user.id,

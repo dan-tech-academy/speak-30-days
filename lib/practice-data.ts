@@ -45,7 +45,7 @@ export type RecordingSummary = {
 
 export type CoachingStatus =
   | { unlimited: true }
-  | { unlimited: false; limit: number; used: number; remaining: number };
+  | { unlimited: false; limit: number; used: number; remaining: number; free_recording_id: string | null };
 
 export type ViewerSummary = {
   email: string;
@@ -80,21 +80,32 @@ export async function getActivePlan(userId: string): Promise<PlanRow | null> {
     .bind(userId).first<PlanRow>();
 }
 
-export async function listPlanDays(planId: string): Promise<PlanDay[]> {
+export async function listPlanDays(planId: string, userId: string): Promise<PlanDay[]> {
   const rows = await appEnv().DB.prepare(
     `SELECT d.day_number, d.week_theme, d.title, d.goal, d.completed_local_date,
        d.script IS NOT NULL AS has_script,
-       (SELECT COUNT(*) FROM recordings r WHERE r.plan_id = d.plan_id
+       (SELECT COUNT(*) FROM recordings r WHERE r.user_id = ? AND r.plan_id = d.plan_id
          AND r.day_number = d.day_number AND r.status = 'ready') AS takes
      FROM plan_days d WHERE d.plan_id = ? ORDER BY d.day_number`,
-  ).bind(planId).all<Omit<PlanDay, "has_script"> & { has_script: number }>();
+  ).bind(userId, planId).all<Omit<PlanDay, "has_script"> & { has_script: number }>();
   return rows.results.map((row) => ({ ...row, has_script: Boolean(row.has_script) }));
 }
 
 export async function coachingStatus(user: AppUser, now = Date.now()): Promise<CoachingStatus> {
   if (isPro(user, now)) return { unlimited: true };
-  const used = await freeAiUsage(user.id);
-  return { unlimited: false, limit: FREE_AI_RECORDINGS, used, remaining: Math.max(0, FREE_AI_RECORDINGS - used) };
+  const [used, bound] = await Promise.all([
+    freeAiUsage(user.id),
+    appEnv().DB.prepare(
+      "SELECT recording_id FROM coaching_usage WHERE user_id = ? AND recording_id IS NOT NULL ORDER BY created_at LIMIT 1",
+    ).bind(user.id).first<{ recording_id: string }>(),
+  ]);
+  return {
+    unlimited: false,
+    limit: FREE_AI_RECORDINGS,
+    used,
+    remaining: Math.max(0, FREE_AI_RECORDINGS - used),
+    free_recording_id: bound?.recording_id ?? null,
+  };
 }
 
 type RecordingRow = Omit<RecordingSummary, "cleaned" | "feedback" | "media_available"> & {
@@ -196,7 +207,7 @@ export async function loadDashboard(user: AppUser): Promise<DashboardData | null
   const plan = await getActivePlan(user.id);
   if (!plan) return null;
   const [days, coaching, persona] = await Promise.all([
-    listPlanDays(plan.id),
+    listPlanDays(plan.id, user.id),
     coachingStatus(user),
     appEnv().DB.prepare("SELECT json_extract(profile_json, '$.display_name') AS display_name FROM personas WHERE user_id = ?")
       .bind(user.id).first<{ display_name: string | null }>(),
@@ -238,7 +249,7 @@ export async function loadDay(user: AppUser, dayNumber: number): Promise<DayData
   const plan = await getActivePlan(user.id);
   if (!plan) return null;
   const [days, script, takes, coaching] = await Promise.all([
-    listPlanDays(plan.id),
+    listPlanDays(plan.id, user.id),
     appEnv().DB.prepare("SELECT script FROM plan_days WHERE plan_id = ? AND day_number = ?")
       .bind(plan.id, dayNumber).first<{ script: string | null }>(),
     listDayRecordings(user, plan.id, dayNumber),

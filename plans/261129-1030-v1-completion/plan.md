@@ -1,6 +1,6 @@
 # Speak 30 Days — MVP to v1 completion
 
-Status: in progress · Branch: `claude/lucid-hopper-dcjvyu` · Started 2026-11-29
+Status: implemented, review fixes applied · Branch: `claude/lucid-hopper-dcjvyu` · Started 2026-11-29
 
 ## Outcome
 
@@ -41,12 +41,12 @@ Take the Devin-built MVP to a shippable v1 across five areas the owner named: UI
 
 | # | Phase | Status |
 |---|-------|--------|
-| 1 | Foundation: tokens, locale provider, session-aware shell, mobile nav, server data loaders | pending |
-| 2 | Core screens: dashboard, day view, feedback, library, progress | pending |
-| 3 | Onboarding, login, account page | pending |
-| 4 | Accuracy: speaking-rate table, script validation, metric units, generation lock, perf fixes | pending |
-| 5 | Business: model doc, landing, pricing, upgrade moments, owner decisions | pending |
-| 6 | Verification, review, docs, push | pending |
+| 1 | Foundation: tokens, locale provider, session-aware shell, mobile nav, server data loaders | done |
+| 2 | Core screens: dashboard, day view, feedback, library, progress | done |
+| 3 | Onboarding, login, account page | done |
+| 4 | Accuracy: speaking-rate table, script validation, metric units, generation lock, perf fixes | done |
+| 5 | Business: model doc, landing, pricing, upgrade moments, owner decisions | done |
+| 6 | Verification, review, docs, push | done |
 
 Research inputs: `plans/reports/researcher-261129-1025-speaking-rate-norms.md`, `plans/reports/researcher-261129-1025-business-model-benchmarks.md`.
 
@@ -54,4 +54,6 @@ Research inputs: `plans/reports/researcher-261129-1025-speaking-rate-norms.md`, 
 
 - vinext parity gaps (React `cache`, `not-found`) — verify in dev before relying on them.
 - Background generation on Workers is time-limited — prefer client-triggered prefetch with a DB claim lock over `waitUntil`.
-- Migration 0007 must be applied before deploy; D1 Time Travel covers rollback.
+- Migrations 0007 and 0008 must be applied before deploy; D1 Time Travel covers rollback.
+
+Review: `plans/reports/code-reviewer-261129-1150-v1-review.md` (9 of 10 findings fixed; VietQR old-price orders await an owner decision).

@@ -37,7 +37,7 @@ export function Account({
   const [currentPersona, setCurrentPersona] = useState(persona);
   const usage = viewer.storage_quota_bytes ? Math.min(1, viewer.storage_used_bytes / viewer.storage_quota_bytes) : 0;
   const until = viewer.pro_until
-    ? new Date(viewer.pro_until).toLocaleDateString(locale === "vi" ? "vi-VN" : "en-US", { day: "numeric", month: "long", year: "numeric" })
+    ? new Date(viewer.pro_until).toLocaleDateString(locale === "vi" ? "vi-VN" : "en-US", { day: "numeric", month: "long", year: "numeric", timeZone: viewer.timezone })
     : null;
 
   async function saveReminder(update: { reminder_enabled?: boolean; reminder_hour?: number }) {
@@ -104,7 +104,7 @@ export function Account({
           <span className="account-icon"><SparkleIcon size={19} /></span>
           <div>
             <h2 id="membership-title" className="card-title">{viewer.is_pro ? "Pro" : t("Gói miễn phí", "Free plan")}</h2>
-            <p className="muted">{viewer.is_pro
+            <p className="muted" suppressHydrationWarning>{viewer.is_pro
               ? t(`Nhận xét AI không giới hạn · 50 GB · đến ${until}`, `Unlimited AI feedback · 50 GB · until ${until}`)
               : coaching.unlimited || coaching.remaining > 0
                 ? t("Nhận xét AI cho bản ghi đầu tiên · 1 GB lưu trữ", "AI feedback on your first take · 1 GB storage")

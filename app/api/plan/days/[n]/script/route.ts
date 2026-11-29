@@ -1,6 +1,6 @@
 import { generateScript } from "@/lib/claude";
 import { getDayAvailability } from "@/lib/progress";
-import { SCRIPT_CLAIM_STALE_MS, decideScriptRequest } from "@/lib/script-claim";
+import { SCRIPT_CLAIM_HEARTBEAT_MS, SCRIPT_CLAIM_STALE_MS, decideScriptRequest } from "@/lib/script-claim";
 import { anthropicKey, appEnv, getUserFromRequest, json, reserveAiCall, todayForUser } from "@/lib/server";
 
 type RouteContext = { params: Promise<{ n: string }> };
@@ -15,7 +15,7 @@ type DayRow = {
 };
 
 const WAIT_STEP_MS = 2_000;
-const WAIT_LIMIT_MS = 110_000;
+const WAIT_LIMIT_MS = 150_000;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -39,7 +39,8 @@ export async function POST(request: Request, context: RouteContext) {
   const day = days.results.find((row) => row.day_number === dayNumber);
   if (!day) return json({ error: "day_not_found" }, 404);
   const hasRecordings = regenerate
-    ? Boolean(await db.prepare("SELECT 1 FROM recordings WHERE plan_id = ? AND day_number = ? LIMIT 1").bind(plan.id, dayNumber).first())
+    ? Boolean(await db.prepare("SELECT 1 FROM recordings WHERE user_id = ? AND plan_id = ? AND day_number = ? LIMIT 1")
+      .bind(user.id, plan.id, dayNumber).first())
     : false;
 
   const decision = decideScriptRequest({
@@ -83,17 +84,33 @@ export async function POST(request: Request, context: RouteContext) {
   if (!personaRow) { await releaseClaim(); return json({ error: "persona_required" }, 400); }
   if (!anthropicKey()) { await releaseClaim(); return json({ error: "ai_unavailable" }, 503); }
   if (!(await reserveAiCall(user))) { await releaseClaim(); return json({ error: "ai_rate_limited" }, 429); }
+  // Keep the claim fresh while Claude writes, so a long generation is never mistaken for an abandoned one.
+  const heartbeat = setInterval(() => {
+    void db.prepare(
+      "UPDATE plan_days SET script_started_at = ? WHERE plan_id = ? AND day_number = ? AND script_started_at IS NOT NULL",
+    ).bind(Date.now(), plan.id, dayNumber).run().catch(() => undefined);
+  }, SCRIPT_CLAIM_HEARTBEAT_MS);
   try {
     const previousTitles = days.results.filter((row) => row.day_number < dayNumber).map((row) => row.title);
     const result = await generateScript(JSON.parse(personaRow.profile_json), plan.language, day, previousTitles);
-    await db.prepare(
+    clearInterval(heartbeat);
+    // A rewrite never lands once a take exists: someone may have started recording on the old script.
+    const written = await db.prepare(
       `UPDATE plan_days SET script = ?, script_started_at = NULL
-       WHERE plan_id = ? AND day_number = ? AND (script IS NULL OR ? = 1)`,
-    ).bind(result.script, plan.id, dayNumber, regenerate ? 1 : 0).run();
+       WHERE plan_id = ? AND day_number = ? AND (script IS NULL OR ? = 1)
+         AND (? = 0 OR NOT EXISTS (
+           SELECT 1 FROM recordings WHERE user_id = ? AND plan_id = ? AND day_number = ?
+         ))`,
+    ).bind(result.script, plan.id, dayNumber, regenerate ? 1 : 0, regenerate ? 1 : 0, user.id, plan.id, dayNumber).run();
+    if (regenerate && !written.meta.changes) {
+      await releaseClaim();
+      return json({ error: "has_recordings" }, 409);
+    }
     const saved = await db.prepare("SELECT script FROM plan_days WHERE plan_id = ? AND day_number = ?")
       .bind(plan.id, dayNumber).first<{ script: string }>();
     return json({ script: saved?.script ?? result.script });
   } catch (error) {
+    clearInterval(heartbeat);
     await releaseClaim();
     if (error instanceof Response) return error;
     console.error("Script generation failed", error);

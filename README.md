@@ -70,7 +70,7 @@ npm run deploy
 
 Media cleaning is enabled by default in development and disabled by default in production. To deploy the media stack, the Cloudflare account must be on Workers Paid; build/deploy with `ENABLE_MEDIA=1`. The media worker and container deploy with the main app's build. Apply migration `0003_recording_versions.sql` to the remote D1 database before deploying.
 
-Before deploying this version, apply `0007_script_generation.sql` (adds `plan_days.script_started_at`, used by the script claim lock). It only adds a column; D1 Time Travel can restore the database if anything goes wrong.
+Before deploying this version, apply `0007_script_generation.sql` (adds `plan_days.script_started_at`, used by the script claim lock) and `0008_coaching_recording.sql` (binds each AI analysis to its recording for the free-plan rule). Both only add a column and an index; D1 Time Travel can restore the database if anything goes wrong.
 
 Configure the D1 and R2 bindings using the names in `cloudflare.config.ts`. Add the production sender address in `EMAIL_FROM` and bind Cloudflare Email Service as `EMAIL`; verify/configure the sender in the Cloudflare dashboard first. `APP_ENV` defaults to `production`, where email OTP delivery is enabled. Claude defaults to `claude-opus-5-5` with high reasoning effort; set `ANTHROPIC_MODEL` as a Worker text binding to override the model.
 
