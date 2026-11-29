@@ -24,5 +24,5 @@ export default async function DayPage({
   const autoFeedbackId = typeof query.feedback === "string" && data.takes.some((take) => take.id === query.feedback)
     ? query.feedback
     : null;
-  return <DayView data={data} autoFeedbackId={autoFeedbackId} />;
+  return <DayView key={dayNumber} data={data} autoFeedbackId={autoFeedbackId} />;
 }
