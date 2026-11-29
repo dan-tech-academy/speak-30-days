@@ -1,6 +1,6 @@
 # Speak 30 Days — redesign
 
-Status: look redone under the owner's three rules on all 31 artboards (canvas version 17, 2026-11-29); waiting for the owner's review · Branch: `claude/friendly-einstein-y2swef` · Started 2026-11-29
+Status: third pass in progress after the owner's review of the second look (English only, no eyebrows, no over-explaining, no dot separators, one path) · Branch: `claude/friendly-einstein-y2swef` · Started 2026-11-29
 Canvas: https://claude.ai/artifact/UEr6Hr8uNeLaxPmEvbQRsn (private to the owner)
 
 ## Outcome
@@ -13,14 +13,15 @@ A completely new UI, UX and content design for Speak 30 Days, presented on a des
 - **Problems to solve thoroughly**: all four. Too long before the first take; the daily loop spans three pages; the Free plan gives no reason to return; feedback is wordy and detached from the video.
 - **Features to add**: progress without AI for Free (streak calendar, duration against 90 seconds, a three-question self-check), rest days that keep the streak (2 per plan), a day 1 → day 30 share card (numbers only). **Not chosen**: speaking from bullet points; scripts stay verbatim.
 - **Look**: first "Lên sóng" (camera as hero), then rejected in review the same day: one typeface (Be Vietnam Pro), no hairlines, a clean modern look in the manner of Apple's interfaces.
-- Kept without asking: the name Speak 30 Days, the prices and Free/Pro packaging decided on 2026-11-29 (`docs/business-model.md`), Vietnamese first with English to follow, phone first.
+- **Review of the second look (comments on the canvas and one message, 2026-11-29)**: the product is English only and Vietnamese is no longer supported; no eyebrows; no over-explaining; no dot separators; one path on the marketing pages; two exact strings. The rules are written out under "Copy and layout rules".
+- Kept without asking: the name Speak 30 Days, the prices and Free/Pro packaging decided on 2026-11-29 (`docs/business-model.md`), phone first. The earlier "Vietnamese first" is superseded by the English-only decision.
 
 ## Constraints
 
 - Everything drawn must be buildable on the current stack (vinext on Workers, D1, R2, Workers AI Whisper, Claude) with additive migrations only.
 - No fabricated testimonials, user counts or reviews. Missing facts are visible placeholders in square brackets.
 - Prices and packaging come from `lib/billing/plans.ts`; the design does not change them. Recording clean-up is listed only when the media stack is enabled.
-- Every string will need an English version at implementation; the canvas is drawn in Vietnamese.
+- The product and the canvas are English only.
 - Text contrast at least 4.5:1; touch targets at least 44px; no emoji as UI; no fake status bars.
 - One typeface and no borders or hairlines anywhere (owner's rules).
 - The look is original work in a clean modern manner; no Apple trademark, typeface, icon set or product screen is copied.
@@ -38,6 +39,7 @@ A completely new UI, UX and content design for Speak 30 Days, presented on a des
 4. A Free account has something to see and a reason to return every day without AI.
 5. AI feedback leads with one thing to do tomorrow, pins fillers and long pauses to the timeline, and folds the rest.
 6. Each artboard renders locally without errors or horizontal overflow, loads Be Vietnam Pro only and draws no border or hairline.
+7. No artboard carries Vietnamese text, an eyebrow, a dot separator, a second path beside a main marketing action, or copy that fails the over-explaining rule.
 
 ## Design language
 
@@ -70,129 +72,143 @@ Both data pairs pass the dataviz validator on every surface they sit on. Every t
 
 **Where a ring survives.** Nothing on the canvas draws an outline: the code box being typed in is a tinted fill with a caret, a selected option is a tinted tile, the record button is a solid white disc with a red core, and a chart's target is a soft filled track like the meter and gauge tracks. The one ring left in the kit is the keyboard focus indicator (`:focus-visible`), which appears only while someone moves through the page with the keyboard and is required for them to see where they are.
 
-**Voice.** A calm crew member talking to the presenter. Short sentences, concrete numbers, no hype, no exclamation chains. The app says "bạn"; scripts say "tôi".
+**Voice.** A calm crew member talking to the presenter. Short sentences, concrete numbers, no hype. The app says "you"; scripts say "I".
 
-| Term | Meaning |
+| Term | Use |
 |---|---|
-| lên sóng | to record a take ("go on air") |
-| lần ghi | a take |
-| kịch bản | the script |
-| máy nhắc chữ | the teleprompter (say "máy nhắc chữ (teleprompter)" once on the landing page) |
-| HLV AI | the AI coach; "nhận xét" is its feedback |
-| từ đệm / khoảng lặng dài / bám kịch bản / tốc độ | fillers / long pauses / script coverage / pace |
-| chuỗi N ngày liên tiếp | the streak |
-| ngày nghỉ | a rest day that keeps the streak |
-| Hành trình | the journey tab (plan, recordings and progress) |
+| record | the main action ("Record Day 9") and the second session step |
+| take | one recording of a day |
+| script | the text of the day; the teleprompter scrolls it |
+| AI coach, "Coach" | the voice of the feedback ("Coach: hold a full beat after your opening line.") |
+| filler words, long pauses, on script, pace | the four measures; pace is in wpm (words per minute) |
+| day streak | "8-day streak" |
+| rest day | a day off that keeps the streak |
+| Today, Journey, Me | the three tabs |
+| Prep, Record, Review, Feedback | the four session steps |
 
-Formats: dates "Chủ nhật, 29 tháng 11"; clock "20:00"; durations "01:28"; decimals with a comma ("2,7").
+Formats: dates "Nov 28" and "Dec 29, 2026"; clock "8:00 PM"; durations "01:28"; decimals with a point ("2.7"); prices "$99" and "2,499,000₫"; day numbers without a leading zero ("Day 9", "Day 9 of 30"); quoted words in typographic quotes (“um”).
 
 ## Information architecture
 
-Three tabs instead of four: **Hôm nay** · **Hành trình** · **Tôi**. Hành trình merges the old plan grid, Library and Progress (they overlapped: both showed day 1 against the latest take).
+Three tabs: **Today**, **Journey**, **Me**. Journey merges the old plan grid, Library and Progress (they overlapped: both showed day 1 against the latest take).
 
-The daily session is a full-screen flow with a four-step rundown and no tab bar: **Chuẩn bị** (script, today's skill, yesterday's coach note, video or audio) → **Lên sóng** (studio) → **Xem lại** (keep or retake) → **Nhận xét** (AI result, or the self-check on Free). It ends on the Hôm nay tab in its done state.
+The daily session is a full-screen flow with a four-step rundown and no tab bar: **Prep** (script, today's skill, yesterday's coach note, video or audio), **Record** (studio), **Review** (keep or retake), **Feedback** (AI result, or the self-rating on Free). It ends on the Today tab in its done state.
 
-Onboarding: sign in → goal (one tap) → about you (three short answers, or paste from your AI) → language and reminder → camera and microphone check while the plan is written → plan ready → day 1. The eleven-field profile review becomes a three-line summary with an edit link.
+Onboarding: sign in, goal (one tap), about you (three short answers, or paste from your AI), language and reminder, camera and microphone check while the plan is written, plan ready, day 1. The eleven-field profile review becomes a three-line summary with an edit link.
+
+## Copy and layout rules (owner's review, round 3)
+
+Seven instructions from the owner on 2026-11-29. Each applies to every artboard.
+
+1. **English only.** Every string on every artboard is English. Vietnamese is no longer supported: there is no language switch and no Vietnamese sample content.
+2. **No eyebrows.** No small line (a label, caption, chip, date, status or step name) sits above a headline, or as the first line of a tile above its title. Information the screen needs moves into the headline, after it, or into the app bar or session bar; the rest is deleted. The name of a group above tiles or a list is a real heading (`title`, 17px semibold in ink), never a small gray label. In a stat tile the value comes first and its name follows. Form field labels, table column headers, chart titles, chips on the camera, the session steps and tab labels are not eyebrows.
+3. **No over-explaining.** A block states its value or its action in a headline. A supporting line is allowed only when it gives a fact the person needs to decide or act (a price, a time, a limit, what happens to their data, something that cannot be undone), and it is one short sentence. Deleted: lead paragraphs that restate or elaborate the headline, captions that explain how the interface works, reassurance, descriptions of what the system is doing, tips, second sentences in tiles and option sub-lines. Nothing new is written to replace what is removed.
+4. **No dot separators.** The characters "·" and "•" never separate two pieces of text, in copy or in accessibility labels. Two facts are two elements with space between them, or one phrase with a comma or a colon; the second fact is dropped when it is not needed.
+5. **One path.** Next to a main action on the marketing pages there is no second link or button leading somewhere else. Navigation and the two payment methods are not second paths.
+6. **Hero fact.** The third fact under the landing page's main action reads "Record yourself".
+7. **Pricing comparison.** The comparison block on the pricing page is headed "Pro helps you be Pro" and carries no lead.
 
 ## Sample content (use exactly these values)
 
-**Persona.** Minh Anh, a software engineer of 5 years and a mother, building an app that teaches children aged 6 to 10 to read English. Audience: parents of 6 to 10 year olds. Goal: product videos and a personal channel. Email `minhanh@example.com`, time zone Asia/Ho_Chi_Minh, reminder 20:00, scripts in Vietnamese, Pro until 29 tháng 12, 2026.
+One persona and one moment in time across every artboard, so the screens read as one account.
 
-**Timeline.** Plan started 21/11/2026. Days 1 to 8 recorded on 21 to 28/11. Today is Chủ nhật, 29 tháng 11: day 9, week 2 (Kể chuyện). Streak 8. Rest days left 2/2. Totals: 12 takes, 17 minutes on air, 312 MB stored.
+**Persona.** Minh Anh, a software engineer of 5 years, building an app that teaches kids aged 6 to 10 to read English. Audience: parents of kids aged 6 to 10 who want their child to enjoy reading. Goal: product videos and a personal channel. Email minhanh@example.com. Time zone Asia/Ho Chi Minh. Script language: English.
 
-**Weeks.** Tuần 1 · Giới thiệu bản thân ("Bạn là ai, làm gì và vì sao.") days 1–7. Tuần 2 · Kể chuyện ("Tình huống, nút thắt, bước ngoặt, bài học.") days 8–14. Tuần 3 · Nêu quan điểm ("Chọn một lập trường và bảo vệ nó.") days 15–21. Tuần 4 · Thuyết phục và nhìn lại ("Kêu gọi hành động; Ngày 30 nhìn lại hành trình.") days 22–30.
+**Now.** The plan started on Nov 21, 2026. Today is Sunday, Nov 29: day 9 of 30, an 8-day streak, 2 of 2 rest days left, 12 takes, 17 minutes on camera. Reminder at 8:00 PM. Pro until Dec 29, 2026; storage 312 MB of 50 GB.
 
-**Day titles.** 01 Tôi là ai và vì sao tôi ở đây · 02 Một ngày làm việc của tôi · 03 Ứng dụng tôi đang xây, nói trong 90 giây · 04 Vì sao tôi chọn làm cho trẻ em · 05 Điều tôi giỏi nhất và học nó từ đâu · 06 Người tôi muốn giúp là ai · 07 Lời chào tôi sẽ dùng cho mọi video · 08 Vì sao con gái tôi ghét đọc sách · 09 Buổi demo hỏng trước 40 phụ huynh · 10 Lần đầu tôi nói «không» với khách hàng · 11 Dòng code tôi xoá sau ba tháng viết · 12 Người thầy dạy tôi cách giải thích · 13 Đêm trước ngày ra mắt · 14 Bức thư từ một phụ huynh · 15 Trẻ không lười đọc, sách chọn sai · 30 Ngày 1 và hôm nay: tôi đã thay đổi gì.
+**Weeks.** Week 1: Introduce yourself (days 1 to 7). Week 2: Tell a story (8 to 14). Week 3: Take a stand (15 to 21). Week 4: Persuade and look back (22 to 30).
 
-**Skills.** Day 1: "Nhìn ống kính và nói trọn câu đầu tiên." Day 8: "Mở đầu bằng một câu hỏi." Day 9: "Dựng nút thắt trong 15 giây đầu." Day 10: "Dừng một nhịp trước bước ngoặt."
+**Day titles.** 1 Who I am and why I'm here. 2 A day in my work. 3 The app I'm building, in 90 seconds. 4 Why I build for kids. 5 What I'm best at and where I learned it. 6 Who I want to help. 7 The hello I'll use in every video. 8 Why my daughter hated reading. 9 The demo that broke in front of 40 parents. 10 The first time I said no to a client. 11 The code I deleted after three months. 12 The teacher who taught me to explain. 13 The night before launch. 14 A letter from a parent. 30 Day 1 and today: what changed.
 
-**Day 9 script** (240 tiếng, about 01:30, target 160 tiếng/phút):
+**Skills.** Day 1: "Look at the lens and finish your first sentence." Day 8: "Open with a question." Day 9: "Build the tension in the first 15 seconds." Day 10: "Pause one beat before the turn."
 
-> Hai năm trước, tôi đứng trước bốn mươi phụ huynh, bấm nút mở ứng dụng, và màn hình trắng xoá.
+**Day 9 script** (210 words, 01:30, so the target pace is 140 wpm):
+
+> Two years ago I stood in front of forty parents, tapped to open the app, and the screen went white.
 >
-> Tôi là Minh Anh, kỹ sư phần mềm. Hôm đó là buổi ra mắt đầu tiên của ứng dụng dạy trẻ đọc tiếng Anh mà nhóm tôi làm suốt tám tháng.
+> I'm Minh Anh, a software engineer. That day was the first launch of the reading app my team had built for eight months.
 >
-> Tôi đã tập bài nói rất kỹ. Tôi thuộc từng câu, từng nút bấm. Nhưng tôi chưa từng tập cho lúc mọi thứ hỏng.
+> I had rehearsed every line. I knew every sentence and every button. But I had never rehearsed for the moment it all breaks.
 >
-> Tôi bấm lại. Vẫn trắng. Ba mươi giây im lặng. Tôi nghe rõ tiếng quạt trần. Một bé gái ở hàng đầu hỏi: «Cô ơi, máy cô bị ốm à?»
+> I tapped again. Still white. Thirty seconds of silence. I could hear the ceiling fan. A little girl in the front row asked, “Miss, is your computer sick?”
 >
-> Cả phòng bật cười. Và tôi cười theo.
+> The whole room laughed. And I laughed with them.
 >
-> Tôi gập máy lại, kể cho các phụ huynh nghe vì sao con gái tôi ghét đọc sách, và vì sao tôi làm ứng dụng này. Tôi kể về những buổi tối hai mẹ con giằng co vì một trang sách. Không slide. Không demo.
+> I closed the laptop and told the parents why my daughter hated reading, and why I built this app. I told them about the evenings we fought over a single page. No slides. No demo.
 >
-> Cuối buổi, mười hai gia đình đăng ký dùng thử. Nhiều hơn mọi buổi demo trơn tru sau đó. Có người ở lại hỏi chuyện đến tận lúc tắt đèn.
+> By the end, twelve families signed up for the trial. More than any smooth demo since. Some stayed until the lights went off.
 >
-> Buổi hôm đó dạy tôi nhiều hơn tám tháng viết code. Người ta không nhớ sản phẩm chạy mượt thế nào. Người ta nhớ bạn đã nói gì khi nó không chạy.
+> That day taught me more than eight months of writing code. People don't remember how smoothly your product ran. They remember what you said when it didn't.
 >
-> Lần tới, khi mọi thứ hỏng trước đám đông, đừng xin lỗi quá ba giây. Hãy kể lý do bạn đứng ở đó.
+> Next time everything breaks in front of a crowd, don't apologize for more than three seconds. Tell them why you're standing there.
 
-**Day 9, take 1 (AI result).** Duration 01:28. Pace 171 tiếng/phút against a target of 160: "Đúng nhịp". Fillers 4 (2,7 mỗi phút). Long pauses 1 (longest 2,1 giây). Coverage 94%.
-Moments on the 88-second timeline: 00:03 «ờ» trước «bốn mươi» · 00:16 «ờ» trước «tám tháng» · 00:38 lặng 2,1 giây sau «tiếng quạt trần» · 00:52 «ừm» giữa câu · 01:05 «ờ» trước «mười hai».
-Summary: "Bạn kể chuyện có hình ảnh và giữ nhịp tốt ở nửa sau. Nửa đầu còn vội, nhất là câu mở."
-One thing for tomorrow: "Hít một hơi trước mỗi con số thay vì nói «ờ»."
-Worked well: "Bạn dừng hơn một giây sau «màn hình trắng xoá», đúng như lời dặn hôm qua." · "Câu hỏi của bé gái được đọc chậm và rõ, tạo đúng nút thắt."
-Three fixes (title · what happened · drill):
-1. «Ờ» trước các con số · "Ba trong bốn từ đệm rơi ngay trước con số: «ờ bốn mươi», «ờ tám tháng», «ờ mười hai»." · "Gạch chân mọi con số trong kịch bản. Đọc riêng ba câu có số, mỗi câu hai lần, hít vào trước con số."
-2. Khoảng lặng 2,1 giây giữa đoạn · "Sau «tiếng quạt trần» bạn ngừng 2,1 giây rồi mới đọc tiếp. Nghe như quên chữ." · "Đọc nối hai câu đó ba lần, mắt đi trước miệng nửa dòng."
-3. Bỏ sót câu chốt · "Bạn bỏ qua «đừng xin lỗi quá ba giây», nên phần kết thiếu lời khuyên chính." · "Đọc riêng đoạn kết hai lần trước khi ghi."
+**Day 9, take 1 (AI result).** Length 01:28. Pace 150 wpm against a target of 140: on target (the gauge dot stays at 58.6%, the zone at 37.5% with a width of 25%). Filler words 4 (2.7 a minute; yesterday 2.0). Long pauses 1 (2.1 s). On script 94%.
+Moments on the 88-second timeline (positions 3.4%, 18.2%, 43.2% with a width of 2.4%, 59.1%, 73.9%): 00:03 “um” before “forty”; 00:16 “uh” before “eight months”; 00:38 a 2.1 s pause after “the ceiling fan”; 00:52 “um” mid-sentence; 01:05 “uh” before “twelve”.
+Summary: "You tell the story in pictures and hold the pace in the second half."
+One thing for tomorrow: "Tomorrow: take a breath before every number instead of saying “um”."
+What worked: "You paused a full second after “the screen went white”." and "The little girl's question was slow and clear."
+Three fixes (title, what happened, drill):
+1. “Um” before numbers. "Three of four fillers fall right before a number: “um forty”, “uh eight months”, “uh twelve”." Drill: "Underline every number. Read the three number sentences twice, breathing in before the number."
+2. A 2.1 s pause mid-paragraph. "After “the ceiling fan” you stopped for 2.1 seconds." Drill: "Read those two sentences together three times, eyes half a line ahead."
+3. The closing line was skipped. "You skipped “don't apologize for more than three seconds”." Drill: "Read the last paragraph twice before you record."
 
-**Day 8 (yesterday).** Two takes on 28/11: lần 1 01:38 at 20:06, lần 2 01:31 at 20:14 with 174 tiếng/phút, 3 từ đệm, 96%. Its note for the next day: "Dừng trọn một nhịp sau câu mở rồi mới nói tiếp."
+**Day 8 (yesterday).** Two takes on Nov 28: take 1 01:38 at 8:06 PM; take 2 01:31 at 8:14 PM with 152 wpm, 3 fillers, 96% on script. Its note for the next day: "Hold a full beat after your opening line."
 
-**Day 1.** 01:52, 138 tiếng/phút (chậm hơn mục tiêu 16%), 9 từ đệm (4,8 mỗi phút), 5 khoảng lặng dài, 88%.
+**Day 1.** 01:52, 121 wpm (14% slow), 9 fillers (4.8 a minute), 5 long pauses, 88% on script.
 
-**Series, days 1 to 9.** Fillers per minute 4,8 · 4,1 · 4,4 · 3,6 · 3,2 · 3,5 · 2,9 · 2,0 · 2,7. Pace 138 · 149 · 156 · 158 · 163 · 170 · 168 · 174 · 171 (target about 160 to 165). Long pauses 5 · 4 · 4 · 3 · 2 · 3 · 2 · 1 · 1. Coverage 88 · 90 · 91 · 93 · 92 · 95 · 95 · 96 · 94. Self-rated confidence (1 to 5) 2 · 2 · 3 · 3 · 3 · 4 · 3 · 4 · 4. Duration 01:52 · 01:44 · 01:39 · 01:38 · 01:35 · 01:30 · 01:32 · 01:31 · 01:28.
+**Series, days 1 to 9.** Filler words a minute 4.8, 4.1, 4.4, 3.6, 3.2, 3.5, 2.9, 2.0, 2.7. Pace 121, 130, 137, 138, 143, 149, 147, 152, 150 (target 140). Long pauses 5, 4, 4, 3, 2, 3, 2, 1, 1. On script 88, 90, 91, 93, 92, 95, 95, 96, 94. Self-rated confidence (1 to 5) 2, 2, 3, 3, 3, 4, 3, 4, 4. Length 01:52, 01:44, 01:39, 01:38, 01:35, 01:30, 01:32, 01:31, 01:28.
+On the phone pace chart (y = 80 − (wpm − 100) × 0.7): points 40,65.3 49.59,59 59.17,54.1 68.76,53.4 78.34,49.9 87.93,45.7 97.52,47.1 107.1,43.6 116.69,45; the target track sits at y 49 to 55.
 
-**Day 30 (completion).** 30/30 days, 37 takes, 44 minutes on air, 2 rest days used. Fillers 4,8 → 1,2 mỗi phút; pace chậm 16% → đúng nhịp; long pauses 5 → 1; confidence 2 → 4; day 30 take 01:29.
+**Day 30 (completion).** 30/30 days, 37 takes, 44 minutes on camera, 2 rest days used. Filler words 4.8 → 1.2 a minute; pace 14% slow → on target; long pauses 5 → 1; confidence 2 → 4; day 30 take 01:29.
 
-**Prices.** Written with the "₫" sign, as `formatVnd` in `lib/billing/plans.ts` does (Be Vietnam Pro has the glyph). Pro 500.000₫ mỗi tháng or 2.499.000₫ mỗi năm (tiết kiệm 58%, about 208.000₫ mỗi tháng); by card $19 or $99 (tiết kiệm 57%). VietQR is prepaid, never renews by itself, and periods stack; cards renew and can be cancelled any time. Free: the whole 30-day plan and daily scripts, the voice-following teleprompter, video or audio, AI feedback on the first take, self-check and basic progress, 2 rest days, the share card, reminders, 1 GB. Pro adds AI feedback on every take with the marked timeline, three fixes with drills, full progress charts, and 50 GB.
+**Prices.** The interface is English, so the dollar price leads and the VietQR price follows. Pro is $19 a month or $99 a year (save 57%) by card; by VietQR it is 500,000₫ a month or 2,499,000₫ a year. Cards renew and can be cancelled any time; VietQR is prepaid, never renews, and periods stack. Free is $0: the whole 30-day plan and daily scripts, the voice-following teleprompter, video or audio, AI feedback on the first take, self-rating and basic progress, 2 rest days, the share card, reminders, 1 GB. Pro adds AI feedback on every take with the marked timeline, three fixes with drills, full progress charts and 50 GB.
+Comparison rows (Free, Pro): "30-day plan with a script every day" (Yes, Yes); "Voice-following teleprompter, video or audio" (Yes, Yes); "Self-rating, streak calendar, 2 rest days" (Yes, Yes); "AI coach feedback" (First take, Every take); "Timeline marked with fillers and pauses" (First take, Every take); "Progress charts from AI measurements" (Day 1 only, Every day); "Storage" (1 GB, 50 GB).
 
 ## Screens
 
-Phone artboards are 390 wide; the height is the viewport (844) or the content. Every artboard starts from `Main.dc.html` as the reference for structure, head lines and class use.
+Phone artboards are 390 wide; the height is the viewport (844) or the content. `Main.dc.html` is the reference for structure, head lines, class use and for how little copy a screen carries. The strings below are the copy; nothing is added around them.
 
-These specs fix the content, order and behaviour of each screen. Their style words date from the first look and read as follows in the second direction: an *ink* or *signal* button is the screen's blue main action (black or white only for a second strong action); a *line* button is a tonal gray pill; a *studio slate* is a black rounded tile; *frames* and calendar cells are rounded day tiles; a *tally* is the red recording dot; rules, dashed cells and grids are gone, replaced by tone, spacing and soft tracks.
+### Start
 
-### Bắt đầu
+- **01 `Login`** (interactive, two states). Email step: a black tile with the title "Day 1 starts with an email."; field "Email" holding minhanh@example.com; main action "Send sign-in code"; three facts with checks: "A 30-day plan written for you", "AI feedback on your first take, free", "Private recordings, only you can watch". Code step: back link "Use another email"; title "Check your inbox."; one line "We sent a 6-digit code to minhanh@example.com. It is valid for 10 minutes."; field "Sign-in code" with six boxes (4, 8, 1, 9 typed, the fifth active); main action "Confirm and continue"; quiet "Resend in 24 seconds".
+- **02 `OnbGoal`** (interactive). Three step bars "Goal", "About you", "Schedule"; "Step 1 of 3" beside the brand. Title "What do you want to be on camera for?"; one line "Pick one or more."; four options without sub-lines: "Build a personal brand" (selected), "Create content", "Practice spoken English", "Speak up in meetings"; dock "Continue".
+- **03 `OnbAbout`**. "Step 2 of 3". Title "Tell the AI about you."; switch "Quick answers" (on) and "Paste from your AI"; three filled fields: "What should we call you?" with "Minh Anh"; "What do you do, and what are you working on?" with "Software engineer for 5 years, building an app that teaches kids aged 6 to 10 to read English."; "Who are you talking to, and what do they need?" with "Parents of kids aged 6 to 10 who want their child to enjoy reading."; a fold "Add more (optional)" open with two empty fields: "A moment you remember" (placeholder "A failure, a turning point, a lesson.") and "A belief you hold" (placeholder "Something most people in your field get wrong."); dock "Continue".
+- **04 `OnbSetup`**. "Step 3 of 3". Title "Language and recording time."; three tiles: field "Script language" showing "English"; field "Remind me to record at" with 7:00 AM, 12:00 PM, 8:00 PM (on), 10:00 PM and "Other", and a switch row "Email me every day" (on); a row "Time zone" with "Asia/Ho Chi Minh" and the action "Change"; dock "Create my 30-day plan".
+- **05 `OnbCheck`** (black). "The AI is writing your plan" with the counting clock 00:24 and a progress track at 40%; the camera with the teleprompter line "Hello, I'm Minh Anh. This is my first day on camera." (first words read, one word current); a glass checklist: "Camera is on" (done), "Mic is clear" (done), "Text follows your voice" (pending); switch "Video" (on) and "Audio only"; a disabled button "Writing your plan 40%".
+- **06 `OnbReady`**. "Done 3 of 3". A black tile with the title "Minh Anh's 30 days." and the four-row mini sheet of days 1 to 30 (day 1 blue); heading "4 weeks" with four numbered rows ("Week 1: Introduce yourself" and so on); heading "First 3 days" with day 1 (today), day 2 and day 3 (locked); a tile headed "What the AI knows about you" with Work "Software engineer", Audience "Parents of kids aged 6 to 10", Goal "Product videos, personal channel" and the link "Edit profile"; dock "Record Day 1" with one line "Your first take gets AI feedback, free."
 
-- **01 `Login`** (interactive, two states). Email step: label "Bắt đầu miễn phí", title "Ngày 1 bắt đầu bằng một email.", text "Nhập email để nhận mã đăng nhập 6 số. Không mật khẩu, không cần thẻ.", field "Địa chỉ email", ink button "Gửi mã đăng nhập", three facts with check icons ("Lộ trình 30 ngày viết riêng cho bạn", "AI nhận xét bản ghi đầu tiên, miễn phí", "Bản ghi riêng tư, chỉ bạn xem được"). Code step: "Dùng email khác" back link, title "Kiểm tra hộp thư.", text "Mã 6 số đã gửi tới minhanh@example.com. Mã có hiệu lực 10 phút. Không thấy thì xem mục Spam hoặc Quảng cáo.", six code boxes, ink button "Xác nhận và tiếp tục", quiet "Gửi lại mã sau 24 giây".
-- **02 `OnbGoal`**. Step 1 of 3. Title "Bạn muốn lên hình để làm gì?", hint "Chọn một hoặc nhiều. Lộ trình và ví dụ sẽ theo mục tiêu này." Four option cards: "Xây thương hiệu cá nhân" / "Video sản phẩm, chia sẻ nghề, gọi vốn." (selected) · "Làm nội dung" / "TikTok, Reels, YouTube." · "Luyện nói tiếng Anh" / "Kịch bản tiếng Anh, nhận xét tiếng Việt." · "Tự tin khi họp và thuyết trình" / "Họp online, phỏng vấn, báo cáo." Dock: ink "Tiếp tục".
-- **03 `OnbAbout`**. Step 2 of 3. Title "Kể về bạn, AI viết kịch bản từ đó.", hint "AI chỉ dùng điều bạn kể, không bịa thêm. Càng cụ thể, kịch bản càng giống bạn." Segmented "Trả lời nhanh" (on) / "Dán từ AI của bạn". Three required fields filled with the persona: "Bạn muốn được gọi là gì?", "Bạn làm gì, đang làm dự án nào?", "Bạn muốn nói với ai? Họ cần gì ở bạn?". A fold "Thêm chất liệu (không bắt buộc)" open with two empty fields: "Một trải nghiệm đáng nhớ" (placeholder "Một thất bại, bước ngoặt hay bài học. Càng cụ thể càng tốt.") and "Một quan điểm bạn tin chắc" (placeholder "Điều bạn thấy nhiều người trong nghề hiểu sai."). Dock: a line with a check "Đủ chất liệu để viết kịch bản" and ink "Tiếp tục".
-- **04 `OnbSetup`**. Step 3 of 3. Title "Ngôn ngữ và giờ lên sóng." Field "Ngôn ngữ của kịch bản" (select showing "Tiếng Việt"; hint "Bạn đọc nguyên văn kịch bản bằng ngôn ngữ này, khoảng 90 giây mỗi ngày."). Field "Nhắc tôi lên sóng lúc": choices 07:00 · 12:00 · 20:00 (on) · 22:00 · "Giờ khác"; a switch row "Gửi email nhắc mỗi ngày" (on) with hint "Chỉ nhắc khi hôm đó bạn chưa ghi." A row "Múi giờ: Asia/Ho Chi Minh" with a "Đổi" link and hint "Bài mới mở lúc 00:00 theo múi giờ này." Dock: ink "Tạo lộ trình 30 ngày".
-- **05 `OnbCheck`** (studio). Top: "AI đang viết lộ trình của bạn" with timecode 00:24 and a thin meter at 40%; caption "Thường mất 30 đến 60 giây. Trong lúc chờ, thử máy nhé." A large camera preview with the prompter line "Xin chào, tôi là Minh Anh. Đây là ngày đầu tiên tôi lên sóng." (first words said, one word current). Checklist: "Camera đã bật" (done) · "Micro nghe rõ" (done) · "Chữ chạy theo giọng bạn" (pending: "Đọc to câu trên để thử"). Segmented Video (on) / Chỉ âm thanh with caption "Không muốn lên hình? Chọn Chỉ âm thanh, đổi lại lúc nào cũng được." A disabled line button "Đang viết lộ trình… 40%".
-- **06 `OnbReady`**. Label with tally "Lộ trình đã sẵn sàng", title "30 ngày của Minh Anh.", lead "4 chặng, mỗi ngày một chủ đề từ chính câu chuyện của bạn." The four weeks with their one-line hints. "3 ngày đầu" list (days 1 to 3). Card "AI hiểu về bạn như sau": Nghề nghiệp · Người nghe · Mục tiêu, link "Sửa hồ sơ", caption "Sửa lúc nào cũng được trong mục Tôi. Kịch bản chưa viết sẽ theo hồ sơ mới." Dock: signal "Lên sóng Ngày 1" and caption "Bản ghi đầu tiên được AI nhận xét miễn phí."
+### Every day
 
-### Mỗi ngày
+- **07 `Main`** (the reference). "Hi, Minh Anh" with the streak "8" over "day streak"; a black tile with the day 9 title, the skill line and "Record Day 9"; a tile "Coach: hold a full beat after your opening line."; a tile headed "Week 2: Tell a story" with the link "All 30 days" and the week strip; tab bar.
+- **08 `Prep`**. Session bar: back "Today", right "Day 9 of 30"; steps with Prep current. The day 9 title; two tiles: "Today's skill: build the tension in the first 15 seconds." and "Coach: hold a full beat after your opening line."; heading "Your script" with chips "210 words" and "01:30"; the script; quiet "Rewrite"; sticky dock: switch "Video" (on) and "Audio only", main action "Record".
+- **09 `Studio`** (black, 390×844). Top: close, "REC" with the counting clock 00:44 and "/ 01:30", settings; a progress track toward 90 seconds; the teleprompter panel with "The whole room laughed. And I laughed with them. I closed the laptop and told" read, "the" current and "parents why my daughter hated reading…" ahead; bottom deck: chip "Following your voice", waveform, "Pause text", the stop button, "Text size".
+- **10 `Review`** (black, 390×844). Session bar "Day 9, take 1"; steps with Review current; the paused take with a play button, chip "Not saved", scrubber 00:00 to 01:28; a tile with "01:28", the track against 90 seconds and "Close to 90 seconds"; main action "Save this take"; "Retake"; one line "Unsaved takes are lost when you leave."
+- **11 `Feedback`**. Session bar "Day 9, take 1"; steps with Feedback current. The summary sentence as a strong lead; a black tile with "Tomorrow: take a breath before every number instead of saying “um”."; heading "Listen back": the player, the marked timeline, a legend "Filler words 4" and "Long pauses 1", the five moments as rows; heading "Four numbers" as a 2×2 of value-first tiles: "150 wpm" with the gauge and "Pace, on target"; "4" with its marks and "Filler words, 2.7 a minute"; "1" with its mark and "Long pause, 2.1 s"; "94%" with a track and "On script"; heading "3 things to fix" as three folds, the first open, each with what happened as a quote and the drill in a blue tile; heading "What worked" with two checks; a closed fold "Transcript"; dock "Done for today" and "Record another take".
+- **12 `Done`** (390×844). Title "Cut. Nice work, Minh Anh."; a tile with a very large 9 and "day streak"; a tile headed "Week 2: Tell a story" with "All 30 days" and the strip (8 and 9 done); a black tile for tomorrow with the day 10 title and "Opens in 5 h 12 min"; a switch row "Remind me at 8:00 PM" (on); "Watch today's take"; tab bar.
 
-- **07 `Main`** (done; the reference). Hôm nay, ready state.
-- **08 `Prep`**. Session bar ("Hôm nay" back link, "Ngày 9/30"), rundown with Chuẩn bị current. Label "Tuần 2 · Kể chuyện", title of day 9. An inset card with "Kỹ năng hôm nay" and, under a rule, "HLV dặn từ hôm qua". Script section: label "Kịch bản của bạn", chip "240 tiếng · 01:30", the full script, a quiet "Viết lại" button, caption "Đọc nguyên văn, không cần học thuộc. Chữ sẽ chạy theo giọng bạn." Three short tips ("Đọc to một lượt trước khi ghi." · "Nhìn ống kính, mỉm cười ở câu đầu." · "Vấp thì nói tiếp. AI nghe cả bài, không bắt từng chữ."). Sticky dock: segmented Video (on) / Chỉ âm thanh, signal "Lên sóng" linking to `Studio`.
-- **09 `Studio`** (studio, exactly 390×844). The camera fills the screen. Top overlay: close button, a chip with tally "REC 00:44 / 01:30", settings button; a thin meter toward 90 seconds. Prompter panel at the top near the lens: "Cả phòng bật cười. Và tôi cười theo. Tôi gập máy lại, kể cho" said, "các" current, "phụ huynh nghe vì sao con gái tôi ghét đọc sách…" ahead. Bottom overlay: chip "Chữ đang chạy theo giọng bạn", a waveform, controls row (quiet "Dừng chữ", the stop button linking to `Review`, quiet "Cỡ chữ"), caption "Nói xong thì bấm dừng. Tối đa 5 phút."
-- **10 `Review`** (studio, 390×844). Session bar, rundown with Xem lại current. The paused take with a play button, a plain scrubber and 00:00 / 01:28. One instant fact, no AI: "Thời lượng 01:28" with a meter against 90 seconds and "Sát nhịp 90 giây." Dock: ink "Lưu lần ghi này" linking to `Feedback`, line "Ghi lại", caption "Chưa lưu thì bản ghi sẽ mất khi bạn rời trang."
-- **11 `Feedback`**. Session bar ("Ngày 9 · Lần 1"), rundown with Nhận xét current. In order: the summary as a strong lead; a studio slate "Một việc cho ngày mai" with the one thing in display type and caption "Lời dặn này sẽ hiện ở phần Chuẩn bị của Ngày 10."; "Nghe lại đúng chỗ": the player, the marked timeline, a legend (Từ đệm · 4, Khoảng lặng dài · 1), the five moments as tappable rows, caption "Chạm vào một mốc để nghe lại đúng giây đó."; "Bốn con số" as a 2×2 of stat cards (Tốc độ with the pace gauge, Từ đệm, Khoảng lặng dài, Bám kịch bản with a meter); "3 việc cần sửa" as three folds, the first open, each with what happened as a quote and "Bài tập 2 phút"; "Bạn làm tốt" with two checks; a closed fold "Bản chép lời". Dock: ink "Xong hôm nay" linking to `Done`, line "Ghi thêm một lần".
-- **12 `Done`** (Hôm nay tab, done state, 390×844). Tally off with "Đã lên sóng hôm nay"; title "Cắt. Tốt lắm, Minh Anh."; the streak as a very large 9 with "ngày liên tiếp" and "Hôm qua là 8."; the week strip with 8 and 9 done; a studio slate for tomorrow ("Ngày 10 · mở lúc 00:00", "Còn 5 giờ 12 phút", the day 10 title and skill); a switch row "Nhắc tôi lúc 20:00 mỗi ngày" (on); line "Xem lại lần ghi hôm nay". Tab bar.
+### Free, rest day, completion
 
-### Gói Free, ngày nghỉ, hoàn thành
+- **13 `FreeResult`**. Session bar "Day 2, take 1"; steps with Feedback current. Title "Saved. Rate it in 20 seconds."; three questions: "How confident were you?" (1 to 5, 3 on, ends "Very nervous" and "Very confident"), "How fluent was it?" ("Stumbled a lot", "A few slips" on, "Fluent"), "Eyes on the lens?" ("Rarely", "Sometimes", "Mostly" on); a tile with "01:44", the bar against 90 seconds and "14 seconds over 90"; a black tile with the title "You felt a few slips. The AI coach shows the exact second.", main action "Unlock the AI coach with Pro", one line "$19 a month or $99 a year." and the link "See the AI feedback from Day 1"; dock "Done for today".
+- **14 `RestDay`** (390×844). Title "You missed yesterday."; a tile headed "Last 7 days" with a weekday row, day tiles 24 to 28 done, 29 unfilled and marked "Missed", 30 today, and a row "Rest days left" with "2 of 2"; main action "Use 1 rest day, keep the 8-day streak"; quiet "Start a new streak today"; a black tile with the day 9 title and "Record Day 9"; tab bar.
+- **15 `Complete`**. A black tile with "30/30" very large, "You recorded all 30 days." and the 30 ticks; two thumbnails ("Day 1" with "01:52", "Day 30" with "01:29") and "Watch side by side"; heading "From Day 1 to Day 30" over four rows: "Filler words a minute" 4.8 → 1.2, "Pace" 14% slow → on target, "Long pauses" 5 → 1, "Confidence (self-rated)" 2 → 4; three totals, value first: "37" takes, "44" minutes on camera, "2" rest days; main action "Make a share card"; "Start a new plan"; tab bar.
+- **16 `ShareCard`** (fixed 1080×1350, black). Brand; "30/30" at poster size; "Minh Anh"; 30 day tiles (30 blue); three fact tiles, value first: "44 min" on camera, "4.8 → 1.2" filler words a minute, "2 → 4" confidence; the line "90 seconds a day." and the placeholder "[DOMAIN]".
 
-- **13 `FreeResult`**. The Nhận xét step on a Free account whose first-take AI review is used. Label "Ngày 2 · Lần 1 · 01:44", title "Đã lưu. Giờ tự chấm 20 giây." Three questions: "Bạn tự tin đến đâu?" (scale 1 to 5, 3 selected, ends "Rất run" / "Rất tự tin") · "Nói có trôi chảy không?" (Vấp nhiều / Vài chỗ (on) / Trôi chảy) · "Mắt nhìn ống kính?" (Ít / Lúc có lúc không / Hầu hết (on)). Card "Thời lượng": 01:44 with a bar against 90 seconds and "Dài hơn nhịp 90 giây 14 giây." A studio slate, the honest upgrade moment: label "HLV AI chưa nghe lần ghi này", title "Bạn tự thấy vài chỗ vấp. AI chỉ ra đúng giây nào.", three lines ("Tốc độ và từ đệm, đánh dấu ngay trên video" · "3 việc cần sửa kèm bài tập 2 phút" · "Một việc cần nhớ cho ngày mai"), signal "Mở HLV AI với Pro" linking to `Pro`, caption "500.000₫ mỗi tháng hoặc 2.499.000₫ mỗi năm.", link "Xem lại nhận xét AI của Ngày 1". Dock: ink "Xong hôm nay".
-- **14 `RestDay`** (Hôm nay tab, 390×844). Label "Thứ Hai, 30 tháng 11". Title "Hôm qua bạn vắng mặt." Lead "Chuỗi 8 ngày vẫn giữ được nếu bạn dùng một ngày nghỉ." "7 ngày gần đây" as seven calendar cells (24 to 28 done, 29 unfilled with "Vắng", 30 today). A card "Ngày nghỉ còn lại 2/2" with caption "Mỗi lộ trình có 2 ngày nghỉ. Ngày nghỉ giữ chuỗi, không bỏ bài: Ngày 9 vẫn là bài tiếp theo." Ink "Dùng 1 ngày nghỉ, giữ chuỗi 8 ngày"; quiet "Bắt đầu chuỗi mới từ hôm nay". A compact studio slate "Ngày 9 vẫn mở" with the title and signal "Lên sóng Ngày 9". Tab bar.
-- **15 `Complete`**. A studio slate: label "Hoàn thành thử thách", the number 30/30 very large, "Bạn đã lên sóng đủ 30 ngày." Two take thumbnails side by side ("Ngày 1 · 01:52", "Ngày 30 · 01:29") and line "Xem hai bản cạnh nhau". "Từ Ngày 1 tới Ngày 30": four rows with before → after. Three totals. Ink "Tạo thẻ chia sẻ" linking to `ShareCard`; line "Bắt đầu lộ trình mới"; caption "Lộ trình mới có 30 chủ đề khác. Bản ghi cũ vẫn nằm trong Hành trình." Tab bar.
-- **16 `ShareCard`** (fixed 1080×1350, studio). Numbers only, no face or voice: brand, "30 ngày lên sóng", the number 30/30 at poster size, "Minh Anh", a contact sheet of 30 filled frames, three facts ("44 phút trước camera" · "Từ đệm 4,8 → 1,2 mỗi phút" · "Tự tin 2 → 4"), the line "Mỗi ngày 90 giây." and the placeholder "[TÊN MIỀN]".
+### Journey, account, upgrade
 
-### Hành trình, tài khoản, nâng cấp
-
-- **17 `Journey`**. App bar, title "Hành trình", segmented Lộ trình (on) / Tiến bộ (links to `Progress`). Summary: 8/30 large, "ngày đã lên sóng", "8 ngày liên tiếp · còn 2 ngày nghỉ". Four week blocks, each a label, a count and its strip of frames. Week 2 is open with its seven days listed (8 done "2 lần ghi · 01:31" → `DayDetail`; 9 "Hôm nay" → `Prep`; 10 "Mở lúc 00:00"; 11 to 14 locked with titles visible). Week 4 has nine frames. Tab bar with Hành trình active.
-- **18 `Progress`** (one tweak: plan Free or Pro, default Free). Segmented with Tiến bộ on. "Ngày 1 và hôm nay": two take thumbnails and line "Xem cạnh nhau". Three totals. "Bạn tự thấy" for everyone: a line chart of self-rated confidence and a bar chart of duration against a 90-second target line. "HLV AI đo được": four small line charts (Từ đệm mỗi phút, Tốc độ so với mục tiêu, Khoảng lặng dài, Bám kịch bản). On Pro all nine days are plotted. On Free only day 1 is plotted and a notice reads "Gói Free: AI đo bản ghi đầu tiên. Pro đo mọi lần ghi và nối thành đường." with a link to `Pro`. Charts follow the dataviz rules with no grid or axis line: 2.5px lines, markers with a surface ring, a soft filled track for a target, labels on the first and the latest point only, text in ink, never in the series colour.
-- **19 `DayDetail`** (day 8). Back to Hành trình, "Ngày 8/30". Label "Tuần 2 · Kể chuyện · đã ghi 28/11", the day 8 title and skill. Take 2 as a card: player, "Lần 2 · 01:31 · 28/11 20:14", chips (174 tiếng/phút · 3 từ đệm · 96% kịch bản), an inset "HLV dặn", actions "Xem nhận xét", "Tải xuống", "Xóa". Take 1 as a compact row. A closed fold "Kịch bản của ngày này". Dock: line "Ghi thêm một lần", caption "Ngày đã ghi vẫn mở để bạn tập lại."
-- **20 `Me`**. Avatar "MA", name, email, Pro chip. Sections: "Hồ sơ nói" (three rows, caption "AI viết các kịch bản chưa tạo từ hồ sơ này.", line "Sửa") · "Nhắc lên sóng" ("Email lúc 20:00", "Chỉ gửi khi hôm đó bạn chưa ghi · Asia/Ho Chi Minh", switch on) · "Ngôn ngữ giao diện" (Tiếng Việt on / English) · "Gói thành viên" ("Pro · đến 29 tháng 12, 2026", line "Quản lý", storage "312 MB / 50 GB" with a meter) · "Lộ trình" ("Tiếng Việt · bắt đầu 21/11", "8/30 ngày · còn 2 ngày nghỉ", quiet "Lộ trình mới") · quiet "Đăng xuất". Tab bar with Tôi active.
-- **21 `Pro`**. Back link. Label "Pro", title "HLV AI nghe mọi lần ghi của bạn.", lead "Gói Free đủ để đi hết 30 ngày. Pro cho bạn biết chính xác cần sửa gì sau mỗi lần lên sóng." Period switch (Theo tháng / Theo năm · tiết kiệm 58%, on). Price 2.499.000₫ with "mỗi năm · khoảng 208.000₫ mỗi tháng · thẻ quốc tế $99". A Free / Pro comparison of seven rows. Ink "Chuyển khoản VietQR · 2.499.000₫" linking to `VietQR`; line "Thanh toán thẻ · $99". A notice with the two payment rules. Three folds: "Hết Pro thì bản ghi ra sao?" · "Thanh toán VietQR nhiều lần thì sao?" · "Bản ghi có riêng tư không?" (answers in `app/components/pricing.tsx`).
-- **22 `VietQR`**. Back to Pro. Label "Thanh toán VietQR", title "Quét mã để thanh toán." A framed square placeholder "[MÃ VIETQR]". Amount 2.499.000₫, "Pro 12 tháng". A card with "Nội dung chuyển khoản", the reference "S30 8F2K9Q" and line "Sao chép". Status with tally: "Đang chờ thanh toán. Trang tự kiểm tra mỗi 5 giây." Caption "Thời hạn trả trước được cộng vào sau ngày hết hạn hiện tại." Three steps.
+- **17 `Journey`**. Title "Journey"; switch "Plan" (on) and "Progress"; a tile with "8/30" and "days recorded", then "8-day streak" and "2 rest days left" as two separate facts; four week tiles: "Week 1: Introduce yourself" 7/7; "Week 2: Tell a story" 1/7 with its seven day rows (8 done with "2 takes" and "01:31"; 9 today; 10 "Opens at midnight"; 11 to 14 locked); "Week 3: Take a stand" 0/7; "Week 4: Persuade and look back" 0/9; tab bar.
+- **18 `Progress`** (one tweak: plan Free or Pro, default Free). Switch with Progress on; a tile headed "Day 1 and today" with two thumbnails and "Watch side by side"; three totals, value first: "12" takes, "17" minutes on camera, "8" day streak; heading "How you rate yourself" with the charts "Confidence" (4 of 5) and "Length against 90 seconds" (01:28; target track labelled "90 seconds"); heading "What the AI coach measured" with "Filler words a minute", "Pace against target" (target track labelled "target 140"), "Long pauses" and "On script". On Free only day 1 is plotted and one notice reads "Free measures your first take. Pro measures every take." with the link "See Pro".
+- **19 `DayDetail`** (day 8). Session bar: back "Journey", right "Day 8 of 30". Title "Why my daughter hated reading"; heading "2 takes"; the take 2 tile: player, "Take 2" with "01:31" and "Nov 28, 8:14 PM" as separate facts, chips "152 wpm", "3 fillers", "96% on script", an inset "Coach: hold a full beat after your opening line.", actions "See feedback", "Download", "Delete"; the take 1 row "Take 1" with "01:38"; a closed fold "Script for this day"; dock "Record another take".
+- **20 `Me`**. Avatar "MA", "Minh Anh", the email. Groups under real headings: "Speaker profile" (rows Work, Audience, Goal; action "Edit"); "Reminder" ("Email at" with 8:00 PM, switch on); "Membership" ("Pro until Dec 29, 2026" with "Manage"; storage "312 MB of 50 GB" with a track); "Plan" ("English, started Nov 21"; "8 of 30 days"; action "New plan"); "Sign out"; tab bar. No interface-language control.
+- **21 `Pro`** (interactive). Back "Me". Title "The AI coach listens to every take."; period switch "Monthly" and "Yearly" (on) with a chip "Save 57%"; the price "$99" with "a year" (monthly: "$19" with "a month"); the Free against Pro comparison of seven rows; main action "Pay by card $99"; second action "Pay by VietQR 2,499,000₫" (monthly: "$19" and "500,000₫"); one notice "Cards renew and can be cancelled any time. VietQR is prepaid and never renews."; three closed folds: "What happens to my recordings when Pro ends?", "What if I pay by VietQR more than once?", "Are my recordings private?".
+- **22 `VietQR`** (390×844). Back "Pro". Title "Scan to pay."; a white tile holding "[VIETQR CODE]"; "2,499,000₫" with "Pro for 12 months"; a tile "Transfer note" with "S30 8F2K9Q" and "Copy"; "Waiting for payment" with a blue dot; three steps: "Open your banking app and scan the code.", "Check the amount and the note.", "Confirm. Pro turns on in seconds."
 
 ### Web, desktop, system
 
-- **`Landing`** (page, 1440, fluid) and **`LandingMobile`** (390). Hero, "Bạn lên hình để làm gì?" with the four audiences, a five-minute session in three steps, the 30 days in four stages, the feedback you can act on, privacy, Free against Pro, questions, final call. One marked placeholder for real day 1 / day 30 footage.
-- **`Pricing`** (page, 1440, fluid). Free against Pro, period switch, both payment rails, questions.
-- **`DeskToday`**, **`DeskStudio`**, **`DeskFeedback`**, **`DeskJourney`** (pages, 1440). The same content as the phone screens in two-column layouts.
-- **`System`** (1440). The owner's three rules, the three surface sets, colours with roles, the single typeface and its scale, radii and shadows, components, the black room, data marks.
-- **`Emails`** (1280). The daily reminder, the streak-at-risk reminder and the sign-in code, restyled; subjects and facts from `lib/reminder-email.ts`. No emoji.
+- **`Landing`** (page, 1440, fluid) and **`LandingMobile`** (390, imports `Landing`). Navigation ("How it works", "The 30 days", "Pricing", "Sign in", "Start free"). Hero: headline "90 seconds a day." with the second tone "In 30 days the lens stops being scary.", one main action "Start Day 1 free", three facts ("Free, no card", "5 minutes a day", "Record yourself"), then the black stage with the recording mock. Then, each as a headline with its visual and no lead: the four reasons to be on camera with a sample script per reason; one session in three steps; the 30 days in four weeks; the feedback; one marked placeholder for real day 1 and day 30 footage; privacy; Free against Pro; questions; the final call with the same single action.
+- **`Pricing`** (page, 1440, fluid). Headline "Start free.", period switch with the "Save 57%" chip, the two plan tiles, the comparison headed "Pro helps you be Pro", questions.
+- **`DeskToday`**, **`DeskStudio`**, **`DeskFeedback`**, **`DeskJourney`** (pages, 1440). The same content and strings as `Main`, `Studio`, `Feedback` and `Journey` with `Progress`, in two-column layouts.
+- **`System`** (1440). The owner's rules, the three surface sets, colours with roles, the single typeface and its scale, radii and shadows, components, the black room, data marks. Short labels only.
+- **`Emails`** (1280). Three mails, each an inbox tile and a body, under the headings "Daily reminder", "Streak reminder" and "Sign-in code". Subjects: "Your turn. Day 9: The demo that broke in front of 40 parents"; "Your 8-day streak is safe until 11:59 PM"; "481 902 is your Speak 30 Days sign-in code". Bodies: a black tile with the day 9 title and its skill line, "Record Day 9", footer link "Turn off reminders"; a black tile with a large 8, "day streak" and "Safe until 11:59 PM.", "Record Day 9", one tonal tile "Busy today? A rest day keeps your streak. You have 2 left.", the same footer link; "Your sign-in code", the code "481 902" and "Valid for 10 minutes."
 
 ## What changes in the product
 
@@ -207,6 +223,7 @@ These specs fix the content, order and behaviour of each screen. Their style wor
 | Rest days, 2 per plan | New table (plan, local date), streak rule in `lib/progress.ts`, one route |
 | Share card | Drawn in the browser from progress data; no backend |
 | Web fonts | One family, Be Vietnam Pro in weights 400 to 700, self-hosted or from Google Fonts |
+| English only | Remove the `vi` locale (`lib/locale.ts`, the locale cookie and the switch), the Vietnamese strings and the Vietnamese reminder mails; the English copy comes from the canvas |
 
 ## Canvas authoring rules
 
@@ -224,22 +241,7 @@ These specs fix the content, order and behaviour of each screen. Their style wor
 
 ## What was drawn beyond the specs
 
-Small additions and departures made while drawing, each easy to reverse if the owner prefers the spec as written:
-
-- Day numbers carry no leading zero on any screen ("Ngày 9/30", cells 1 to 30).
-- `Login` sits in a black tile with a "Ngày 1/30" label; the code step has a field label "Mã đăng nhập 6 số".
-- `OnbGoal` options toggle; the "Dán từ AI của bạn" tab on `OnbAbout` is drawn but its paste state is not.
-- `OnbSetup` groups its fields into three white tiles; `OnbCheck` lays the three checks on a glass panel over the camera so the preview stays large; `OnbReady` shows a four-row mini sheet of the 30 days in its black tile.
-- `Studio` has its own top overlay (close, REC with timecode, settings) instead of the session bar, so the camera fills the screen; its controls sit on glass.
-- `Prep` has a heading over the three numbered tips; `Review` marks the take "Chưa lưu"; `Feedback` repeats the timeline's marks in two stat tiles and tints fillers orange and the long pause indigo in the transcript (the caption says "tô cam" and "tô tím").
-- `RestDay` adds a weekday row above the seven day tiles; day 30 on `ShareCard` and on `Complete` is blue.
-- `VietQR` shows a blue waiting dot, because red is reserved for recording; `DayDetail` draws "Xóa" in neutral gray for the same reason.
-- `Pro` draws its three questions open so the answers can be reviewed and tints the Pro column of the comparison; `Pricing` and `Pro` share one period switch ("Theo năm · tiết kiệm 58%").
-- `Progress` defaults to the Free plan (the Pro variant is one tweak away), labels only the first and the latest point, and writes the pace target as 160.
-- `Me` makes the reminder time tappable so the hour can still be changed; "Sửa" and "Quản lý" are quiet blue text actions.
-- `DayDetail` holds a sample day 8 script; `Emails` shows the three mails at 373px with a one-line caption on when each is sent.
-- `DeskStudio` puts the teleprompter settings in a rail beside the camera, with "Cuộn chữ theo" above a full-width switch.
-- `LandingMobile` imports `Landing`, so the two share one source and one set of copy.
+The entries under "Screens" are the copy. An artboard may carry a few strings that its entry does not list when a control or a figure cannot be read without them: axis ticks under a timeline, the value on a target marker, an inline lead-in such as "Drill:". They are recorded with the verification of the third pass at the end of this plan.
 
 ## Phases
 
@@ -248,6 +250,7 @@ Small additions and departures made while drawing, each easy to reverse if the o
 | 1 | Interview, design language, kit, reference screen | done |
 | 2 | All artboards on the canvas, each rendered locally with no errors or overflow | done (first look) |
 | 2b | Look redone under the owner's three rules on all 31 artboards | done (canvas version 17) |
+| 2c | English only, no eyebrows, no over-explaining, no dot separators, one path, on all 31 artboards | in progress |
 | 3 | Owner review and revisions | pending |
 | 4 | Apply to the web app (tokens, shell, screens, new features with migrations), in the order the owner accepts | pending |
 
