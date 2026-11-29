@@ -32,8 +32,10 @@ export async function POST(request: Request) {
   await bindings.DB.prepare("INSERT INTO sessions(token_hash, user_id, expires_at) VALUES(?, ?, ?)")
     .bind(await sha256(token), user!.id, now + 30 * 24 * 60 * 60_000).run();
   await bindings.DB.prepare("DELETE FROM otp_codes WHERE email = ?").bind(email).run();
+  const activePlan = await bindings.DB.prepare("SELECT 1 AS found FROM plans WHERE user_id = ? AND status = 'active'")
+    .bind(user!.id).first<{ found: number }>();
   const secure = bindings.APP_ENV === "development" ? "" : "; Secure";
-  return new Response(JSON.stringify({ ok: true }), {
+  return new Response(JSON.stringify({ ok: true, has_plan: Boolean(activePlan) }), {
     headers: {
       "content-type": "application/json",
       "set-cookie": `s30_session=${token}; HttpOnly${secure}; SameSite=Lax; Path=/; Max-Age=2592000`,
