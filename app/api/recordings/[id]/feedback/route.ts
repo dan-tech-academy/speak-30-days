@@ -4,7 +4,10 @@ import { DISFLUENT_TRANSCRIBE_HINT } from "@/lib/prompts";
 import { Buffer } from "node:buffer";
 import { feedbackAccess } from "@/lib/billing/ai-access";
 import { isPro } from "@/lib/entitlements";
-import { anthropicKey, appEnv, freeAiUsage, getUserFromRequest, json, releaseCoaching, reserveAiCall, reserveCoaching, type AppUser } from "@/lib/server";
+import {
+  anthropicKey, appEnv, freeAiUsage, getUserFromRequest, json, keepCoachingBound, releaseUnusedCoaching, reserveAiCall, reserveCoaching,
+  type AppUser,
+} from "@/lib/server";
 
 const INTERRUPT_AFTER_MS = 3 * 60 * 1000;
 const MAX_ORIGINAL_BYTES = 20 * 1024 * 1024;
@@ -140,17 +143,19 @@ export async function POST(request: Request, context: RouteContext) {
   // recordings, and an interrupted analysis stays retryable on the same recording.
   const reservation = await reserveCoaching(user, id);
   if (!reservation.allowed) return json({ error: "pro_required" }, 402);
+  const startedAt = Date.now();
   const failWithoutOutput = async (error: string, transcriptJson: string | null = null) => {
-    if (reservation.fresh && reservation.usageId !== null) await releaseCoaching(user, reservation.usageId);
+    // Nothing was produced, so the analysis goes back unless the recording already has results; this also
+    // covers retries of an interrupted analysis, whose binding an earlier attempt created.
+    await releaseUnusedCoaching(user, id, startedAt);
     return failureResponse(id, user.id, error, previous, transcriptJson);
   };
-  const now = Date.now();
   await bindings.DB.prepare(
     `INSERT INTO recording_feedback(recording_id, user_id, status, ui_locale, created_at, updated_at)
      VALUES(?, ?, 'processing', ?, ?, ?)
      ON CONFLICT(recording_id) DO UPDATE SET status = 'processing', ui_locale = excluded.ui_locale,
        updated_at = excluded.updated_at`,
-  ).bind(id, user.id, user.ui_locale, now, now).run();
+  ).bind(id, user.id, user.ui_locale, startedAt, startedAt).run();
 
   const sourceKey = recording.analysis_r2_key || recording.r2_key;
   if (!recording.analysis_r2_key && recording.size_bytes > MAX_ORIGINAL_BYTES) {
@@ -225,6 +230,7 @@ export async function POST(request: Request, context: RouteContext) {
     id,
     user.id,
   ).run();
+  await keepCoachingBound(user, id);
   const result = dto(await readFeedback(id, user.id));
   return json(keepPreviousFeedback ? { ...result, regenerate_error: "coach_unavailable" } : result);
 }
