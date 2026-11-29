@@ -8,6 +8,8 @@ export default defineConfig({
   plugins: [
     vinext(),
     cloudflare({
+      // CF_REMOTE_BINDINGS=0 keeps local dev fully offline (Workers AI calls then fail gracefully).
+      remoteBindings: process.env.CF_REMOTE_BINDINGS !== "0",
       ...(mediaEnabled ? {
         config: (config) => ({
           ...config,

@@ -28,7 +28,7 @@ export function buildReminderEmail({
           ? `Ngày ${dayNumber}: ${dayTitle} đã sẵn sàng. Dành 90 giây hôm nay để tiếp tục lộ trình.`
           : `Ngày ${dayNumber}: ${dayTitle}. Bạn đang có chuỗi ${streak} ngày. Luyện tập hôm nay để giữ nhịp.`,
         cta: "Bắt đầu luyện tập",
-        footer: "Đổi giờ nhắc trong Lộ trình.",
+        footer: "Đổi giờ nhắc trong trang Tài khoản.",
         unsubscribe: "Tắt email nhắc tập",
       }
     : {
@@ -39,7 +39,7 @@ export function buildReminderEmail({
           ? `Day ${dayNumber}: ${dayTitle} is ready. Spend 90 seconds today to keep your plan moving.`
           : `Day ${dayNumber}: ${dayTitle}. You have a ${streak}-day streak. Practice today to keep it going.`,
         cta: "Start practicing",
-        footer: "Change the reminder time on your plan page.",
+        footer: "Change the reminder time on your account page.",
         unsubscribe: "Turn off practice reminders",
       };
   const text = [

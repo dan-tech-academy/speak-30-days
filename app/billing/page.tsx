@@ -42,5 +42,6 @@ export default async function BillingPage({ searchParams }: BillingPageProps) {
     initialPlan={isBillingPlan(query.plan) ? query.plan : "monthly"}
     initialSePay={query.pay === "sepay"}
     polarReturn={query.provider === "polar"}
+    timezone={user.timezone}
   />;
 }

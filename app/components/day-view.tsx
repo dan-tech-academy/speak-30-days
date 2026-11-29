@@ -1,144 +1,221 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { dateInTimezone, getDayAvailability, type Completion } from "@/lib/progress";
-import { useLocale } from "@/lib/i18n";
-import { RecordingPlayer, type Recording } from "./recording-player";
-import { CameraIcon, MicrophoneIcon, TimerIcon } from "./icons";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { DayData } from "@/lib/practice-data";
+import { WEEK_THEMES, formatCountdown, msUntilLocalMidnight } from "@/lib/format";
+import { scriptStats } from "@/lib/speaking-rate";
+import { aiLockedFor } from "@/lib/billing/ai-access";
+import { useConfirm } from "./confirm-dialog";
+import { useLocale, useT } from "./app-providers";
+import { RecordingPlayer } from "./recording-player";
+import { usePrefetchScript } from "./use-prefetch-script";
+import { ArrowLeftIcon, ArrowRightIcon, CameraIcon, ClockIcon, LockIcon, MicrophoneIcon, RefreshIcon, ScrollTextIcon, SparkleIcon } from "./icons";
 
-type Data = {
-  plan: { id: string; language: string; start_date: string } | null;
-  days: Array<{ day_number: number; week_theme: string; title: string; goal: string; completed_local_date: string | null }>;
-  recordings: Recording[];
-  user: { timezone: string };
-};
+type Mode = "video" | "audio";
+const MODE_KEY = "s30_mode";
 
-export function DayView({ dayNumber }: { dayNumber: number }) {
+function scriptErrorMessage(code: string, t: (vi: string, en: string) => string) {
+  if (code === "ai_unavailable") return t("AI đang tạm thời không khả dụng. Hãy thử lại sau ít phút.", "AI is temporarily unavailable. Try again in a few minutes.");
+  if (code === "ai_rate_limited") return t("Bạn đã dùng hết lượt AI hôm nay. Hãy quay lại vào ngày mai.", "You've used today's AI allowance. Come back tomorrow.");
+  if (code === "has_recordings") return t("Không thể viết lại kịch bản khi ngày này đã có bản ghi.", "The script can't be rewritten once the day has takes.");
+  return t("Không thể viết kịch bản lúc này. Hãy thử lại.", "Couldn't write the script right now. Please retry.");
+}
+
+function LockedDay({ data }: { data: DayData }) {
+  const t = useT();
   const locale = useLocale();
-  const vi = locale === "vi";
-  const [data, setData] = useState<Data | null>(null);
-  const [mode, setMode] = useState<"audio" | "video">("video");
-  const [script, setScript] = useState("");
-  const [scriptVersion, setScriptVersion] = useState(0);
-  const retryRegenerateRef = useRef(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [autoFeedbackId, setAutoFeedbackId] = useState<string | null>(null);
-
-  async function load() {
-    const response = await fetch("/api/plan");
-    if (response.status === 401) { location.href = "/login"; return; }
-    const result = await response.json() as Data;
-    setData(result);
-  }
-  useEffect(() => { void load(); }, []);
+  const previous = data.day.day_number - 1;
+  const unlocksTonight = Boolean(data.previous_completed_local_date && data.previous_completed_local_date === data.today);
+  const [remaining, setRemaining] = useState<number | null>(null);
   useEffect(() => {
-    const url = new URL(window.location.href);
-    const id = url.searchParams.get("feedback");
-    if (!id) return;
-    setAutoFeedbackId(id);
-    url.searchParams.delete("feedback");
-    window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+    if (!unlocksTonight) return;
+    const update = () => setRemaining(msUntilLocalMidnight(data.viewer.timezone));
+    update();
+    const timer = window.setInterval(update, 30_000);
+    return () => window.clearInterval(timer);
+  }, [data.viewer.timezone, unlocksTonight]);
+  return (
+    <main className="content content-narrow">
+      <Link href="/dashboard" className="back-link"><ArrowLeftIcon size={16} />{t("Lộ trình", "Plan")}</Link>
+      <section className="card card-pad locked-card">
+        <span className="locked-icon"><LockIcon size={22} /></span>
+        <h1>{t(`Ngày ${data.day.day_number} chưa mở khóa`, `Day ${data.day.day_number} is locked`)}</h1>
+        <p className="muted">{unlocksTonight
+          ? t(
+            `Mỗi ngày mở một bài để bạn xây thói quen. Bài này mở lúc 00:00${remaining !== null ? ` — còn ${formatCountdown(remaining, locale)}` : ""}.`,
+            `One lesson unlocks per day to build the habit. This one opens at midnight${remaining !== null ? ` — in ${formatCountdown(remaining, locale)}` : ""}.`,
+          )
+          : previous >= 1 && !data.previous_completed_local_date
+            ? t(`Hoàn thành Ngày ${previous} trước, bài này sẽ mở vào ngày hôm sau.`, `Finish day ${previous} first; this lesson opens the following day.`)
+            : t("Bài này sẽ mở khi bạn tới ngày tương ứng trong lộ trình.", "This lesson opens when you reach it in your plan.")}</p>
+        <Link className="button button-primary" href="/dashboard">{t("Về bài hôm nay", "Go to today's practice")}<ArrowRightIcon /></Link>
+      </section>
+    </main>
+  );
+}
+
+export function DayView({ data, autoFeedbackId }: { data: DayData; autoFeedbackId: string | null }) {
+  const t = useT();
+  const router = useRouter();
+  const confirm = useConfirm();
+  const [script, setScript] = useState(data.day.script ?? "");
+  const [scriptBusy, setScriptBusy] = useState(false);
+  const [scriptError, setScriptError] = useState("");
+  const [mode, setMode] = useState<Mode>("video");
+  const requestedRef = useRef(false);
+  const locked = data.status === "locked";
+  const dayNumber = data.day.day_number;
+  const theme = WEEK_THEMES[data.day.week_theme];
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(MODE_KEY);
+      if (saved === "audio" || saved === "video") setMode(saved);
+    } catch { /* storage may be unavailable */ }
   }, []);
 
-  const day = data?.days.find((item) => item.day_number === dayNumber);
-  const today = useMemo(() => data ? dateInTimezone(new Date(), data.user.timezone) : "", [data]);
-  const status = data?.plan && day ? getDayAvailability(dayNumber, data.plan.start_date, data.days as Completion[], today) : "locked";
-  const takes = data?.recordings.filter((recording) => recording.day_number === dayNumber) ?? [];
+  useEffect(() => {
+    if (!autoFeedbackId) return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("feedback");
+    window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+  }, [autoFeedbackId]);
+
+  const requestScript = useCallback(async (regenerate: boolean) => {
+    setScriptBusy(true);
+    setScriptError("");
+    try {
+      const response = await fetch(`/api/plan/days/${dayNumber}/script${regenerate ? "?regenerate=1" : ""}`, { method: "POST" });
+      const result = await response.json() as { error?: string; script?: string };
+      if (!response.ok || !result.script) throw new Error(result.error || "script_error");
+      setScript(result.script);
+    } catch (cause) {
+      setScriptError(cause instanceof Error ? cause.message : "script_error");
+    } finally {
+      setScriptBusy(false);
+    }
+  }, [dayNumber]);
 
   useEffect(() => {
-    if (!day || status === "locked" || !data?.plan) return;
-    let cancelled = false;
-    setBusy(true); setError("");
-    const regenerate = retryRegenerateRef.current;
-    retryRegenerateRef.current = false;
-    fetch(`/api/plan/days/${dayNumber}/script${regenerate ? "?regenerate=1" : ""}`, { method: "POST" })
-      .then(async (response) => {
-        const result = await response.json() as { error?: string; script?: string };
-        if (!response.ok) throw new Error(result.error || "script_error");
-        if (!cancelled && result.script) setScript(result.script);
-      })
-      .catch((cause: Error) => {
-        if (!cancelled) {
-          retryRegenerateRef.current = regenerate;
-          setError(
-            cause.message === "ai_unavailable" || cause.message === "ai_rate_limited"
-              ? cause.message
-              : "script_error",
-          );
-        }
-      })
-      .finally(() => { if (!cancelled) setBusy(false); });
-    return () => { cancelled = true; };
-  }, [day?.day_number, status, data?.plan, dayNumber, scriptVersion]);
+    if (locked || script || requestedRef.current) return;
+    requestedRef.current = true;
+    void requestScript(false);
+  }, [locked, script, requestScript]);
 
-  if (!data || !day) return <main className="content"><p className="muted">{vi ? "Đang tải ngày luyện tập…" : "Loading your day…"}</p></main>;
-  if (status === "locked") return <main className="content"><div className="card" style={{ padding: 28 }}>
-    <h1>{vi ? `Ngày ${dayNumber} chưa mở khóa` : `Day ${dayNumber} is locked`}</h1>
-    <p className="muted">{vi ? "Hoàn thành ngày trước đó rồi quay lại vào ngày tiếp theo." : "Complete the previous day and come back on the next calendar day."}</p>
-    <Link className="button button-primary" href="/dashboard">{vi ? "Về lộ trình" : "Back to plan"}</Link>
-  </div></main>;
-  const activeScript = script;
-  const dayRecordings = takes as Recording[];
+  // Once today's take exists, warm up tomorrow's script so the next session opens instantly.
+  const nextDayNumber = data.status === "completed" && dayNumber < data.total_days ? dayNumber + 1 : null;
+  usePrefetchScript(nextDayNumber);
+
+  if (locked) return <LockedDay data={data} />;
+
+  const stats = script ? scriptStats(script, data.plan.language) : null;
+  const chooseMode = (next: Mode) => {
+    setMode(next);
+    try { localStorage.setItem(MODE_KEY, next); } catch { /* ignore */ }
+  };
+  const coaching = data.coaching;
+
   return (
-    <main className="content" style={{ maxWidth: 920 }}>
-      <div className="day-header">
-        <div>
-          <Link href="/dashboard" className="muted" style={{ fontSize: 13 }}>← {vi ? "Lộ trình" : "Plan"}</Link>
-          <p className="eyebrow" style={{ margin: "20px 0 7px" }}>{vi ? `NGÀY ${String(dayNumber).padStart(2, "0")}` : `DAY ${String(dayNumber).padStart(2, "0")}`}</p>
-          <h1 className="section-title">{day.title}</h1>
-          <p className="muted" style={{ lineHeight: 1.6 }}>{day.goal}</p>
+    <main className="content day-page">
+      <nav className="day-nav" aria-label={t("Điều hướng ngày", "Day navigation")}>
+        <Link href="/dashboard" className="back-link"><ArrowLeftIcon size={16} />{t("Lộ trình", "Plan")}</Link>
+        <div className="day-nav-steps">
+          {dayNumber > 1 && <Link href={`/day/${dayNumber - 1}`}>{t(`Ngày ${dayNumber - 1}`, `Day ${dayNumber - 1}`)}</Link>}
         </div>
-        <span className="card" style={{ padding: "9px 13px", fontSize: 13, whiteSpace: "nowrap", display: "inline-flex", alignItems: "center", gap: 7 }}><TimerIcon />{vi ? "90 giây" : "90 sec"}</span>
+      </nav>
+
+      <header className="day-head">
+        <span className="eyebrow">{t(`Ngày ${String(dayNumber).padStart(2, "0")} · Tuần ${theme.week} · ${theme.vi}`, `Day ${String(dayNumber).padStart(2, "0")} · Week ${theme.week} · ${theme.en}`)}</span>
+        <h1 className="section-title">{data.day.title}</h1>
+        <p className="day-goal"><strong>{t("Kỹ năng hôm nay:", "Today's skill:")}</strong> {data.day.goal}</p>
+        {data.status === "completed" && <span className="badge badge-brand">{t("Đã hoàn thành", "Completed")}</span>}
+      </header>
+
+      <div className="day-layout">
+        <section className="card practice-card" aria-labelledby="practice-title">
+          <h2 id="practice-title" className="card-title">{data.takes.length ? t("Ghi thêm một lần", "Record another take") : t("Sẵn sàng ghi hình", "Ready to record")}</h2>
+          <div className="segmented mode-switch" role="group" aria-label={t("Chế độ ghi", "Recording mode")}>
+            <button type="button" aria-pressed={mode === "video"} onClick={() => chooseMode("video")}><CameraIcon />{t("Video", "Video")}</button>
+            <button type="button" aria-pressed={mode === "audio"} onClick={() => chooseMode("audio")}><MicrophoneIcon />{t("Chỉ âm thanh", "Audio only")}</button>
+          </div>
+          <Link
+            className={`button button-primary button-lg button-block${script && !scriptBusy ? "" : " disabled"}`}
+            aria-disabled={!script || scriptBusy}
+            href={script && !scriptBusy ? `/record?day=${dayNumber}&kind=${mode}` : "#"}
+            onClick={(event) => { if (!script || scriptBusy) event.preventDefault(); }}
+          >
+            {mode === "video" ? <CameraIcon /> : <MicrophoneIcon />}{t("Bắt đầu ghi", "Start recording")}
+          </Link>
+          <ul className="practice-tips">
+            <li>{t("Đọc to kịch bản một lượt trước khi ghi.", "Read the script aloud once before recording.")}</li>
+            <li>{t("Nhìn vào ống kính, mỉm cười ở câu đầu.", "Look at the lens and smile on the first line.")}</li>
+            <li>{t("Vấp thì cứ nói tiếp — AI chấm cả bài, không chấm từng chữ.", "If you stumble, keep going — AI reviews the whole take.")}</li>
+          </ul>
+          {!coaching.unlimited && (
+            <p className="practice-quota"><SparkleIcon size={15} />{coaching.remaining > 0
+              ? t("Gói miễn phí: AI sẽ nhận xét bản ghi đầu tiên của bạn.", "Free plan: AI reviews your first recording.")
+              : <>{t("Đã dùng lượt nhận xét AI miễn phí.", "Free AI review used.")} <Link href="/pricing">{t("Nâng cấp Pro", "Upgrade to Pro")}</Link></>}</p>
+          )}
+        </section>
+
+        <section className="card script-card" aria-labelledby="script-title">
+          <header className="script-head">
+            <h2 id="script-title" className="card-title"><ScrollTextIcon size={19} />{t("Kịch bản của bạn", "Your script")}</h2>
+            {script && !data.takes.length && (
+              <button type="button" className="button button-quiet button-sm" disabled={scriptBusy} onClick={async () => {
+                const ok = await confirm({
+                  title: t("Viết lại kịch bản?", "Rewrite the script?"),
+                  message: t("AI sẽ viết một kịch bản mới cho cùng chủ đề. Kịch bản hiện tại sẽ được thay thế.", "AI writes a new script on the same topic. The current one is replaced."),
+                  confirmLabel: t("Viết lại", "Rewrite"),
+                  cancelLabel: t("Giữ nguyên", "Keep it"),
+                });
+                if (ok) void requestScript(true);
+              }}><RefreshIcon />{t("Viết lại", "Rewrite")}</button>
+            )}
+          </header>
+          {stats && (
+            <p className="script-stats">
+              <ClockIcon />
+              {t(`${stats.units} ${stats.unit === "char" ? "ký tự" : data.plan.language.toLowerCase().startsWith("vi") ? "tiếng" : "từ"} · khoảng ${stats.seconds} giây ở nhịp tự nhiên`,
+                `${stats.units} ${stats.unit === "char" ? "characters" : "words"} · about ${stats.seconds}s at a natural pace`)}
+            </p>
+          )}
+          {scriptBusy && (
+            <div className="script-loading" role="status">
+              <p className="muted"><span className="spinner" />{t("AI đang viết kịch bản riêng cho bạn… thường mất 20–40 giây.", "AI is writing your personal script… usually 20–40 seconds.")}</p>
+              {[92, 100, 86, 97, 64].map((width, index) => <span key={index} className="skeleton" style={{ width: `${width}%` }} />)}
+            </div>
+          )}
+          {scriptError && !scriptBusy && (
+            <div className="stack">
+              <p className="error">{scriptErrorMessage(scriptError, t)}</p>
+              <button type="button" className="button button-secondary button-sm" onClick={() => void requestScript(Boolean(script) && scriptError !== "has_recordings")}><RefreshIcon />{t("Thử lại", "Retry")}</button>
+            </div>
+          )}
+          {script && !scriptBusy && <p className="script-text" lang={data.plan.language}>{script}</p>}
+          {script && <p className="hint">{t("Đọc nguyên văn — không cần học thuộc. Teleprompter sẽ cuộn theo giọng bạn.", "Read it verbatim — no memorising. The teleprompter follows your voice.")}</p>}
+        </section>
       </div>
-      <section className="card" style={{ padding: "clamp(18px,4vw,32px)", marginTop: 24 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", gap: 14, alignItems: "center", marginBottom: 16 }}>
-          <h2 style={{ margin: 0, fontSize: 18 }}>{vi ? "Kịch bản của bạn" : "Your script"}</h2>
-          {activeScript && dayRecordings.length === 0 && <button className="button button-quiet" disabled={busy} onClick={async () => {
-            retryRegenerateRef.current = false;
-            setBusy(true); setError("");
-            try {
-              const response = await fetch(`/api/plan/days/${dayNumber}/script?regenerate=1`, { method: "POST" });
-              const result = await response.json() as { error?: string; script?: string };
-              if (response.ok && result.script) setScript(result.script);
-              else {
-                retryRegenerateRef.current = true;
-                setError(result.error === "ai_rate_limited" || result.error === "ai_unavailable" ? result.error : "regenerate_error");
-              }
-            } catch {
-              retryRegenerateRef.current = true;
-              setError("regenerate_error");
-            } finally {
-              setBusy(false);
-            }
-          }}>{vi ? "Tạo lại" : "Regenerate"}</button>}
-        </div>
-        {busy && <p className="muted">{vi ? "Đang viết kịch bản cá nhân hóa…" : "Writing your personal script…"}</p>}
-        {error && <div><p className="error">{error === "ai_unavailable"
-          ? (vi ? "AI chưa được cấu hình. Hãy thử lại sau." : "AI is not configured yet. Try again later.")
-          : error === "ai_rate_limited"
-            ? (vi ? "Bạn đã đạt giới hạn 40 lượt AI hôm nay. Hãy thử lại ngày mai." : "You've reached today's 40 AI calls. Try again tomorrow.")
-            : error === "regenerate_error"
-              ? (vi ? "Không thể tạo lại kịch bản. Hãy thử lại." : "Couldn't regenerate the script. Please retry.")
-              : (vi ? "Không thể tạo kịch bản. Hãy thử lại." : "Couldn't generate the script. Please retry.")}</p><button className="button button-secondary" onClick={() => { setError(""); setScriptVersion((version) => version + 1); }}>{vi ? "Thử lại" : "Retry"}</button></div>}
-        {activeScript && <p className="script-panel">{activeScript}</p>}
-        <p className="muted" style={{ fontSize: 13 }}>{vi ? "Kịch bản này được đọc nguyên văn — không cần ghi nhớ hay diễn giải." : "Read the script verbatim; no memorizing or improvising needed."}</p>
-      </section>
-      <section className="card" style={{ padding: 22, marginTop: 16 }}>
-        <h2 style={{ margin: "0 0 14px", fontSize: 18 }}>{vi ? "Chọn cách luyện tập" : "Choose your practice mode"}</h2>
-        <div style={{ display: "flex", gap: 10, marginBottom: 18 }}>
-          <button className={`button ${mode === "audio" ? "button-primary" : "button-secondary"}`} style={{ display: "inline-flex", alignItems: "center", gap: 8 }} onClick={() => setMode("audio")}><MicrophoneIcon />{vi ? "Âm thanh" : "Audio"}</button>
-          <button className={`button ${mode === "video" ? "button-primary" : "button-secondary"}`} style={{ display: "inline-flex", alignItems: "center", gap: 8 }} onClick={() => setMode("video")}><CameraIcon />{vi ? "Video" : "Camera video"}</button>
-        </div>
-        <Link className={`button button-primary ${!activeScript ? "disabled" : ""}`} href={activeScript ? `/record?day=${dayNumber}&kind=${mode}` : "#"} onClick={(event) => { if (!activeScript) event.preventDefault(); }}>
-          {vi ? "Bắt đầu ghi hình" : "Start recording"}　→
-        </Link>
-      </section>
-      <section className="card" style={{ padding: "22px 25px", marginTop: 20 }}>
-        <h2 style={{ fontSize: 18, marginTop: 0 }}>{vi ? `Các lần luyện tập (${takes.length})` : `Your takes (${takes.length})`}</h2>
-        {!takes.length && <p className="muted">{vi ? "Bản ghi đã lưu sẽ xuất hiện ở đây." : "Saved recordings will appear here."}</p>}
-        {dayRecordings.map((recording) => <RecordingPlayer key={recording.id} recording={recording} autoFeedback={recording.id === autoFeedbackId} onDelete={() => void load()} />)}
+
+      <section className="takes" aria-labelledby="takes-title">
+        <h2 id="takes-title" className="takes-title">{t(`Các lần ghi (${data.takes.length})`, `Your takes (${data.takes.length})`)}</h2>
+        {!data.takes.length && <p className="muted">{t("Bản ghi của bạn và nhận xét AI sẽ xuất hiện ở đây.", "Your takes and AI feedback will appear here.")}</p>}
+        {data.takes.map((recording, index) => (
+          <RecordingPlayer
+            key={recording.id}
+            recording={recording}
+            planLanguage={data.plan.language}
+            timezone={data.viewer.timezone}
+            isPro={data.viewer.is_pro}
+            aiLocked={aiLockedFor(coaching, recording.id)}
+            autoFeedback={recording.id === autoFeedbackId}
+            lazyFeedback={index > 0 && recording.id !== autoFeedbackId}
+            title={t(`Lần ghi ${data.takes.length - index}`, `Take ${data.takes.length - index}`)}
+            onDeleted={() => router.refresh()}
+          />
+        ))}
       </section>
     </main>
   );

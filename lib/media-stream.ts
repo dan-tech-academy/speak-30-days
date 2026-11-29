@@ -6,6 +6,7 @@ export async function streamMedia(
   key: string,
   mimeType: string,
   size: number,
+  downloadName?: string,
 ): Promise<Response> {
   const commonHeaders = new Headers({
     "accept-ranges": "bytes",
@@ -14,6 +15,10 @@ export async function streamMedia(
     "cache-control": "private, no-store",
     "x-content-type-options": "nosniff",
   });
+  if (downloadName) {
+    const safeName = downloadName.replace(/[^\w.-]+/g, "-");
+    commonHeaders.set("content-disposition", `attachment; filename="${safeName}"`);
+  }
   const rangeHeader = request.headers.get("range");
   if (!rangeHeader) {
     const object = await bucket.get(key);

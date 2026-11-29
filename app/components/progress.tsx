@@ -1,15 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { useLocale } from "@/lib/i18n";
+import { useLocale } from "./app-providers";
+import { rateUnitLabel } from "@/lib/format";
 import type { Direction, ProgressPoint } from "@/lib/progress-summary";
 
 type Comparison = { pace: Direction; fillers: Direction; pauses: Direction; coverage: Direction };
 type ProgressData = {
   plan: { language: string; start_date: string } | null;
   ready_recordings?: number;
-  days?: Array<{ day_number: number; title: string; completed: boolean }>;
   points?: ProgressPoint[];
   first?: ProgressPoint | null;
   latest?: ProgressPoint | null;
@@ -24,11 +23,11 @@ function directionCopy(direction: Direction, vi: boolean) {
   return vi ? "= Giữ vững" : "= Steady";
 }
 
-function rateText(point: ProgressPoint, vi: boolean) {
-  return `${point.rate} ${point.rate_unit === "wpm" ? (vi ? "từ/phút" : "wpm") : (vi ? "ký tự/phút" : "cpm")}`;
+function rateText(point: ProgressPoint, vi: boolean, lang: string) {
+  return `${point.rate} ${rateUnitLabel(point.rate_unit, vi ? "vi" : "en", lang)}`;
 }
 
-function metricRows(point: ProgressPoint, vi: boolean): Array<{
+function metricRows(point: ProgressPoint, vi: boolean, lang: string): Array<{
   key: keyof Comparison;
   label: string;
   value: string;
@@ -37,7 +36,7 @@ function metricRows(point: ProgressPoint, vi: boolean): Array<{
     {
       key: "pace",
       label: vi ? "Tốc độ" : "Pace",
-      value: `${rateText(point, vi)} · ${vi ? "mục tiêu" : "target"} ${point.target_rate}`,
+      value: `${rateText(point, vi, lang)} · ${vi ? "mục tiêu" : "target"} ${point.target_rate}`,
     },
     {
       key: "fillers",
@@ -60,11 +59,13 @@ function metricRows(point: ProgressPoint, vi: boolean): Array<{
 function ProgressColumn({
   point,
   vi,
+  lang,
   comparison,
   showDirections,
 }: {
   point: ProgressPoint;
   vi: boolean;
+  lang: string;
   comparison: Comparison | null;
   showDirections: boolean;
 }) {
@@ -82,7 +83,7 @@ function ProgressColumn({
           : <audio className="progress-player" controls preload="metadata" src={`/api/recordings/${point.recording_id}/media`} />}
       </div>
       <dl className="progress-metrics">
-        {metricRows(point, vi).map((metric) => {
+        {metricRows(point, vi, lang).map((metric) => {
           const direction = showDirections ? comparison?.[metric.key] : undefined;
           return (
             <div className="progress-metric" key={metric.key}>
@@ -126,17 +127,17 @@ function trendName(trend: Trend, vi: boolean) {
   return vi ? "Bám kịch bản" : "Script coverage";
 }
 
-function trendUnit(trend: Trend, point: ProgressPoint, vi: boolean) {
-  if (trend === "pace") return point.rate_unit === "wpm" ? (vi ? "từ/phút" : "wpm") : (vi ? "ký tự/phút" : "cpm");
+function trendUnit(trend: Trend, point: ProgressPoint, vi: boolean, lang: string) {
+  if (trend === "pace") return rateUnitLabel(point.rate_unit, vi ? "vi" : "en", lang);
   if (trend === "fillers") return vi ? "từ đệm/phút" : "fillers/min";
   if (trend === "pauses") return vi ? "lần" : "pauses";
   return "%";
 }
 
-function trendPointTitle(point: ProgressPoint, trend: Trend, vi: boolean) {
+function trendPointTitle(point: ProgressPoint, trend: Trend, vi: boolean, lang: string) {
   const value = trendValue(point, trend);
   const displayValue = trend === "fillers" ? value.toFixed(1) : trend === "coverage" ? `${Math.round(value)}%` : String(value);
-  const unit = trendUnit(trend, point, vi);
+  const unit = trendUnit(trend, point, vi, lang);
   return `${vi ? "Ngày" : "Day"} ${point.day_number}: ${displayValue}${trend === "coverage" ? "" : ` ${unit}`}`;
 }
 
@@ -144,11 +145,13 @@ function ProgressChart({
   points,
   trend,
   vi,
+  lang,
   integer = false,
 }: {
   points: ProgressPoint[];
   trend: Trend;
   vi: boolean;
+  lang: string;
   integer?: boolean;
 }) {
   const title = trendName(trend, vi);
@@ -181,7 +184,7 @@ function ProgressChart({
   const formatForLabel = (value: number) => trend === "fillers"
     ? value.toFixed(1)
     : trend === "coverage" ? `${Math.round(value)}%` : String(value);
-  const ariaUnit = trend === "coverage" ? "" : ` ${trendUnit(trend, latest, vi)}`;
+  const ariaUnit = trend === "coverage" ? "" : ` ${trendUnit(trend, latest, vi, lang)}`;
   const ariaLabel = `${title}: ${vi ? "ngày" : "day"} ${points[0].day_number} ${formatForLabel(firstValue)} → ${vi ? "ngày" : "day"} ${latest.day_number} ${formatForLabel(latestValue)}${ariaUnit}`;
 
   return (
@@ -189,7 +192,7 @@ function ProgressChart({
       <h3>{title}</h3>
       {trend === "pace" && (
         <p className="progress-chart-note">
-          {vi ? `Mục tiêu mới nhất: ${latest.target_rate} ${trendUnit(trend, latest, vi)}` : `Latest target: ${latest.target_rate} ${trendUnit(trend, latest, vi)}`}
+          {vi ? `Mục tiêu mới nhất: ${latest.target_rate} ${trendUnit(trend, latest, vi, lang)}` : `Latest target: ${latest.target_rate} ${trendUnit(trend, latest, vi, lang)}`}
         </p>
       )}
       <table className="sr-only">
@@ -206,7 +209,7 @@ function ProgressChart({
               <th scope="row">{point.day_number}</th>
               <td>
                 {formatForLabel(trendValue(point, trend))}
-                {trend === "coverage" ? "" : ` ${trendUnit(trend, point, vi)}`}
+                {trend === "coverage" ? "" : ` ${trendUnit(trend, point, vi, lang)}`}
               </td>
             </tr>
           ))}
@@ -241,7 +244,7 @@ function ProgressChart({
             r="4"
             key={point.recording_id}
           >
-            <title>{trendPointTitle(point, trend, vi)}</title>
+            <title>{trendPointTitle(point, trend, vi, lang)}</title>
           </circle>
         ))}
         {[1, 10, 20, 30].map((day) => (
@@ -255,35 +258,12 @@ function ProgressChart({
   );
 }
 
-export function Progress() {
+export function Progress({ data, aiLocked }: { data: ProgressData; aiLocked: boolean }) {
   const locale = useLocale();
   const vi = locale === "vi";
-  const [data, setData] = useState<ProgressData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    void fetch("/api/progress")
-      .then(async (response) => {
-        if (response.status === 401) {
-          location.href = "/login";
-          return null;
-        }
-        if (!response.ok) throw new Error("progress_request_failed");
-        return response.json() as Promise<ProgressData>;
-      })
-      .then((result) => {
-        if (active && result) setData(result);
-      })
-      .catch(() => {
-        if (active) setError(true);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => { active = false; };
-  }, []);
+  const lang = data.plan?.language ?? "";
+  const loading = false;
+  const error = false;
 
   const points = data?.points ?? [];
   const readyRecordings = data?.ready_recordings ?? 0;
@@ -307,8 +287,8 @@ export function Progress() {
         <section className="card progress-empty">
           <p>{readyRecordings > 0
             ? (vi
-              ? `Bạn đã có ${readyRecordings} bản ghi nhưng chưa có nhận xét AI. Mở Thư viện và bấm Nhận xét AI trên một bản ghi.`
-              : `You have ${readyRecordings} recordings without AI feedback yet. Open the Library and tap AI feedback on one.`)
+              ? `Bạn đã có ${readyRecordings} bản ghi nhưng chưa có phân tích AI. Biểu đồ tiến bộ dựa trên tốc độ, từ đệm và ngắt quãng mà AI đo được.`
+              : `You have ${readyRecordings} takes without AI analysis yet. Progress charts use the pace, fillers and pauses that AI measures.`)
             : (vi
               ? "Nhận xét AI chạy sau mỗi lần ghi. Hoàn thành ngày đầu tiên để bắt đầu theo dõi."
               : "AI feedback runs after each take. Complete your first day to start tracking progress.")}</p>
@@ -327,8 +307,8 @@ export function Progress() {
         <>
           <section className="card progress-compare">
             <div className={`progress-compare-grid ${latest ? "" : "progress-compare-single"}`}>
-              <ProgressColumn point={first} vi={vi} comparison={data?.comparison ?? null} showDirections={false} />
-              {latest && <ProgressColumn point={latest} vi={vi} comparison={data?.comparison ?? null} showDirections />}
+              <ProgressColumn point={first} vi={vi} lang={lang} comparison={data?.comparison ?? null} showDirections={false} />
+              {latest && <ProgressColumn point={latest} vi={vi} lang={lang} comparison={data?.comparison ?? null} showDirections />}
             </div>
             {!latest && (
               <p className="progress-compare-note">
@@ -341,11 +321,23 @@ export function Progress() {
             <section className="progress-trends">
               <h2 className="progress-section-heading">{vi ? "Xu hướng qua từng ngày" : "Trends over time"}</h2>
               <div className="progress-chart-grid">
-                <ProgressChart points={points} trend="pace" vi={vi} />
-                <ProgressChart points={points} trend="fillers" vi={vi} />
-                <ProgressChart points={points} trend="pauses" vi={vi} integer />
-                <ProgressChart points={points} trend="coverage" vi={vi} />
+                <ProgressChart points={points} trend="pace" vi={vi} lang={lang} />
+                <ProgressChart points={points} trend="fillers" vi={vi} lang={lang} />
+                <ProgressChart points={points} trend="pauses" vi={vi} lang={lang} integer />
+                <ProgressChart points={points} trend="coverage" vi={vi} lang={lang} />
               </div>
+            </section>
+          )}
+
+          {aiLocked && points.length < 2 && (
+            <section className="upsell-card progress-upsell">
+              <div>
+                <strong>{vi ? "Theo dõi tiến bộ qua từng ngày với Pro" : "Track progress day by day with Pro"}</strong>
+                <p>{vi
+                  ? "Gói miễn phí phân tích bản ghi đầu tiên. Pro phân tích mọi lần ghi để vẽ xu hướng tốc độ, từ đệm, ngắt quãng và so sánh Ngày 1 với Ngày 30."
+                  : "The free plan analyses your first take. Pro analyses every take to chart pace, fillers and pauses and compare day 1 with day 30."}</p>
+              </div>
+              <Link className="button button-primary button-sm" href="/pricing">{vi ? "Xem Pro" : "See Pro"}</Link>
             </section>
           )}
 
