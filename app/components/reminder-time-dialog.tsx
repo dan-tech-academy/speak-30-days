@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { Dialog } from "./ui/dialog";
 import { ErrorLine } from "./ui/error-line";
+import { signInAndReturn } from "./pro-billing";
 import { Seg } from "./ui/seg";
 import { CLOCK_HOURS, toClockTime, toHourOfDay } from "./reminder-time";
 
@@ -48,6 +49,11 @@ export function ReminderTimeDialog({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ reminder_hour: next }),
       });
+      // An ended session cannot save by trying again: sign in and come back, as rename does.
+      if (response.status === 401) {
+        signInAndReturn(window.location.pathname);
+        return;
+      }
       if (!response.ok) throw new Error(`POST /api/preferences answered ${response.status}`);
       onSaved(next);
     } catch (error) {

@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { Dialog } from "./ui/dialog";
 import { ErrorLine } from "./ui/error-line";
+import { signInAndReturn } from "./pro-billing";
 import { clearedProfileFields, emptyFieldMessage, PROFILE_FIELDS, profileChanges, trimProfile, type MeProfile } from "./me-view";
 
 const TITLE_STYLE = { fontSize: "19px", lineHeight: "1.3" } as const;
@@ -62,6 +63,11 @@ export function MeProfileDialog({
         headers: { "content-type": "application/json" },
         body: JSON.stringify(changes),
       });
+      // An ended session cannot save by trying again: sign in and come back, as rename does.
+      if (response.status === 401) {
+        signInAndReturn(window.location.pathname);
+        return;
+      }
       if (!response.ok) throw new Error(`PATCH /api/persona answered ${response.status}`);
       onSaved(trimProfile(values));
     } catch (error) {
