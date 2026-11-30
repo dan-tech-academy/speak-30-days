@@ -1,6 +1,6 @@
 # Speak 30 Days — redesign
 
-Status: redrawn for several journeys at once (owner, 2026-11-30), with smooth chart lines and a user-flow board, on canvas version 28; waiting for the owner's review. Nothing is applied to the web app yet. · Branch: `claude/friendly-einstein-y2swef` · Started 2026-11-29
+Status: redrawn for several journeys at once, without a streak or rest days (owner, 2026-11-30), on canvas version 29; waiting for the owner's review. Nothing is applied to the web app yet. · Branch: `claude/friendly-einstein-y2swef` · Started 2026-11-29
 Canvas: https://claude.ai/artifact/UEr6Hr8uNeLaxPmEvbQRsn (private to the owner)
 
 ## Outcome
@@ -15,6 +15,7 @@ A completely new UI, UX and content design for Speak 30 Days, presented on a des
 - **Look**: first "Lên sóng" (camera as hero), then rejected in review the same day: one typeface (Be Vietnam Pro), no hairlines, a clean modern look in the manner of Apple's interfaces.
 - **Review of the second look (comments on the canvas and one message, 2026-11-29)**: the product is English only and Vietnamese is no longer supported; no eyebrows; no over-explaining; no dot separators; one path on the marketing pages; two exact strings. The rules are written out under "Copy and layout rules".
 - **Answers on 2026-11-30**: VietQR is offered only to visitors on a Vietnam IP and everyone else sees dollar prices only, with card payments through Polar; a streak starts with a choice of days (30, 60 or 90), take length (60, 90 or 120 seconds), script language and a free-text focus for the AI; the sample persona is Dan, a software engineer training to become an influencer; the share card carries the placeholder domain 30speaks.app; the landing page shows a mock of the day 1 and day 30 footage until real footage replaces it.
+- **Withdrawn on 2026-11-30**: the streak and the rest days. The owner: a person who forgets a day records it later, at any time, and the product has no streak rule. On the same day the owner renamed two headings on the feedback screen ("Your Stats", "Improvements"), removed its "What worked" block and ruled that no tile is taller than its content. See "No streak, no rest days".
 - **Confirmed on 2026-11-30**: the plan options (days, take length) are open to Free and Pro alike, because Pro only adds the AI features and a larger quota; the time zone is detected, not asked during setup; the landing page headlines are short and go straight to the point.
 - **Brand (comment on the canvas, 2026-11-30)**: the wordmark is "30speaks.app" in place of "Speak 30 Days" on every artboard: app bars, navigation, footers, mail sender and subject, the share card. The red dot before it stays. The share card no longer repeats the domain in its corner, since the wordmark is the domain. The repository, the plan folder and this plan keep the working name Speak 30 Days.
 - **Buttons (comment on the canvas, 2026-11-30)**: an action button never repeats a price; the price is stated once, above it.
@@ -38,7 +39,7 @@ A completely new UI, UX and content design for Speak 30 Days, presented on a des
 
 ## Acceptance criteria
 
-1. Every screen of the product has an artboard: sign-in, onboarding, the daily session, the Free result, rest day, completion, share card, journey, progress, day detail, account, upgrade, VietQR, landing (desktop and phone), pricing, four desktop screens, the system sheet and the emails.
+1. Every screen of the product has an artboard: sign-in, onboarding, the daily session, the Free result, completion, share card, journeys, journey plan, progress, day detail, account, upgrade, VietQR, landing (desktop and phone), pricing, four desktop screens, the system sheet and the emails.
 2. The first take is reachable after sign-in, one goal tap, three short answers and one setup screen; the AI wait is used for a camera and microphone check.
 3. The daily session is one continuous flow: prepare → on air → review → feedback, with no tab bar and no page hopping.
 4. A Free account has something to see and a reason to return every day without AI.
@@ -86,9 +87,7 @@ Both data pairs pass the dataviz validator on every surface they sit on. Every t
 | script | the text of the day; the teleprompter scrolls it |
 | AI coach, "Coach" | the voice of the feedback ("Coach: hold a full beat after your opening line.") |
 | filler words, long pauses, on script, pace | the four measures; pace is in wpm (words per minute) |
-| day streak | "8-day streak" |
-| rest day | a day off that keeps the streak |
-| Today, Journey, Me | the three tabs |
+| Today, Journeys, Me | the three tabs |
 | Prep, Record, Review, Feedback | the four session steps |
 
 Formats: dates "Nov 28" and "Dec 29, 2026"; clock "8:00 PM"; durations "01:28"; decimals with a point ("2.7"); prices "$99" and "2,499,000₫"; day numbers without a leading zero ("Day 9", "Day 9 of 30"); quoted words in typographic quotes (“um”).
@@ -112,6 +111,7 @@ Seven instructions from the owner on 2026-11-29. Each applies to every artboard.
 5. **One path.** Next to a main action on the marketing pages there is no second link or button leading somewhere else. Navigation and the two payment methods are not second paths.
 6. **Hero fact.** The third fact under the landing page's main action reads "Record yourself".
 7. **Pricing comparison.** The comparison block on the pricing page is headed "Pro helps you be Pro" and carries no lead.
+8. **Tiles keep their own height** (owner, 2026-11-30). A tile is as tall as its content. Nothing is stretched to fill a row or a screen, and no card is left tall and empty in the middle.
 
 ## Sample content (use exactly these values)
 
@@ -119,7 +119,7 @@ One persona and one moment in time across every artboard, so the screens read as
 
 **Persona.** Dan, a software engineer of 8 years, training to become a tech influencer. Audience: developers who want to learn faster and build in public. Goal: a personal brand and tech videos. Email dan@example.com. Time zone Asia/Ho Chi Minh. His plan: 30 days, 90-second takes, English, with the focus "Explaining code on camera without sounding like a tutorial."
 
-**Now.** The plan started on Nov 21, 2026. Today is Sunday, Nov 29: day 9 of 30, an 8-day streak, 2 of 2 rest days left, 12 takes, 17 minutes on camera. Reminder at 8:00 PM. Pro until Dec 29, 2026; storage 312 MB of 50 GB.
+**Now.** The plan started on Nov 21, 2026. Today is Sunday, Nov 29: day 9 of 30, 8 days recorded, 12 takes, 17 minutes on camera. Reminder at 8:00 PM. Pro until Dec 29, 2026; storage 312 MB of 50 GB.
 
 **Weeks.** Week 1: Introduce yourself (days 1 to 7). Week 2: Tell a story (8 to 14). Week 3: Take a stand (15 to 21). Week 4: Persuade and look back (22 to 30).
 
@@ -151,7 +151,6 @@ One persona and one moment in time across every artboard, so the screens read as
 Moments on the 88-second timeline (positions 3.4%, 18.2%, 43.2% with a width of 2.4%, 59.1%, 73.9%): 00:03 “um” before “forty”; 00:16 “uh” before “eight months”; 00:38 a 2.1 s pause after “the ceiling fan”; 00:52 “um” mid-sentence; 01:05 “uh” before “twelve”.
 Summary: "You tell the story in pictures and hold the pace in the second half."
 One thing for tomorrow: "Tomorrow: take a breath before every number instead of saying “um”."
-What worked: "You paused a full second after “the screen went white”." and "The question from the front row was slow and clear."
 Three fixes (title, what happened, drill):
 1. “Um” before numbers. "Three of four fillers fall right before a number: “um forty”, “uh eight months”, “uh twelve”." Drill: "Underline every number. Read the three number sentences twice, breathing in before the number."
 2. A 2.1 s pause mid-paragraph. "After “the ceiling fan” you stopped for 2.1 seconds." Drill: "Read those two sentences together three times, eyes half a line ahead."
@@ -164,14 +163,16 @@ Three fixes (title, what happened, drill):
 **Series, days 1 to 9.** Filler words a minute 4.8, 4.1, 4.4, 3.6, 3.2, 3.5, 2.9, 2.0, 2.7. Pace 121, 130, 137, 138, 143, 149, 147, 152, 150 (target 140). Long pauses 5, 4, 4, 3, 2, 3, 2, 1, 1. On script 88, 90, 91, 93, 92, 95, 95, 96, 94. Self-rated confidence (1 to 5) 2, 2, 3, 3, 3, 4, 3, 4, 4. Length 01:52, 01:44, 01:39, 01:38, 01:35, 01:30, 01:32, 01:31, 01:28.
 On the phone pace chart (y = 80 − (wpm − 100) × 0.7): points 40,65.3 49.59,59 59.17,54.1 68.76,53.4 78.34,49.9 87.93,45.7 97.52,47.1 107.1,43.6 116.69,45; the target track sits at y 49 to 55.
 
-**Day 30 (completion).** 30/30 days, 37 takes, 44 minutes on camera, 2 rest days used. Filler words 4.8 → 1.2 a minute; pace 14% slow → on target; long pauses 5 → 1; confidence 2 → 4; day 30 take 01:29.
+**Day 30 (completion).** 30/30 days, 37 takes, 44 minutes on camera. Filler words 4.8 → 1.2 a minute; pace 14% slow → on target; long pauses 5 → 1; confidence 2 → 4; day 30 take 01:29.
 
-**Prices.** Everyone sees dollar prices: Pro is $19 a month or $99 a year (save 57%), paid by card through Polar; it renews and can be cancelled any time. A visitor on a Vietnam IP also gets a second action, VietQR, at 500,000₫ a month or 2,499,000₫ a year; it is prepaid, never renews, and periods stack. Free is $0: the whole plan and daily scripts, the voice-following teleprompter, video or audio, AI feedback on the first take, self-rating and basic progress, 2 rest days, the share card, reminders, 1 GB. Pro adds AI feedback on every take with the marked timeline, three fixes with drills, full progress charts and 50 GB.
-Comparison rows (Free, Pro): "A script every day for 30, 60 or 90 days" (Yes, Yes); "Voice-following teleprompter, video or audio" (Yes, Yes); "Self-rating, streak calendar, 2 rest days" (Yes, Yes); "AI coach feedback" (First take, Every take); "Timeline marked with fillers and pauses" (First take, Every take); "Progress charts from AI measurements" (Day 1 only, Every day); "Storage" (1 GB, 50 GB).
+**Prices.** Everyone sees dollar prices: Pro is $19 a month or $99 a year (save 57%), paid by card through Polar; it renews and can be cancelled any time. A visitor on a Vietnam IP also gets a second action, VietQR, at 500,000₫ a month or 2,499,000₫ a year; it is prepaid, never renews, and periods stack. Free is $0: the whole plan and daily scripts, the voice-following teleprompter, video or audio, AI feedback on the first take, self-rating and basic progress, the share card, reminders, 1 GB. Pro adds AI feedback on every take with the marked timeline, three fixes with drills, full progress charts and 50 GB.
+Comparison rows (Free, Pro): "A script every day for 30, 60 or 90 days" (Yes, Yes); "Voice-following teleprompter, video or audio" (Yes, Yes); "Self-rating after every take" (Yes, Yes); "AI coach feedback" (First take, Every take); "Timeline marked with fillers and pauses" (First take, Every take); "Progress charts from AI measurements" (Day 1 only, Every day); "Storage" (1 GB, 50 GB).
 
 ## Screens
 
 Phone artboards are 390 wide; the height is the viewport (844) or the content. `Main.dc.html` is the reference for structure, head lines, class use and for how little copy a screen carries. The strings below are the copy; nothing is added around them.
+
+Later sections replace parts of these entries: "Several journeys at once" and "No streak, no rest days". Where they differ, the later section is the one to build.
 
 ### Start
 
@@ -184,24 +185,24 @@ Phone artboards are 390 wide; the height is the viewport (844) or the content. `
 
 ### Every day
 
-- **07 `Main`** (the reference). "Hi, Dan" with the streak "8" over "day streak"; a black tile with the day 9 title, the skill line and "Record Day 9"; a tile "Coach: hold a full beat after your opening line."; a tile headed "Week 2: Tell a story" with the link "All 30 days" and the week strip; tab bar.
+- **07 `Main`** (the reference for structure, head lines and class use). Its content is the entry under "Several journeys at once".
 - **08 `Prep`**. Session bar: back "Today", right "Day 9 of 30"; steps with Prep current. The day 9 title; two tiles: "Today's skill: build the tension in the first 15 seconds." and "Coach: hold a full beat after your opening line."; heading "Your script" with chips "210 words" and "01:30"; the script; quiet "Rewrite"; sticky dock: switch "Video" (on) and "Audio only", main action "Record".
 - **09 `Studio`** (black, 390×844). Top: close, "REC" with the counting clock 00:44 and "/ 01:30", settings; a progress track toward 90 seconds; the teleprompter panel with "The whole room laughed. And I laughed with them. I closed the laptop and told" read, "them" current and "why I built the tool, and what I got wrong…" ahead; bottom deck: chip "Following your voice", waveform, "Pause text", the stop button, "Text size".
 - **10 `Review`** (black, 390×844). Session bar "Day 9, take 1"; steps with Review current; the paused take with a play button, chip "Not saved", scrubber 00:00 to 01:28; a tile with "01:28", the track against 90 seconds and "Close to 90 seconds"; main action "Save this take"; "Retake"; one line "Unsaved takes are lost when you leave."
-- **11 `Feedback`**. Session bar "Day 9, take 1"; steps with Feedback current. The summary sentence as a strong lead; a black tile with "Tomorrow: take a breath before every number instead of saying “um”."; heading "Listen back": the player, the marked timeline, a legend "Filler words 4" and "Long pauses 1", the five moments as rows; heading "Four numbers" as a 2×2 of value-first tiles: "150 wpm" with the gauge and "Pace, on target"; "4" with its marks and "Filler words, 2.7 a minute"; "1" with its mark and "Long pause, 2.1 s"; "94%" with a track and "On script"; heading "3 things to fix" as three folds, the first open, each with what happened as a quote and the drill in a blue tile; heading "What worked" with two checks; a closed fold "Transcript"; dock "Done for today" and "Record another take".
-- **12 `Done`** (390×844). Title "Cut. Nice work, Dan."; a tile with a very large 9 and "day streak"; a tile headed "Week 2: Tell a story" with "All 30 days" and the strip (8 and 9 done); a black tile for tomorrow with the day 10 title and "Opens in 5 h 12 min"; a switch row "Remind me at 8:00 PM" (on); "Watch today's take"; tab bar.
+- **11 `Feedback`**. Session bar "Day 9, take 1"; steps with Feedback current. The summary sentence as a strong lead; a black tile with "Tomorrow: take a breath before every number instead of saying “um”."; heading "Listen back": the player, the marked timeline, a legend "Filler words 4" and "Long pauses 1", the five moments as rows; heading "Your Stats" as a 2×2 of value-first tiles: "150 wpm" with the gauge and "Pace, on target"; "4" with its marks and "Filler words, 2.7 a minute"; "1" with its mark and "Long pause, 2.1 s"; "94%" with a track and "On script"; heading "Improvements" as three folds, the first open, each with what happened as a quote and the drill in a blue tile; a closed fold "Transcript"; dock "Done for today" and "Record another take".
+- **12 `Done`** (390×844). Its content is the entry under "Several journeys at once".
 
-### Free, rest day, completion
+### Free result, completion
 
 - **13 `FreeResult`**. Session bar "Day 2, take 1"; steps with Feedback current. Title "Saved. Rate it in 20 seconds."; three questions: "How confident were you?" (1 to 5, 3 on, ends "Very nervous" and "Very confident"), "How fluent was it?" ("Stumbled a lot", "A few slips" on, "Fluent"), "Eyes on the lens?" ("Rarely", "Sometimes", "Mostly" on); a tile with "01:44", the bar against 90 seconds and "14 seconds over 90"; a black tile with the title "You felt a few slips. The AI coach shows the exact second.", main action "Unlock the AI coach with Pro", one line "$19 a month or $99 a year." and the link "See the AI feedback from Day 1"; dock "Done for today".
-- **14 `RestDay`** (390×844). Title "You missed yesterday."; a tile headed "Last 7 days" with a weekday row, day tiles 24 to 28 done, 29 unfilled and marked "Missed", 30 today, and a row "Rest days left" with "2 of 2"; main action "Use 1 rest day, keep the 8-day streak"; quiet "Start a new streak today"; a black tile with the day 9 title and "Record Day 9"; tab bar.
-- **15 `Complete`**. A black tile with "30/30" very large, "You recorded all 30 days." and the 30 ticks; two thumbnails ("Day 1" with "01:52", "Day 30" with "01:29") and "Watch side by side"; heading "From Day 1 to Day 30" over four rows: "Filler words a minute" 4.8 → 1.2, "Pace" 14% slow → on target, "Long pauses" 5 → 1, "Confidence (self-rated)" 2 → 4; three totals, value first: "37" takes, "44" minutes on camera, "2" rest days; main action "Make a share card"; "Start a new plan"; tab bar.
+- **`RestDay`** (was 14) was removed on 2026-11-30 with the streak and the rest days: a day that was not recorded simply waits, so the product has no missed-day screen.
+- **15 `Complete`**. A black tile with "30/30" very large, "You recorded all 30 days." and the 30 ticks; two thumbnails ("Day 1" with "01:52", "Day 30" with "01:29") and "Watch side by side"; heading "From Day 1 to Day 30" over four rows: "Filler words a minute" 4.8 → 1.2, "Pace" 14% slow → on target, "Long pauses" 5 → 1, "Confidence (self-rated)" 2 → 4; two totals, value first: "37" takes and "44" minutes on camera; main action "Make a share card"; "Start a new plan"; tab bar.
 - **16 `ShareCard`** (fixed 1080×1350, black). Brand; "30/30" at poster size; "Dan"; 30 day tiles (30 blue); three fact tiles, value first: "44 min" on camera, "4.8 → 1.2" filler words a minute, "2 → 4" confidence; and the line "90 seconds a day."; the wordmark at the top is the domain.
 
 ### Journey, account, upgrade
 
-- **17 `Journey`**. Title "Journey"; switch "Plan" (on) and "Progress"; a tile with "8/30" and "days recorded", then "8-day streak" and "2 rest days left" as two separate facts; four week tiles: "Week 1: Introduce yourself" 7/7; "Week 2: Tell a story" 1/7 with its seven day rows (8 done with "2 takes" and "01:31"; 9 today; 10 "Opens at midnight"; 11 to 14 locked); "Week 3: Take a stand" 0/7; "Week 4: Persuade and look back" 0/9; tab bar.
-- **18 `Progress`** (one tweak: plan Free or Pro, default Free). Switch with Progress on; a tile headed "Day 1 and today" with two thumbnails and "Watch side by side"; three totals, value first: "12" takes, "17" minutes on camera, "8" day streak; heading "How you rate yourself" with the charts "Confidence" (4 of 5) and "Length against 90 seconds" (01:28; target track labelled "90 seconds"); heading "What the AI coach measured" with "Filler words a minute", "Pace against target" (target track labelled "target 140"), "Long pauses" and "On script". On Free only day 1 is plotted and one notice reads "Free measures your first take. Pro measures every take." with the link "See Pro".
+- **17 `Journey`**. Title "Journey"; switch "Plan" (on) and "Progress"; a tile with "8/30" and "days recorded"; four week tiles: "Week 1: Introduce yourself" 7/7; "Week 2: Tell a story" 1/7 with its seven day rows (8 done with "2 takes" and "01:31"; 9 today; 10 "Opens at midnight"; 11 to 14 locked); "Week 3: Take a stand" 0/7; "Week 4: Persuade and look back" 0/9; tab bar.
+- **18 `Progress`** (one tweak: plan Free or Pro, default Free). Switch with Progress on; a tile headed "Day 1 and today" with two thumbnails and "Watch side by side"; two totals, value first: "12" takes and "17" minutes on camera; heading "How you rate yourself" with the charts "Confidence" (4 of 5) and "Length against 90 seconds" (01:28; target track labelled "90 seconds"); heading "What the AI coach measured" with "Filler words a minute", "Pace against target" (target track labelled "target 140"), "Long pauses" and "On script". On Free only day 1 is plotted and one notice reads "Free measures your first take. Pro measures every take." with the link "See Pro".
 - **19 `DayDetail`** (day 8). Session bar: back "Journey", right "Day 8 of 30". Title "The video I deleted after ten views"; heading "2 takes"; the take 2 tile: player, "Take 2" with "01:31" and "Nov 28, 8:14 PM" as separate facts, chips "152 wpm", "3 fillers", "96% on script", an inset "Coach: hold a full beat after your opening line.", actions "See feedback", "Download", "Delete"; the take 1 row "Take 1" with "01:38"; a closed fold "Script for this day"; dock "Record another take".
 - **20 `Me`**. Avatar "MA", "Dan", the email. Groups under real headings: "Speaker profile" (rows Work, Audience, Goal; action "Edit"); "Reminder" ("Email at" with 8:00 PM, switch on); "Membership" ("Pro until Dec 29, 2026" with "Manage"; storage "312 MB of 50 GB" with a track); "Plan" ("30 days, 90-second takes, English"; "Started Nov 21, day 9 of 30"; action "New plan", which opens `OnbSetup`); "Sign out"; tab bar. No interface-language control.
 - **21 `Pro`** (interactive). Back "Me". Title "The AI coach listens to every take."; period switch "Monthly" and "Yearly" (on) with a chip "Save 57%"; the price "$99" with "a year" (monthly: "$19" with "a month"); the Free against Pro comparison of seven rows; one action "Go Pro" (card through Polar), with no price inside the button; one notice "Renews every year. Cancel any time."; two closed folds: "What happens to my recordings when Pro ends?" and "Are my recordings private?".
@@ -214,43 +215,53 @@ Phone artboards are 390 wide; the height is the viewport (844) or the content. `
 - **`Pricing`** (page, 1440, fluid). Headline "Start free.", period switch with the "Save 57%" chip, the two plan tiles (Pro with the single action "Go Pro"), the comparison headed "Pro helps you be Pro", questions. **`PricingVietnam`** imports it with the Vietnam switch on and adds the VietQR action and its fold.
 - **`DeskToday`**, **`DeskStudio`**, **`DeskFeedback`**, **`DeskJourney`** (pages, 1440). The same content and strings as `Main`, `Studio`, `Feedback` and `Journey` with `Progress`, in two-column layouts.
 - **`System`** (1440). The owner's rules, the three surface sets, colours with roles, the single typeface and its scale, radii and shadows, components, the black room, data marks. Short labels only.
-- **`Emails`** (1280). Three mails, each an inbox tile and a body, under the headings "Daily reminder", "Streak reminder" and "Sign-in code". Subjects: "Your turn. Day 9: The demo that broke in front of 40 developers"; "Your 8-day streak is safe until 11:59 PM"; "481 902 is your 30speaks.app sign-in code". Bodies: a black tile with the day 9 title and its skill line, "Record Day 9", footer link "Turn off reminders"; a black tile with a large 8, "day streak" and "Safe until 11:59 PM.", "Record Day 9", one tonal tile "Busy today? A rest day keeps your streak. You have 2 left.", the same footer link; "Your sign-in code", the code "481 902" and "Valid for 10 minutes."
+- **`Emails`**. Two mails, each an inbox tile and a body, under the headings "Daily reminder" and "Sign-in code". The daily reminder is the entry under "Several journeys at once", with the footer link "Turn off reminders". The sign-in mail: subject "481 902 is your 30speaks.app sign-in code"; body "Your sign-in code", the code "481 902" and "Valid for 10 minutes."
 
 ## Several journeys at once (owner, 2026-11-30)
 
 The product lets a person run several journeys at the same time; the first three passes drew one plan at a time, as the code does today (one `active` row in `plans` per user). The owner's answers:
 
 - **Today lists every running journey.** One card per journey with its name, today's day and title, and its own record action. A journey recorded today shows its done state.
-- **Streak and rest days belong to a journey.** Each journey has its own streak and its own two rest days. There is no account-wide streak.
+- **No streak and no rest days.** The owner first chose a streak and two rest days for each journey and withdrew both the same day (see "No streak, no rest days").
 - **Free runs one journey at a time, Pro any number.** On Free, "New journey" while one is running opens the upgrade screen.
 - **The speaker profile is shared.** It is asked once. A new journey asks only for its goal, days, take length, language and focus. The AI names the journey when it writes it; the person can rename it.
 
 What follows from that: the word in the interface is "journey" where it was "plan"; the tab is "Journeys"; the reminder stays one a day for the account and lists the journeys still waiting; a journey can be ended from its own screen, which frees the slot on Free.
 
 **Sample journeys (Dan is on Pro).**
-1. "Explain code on camera". Goal: build a personal brand. 30 days, 90-second takes, English. Started Nov 21: day 9 of 30, 8 days recorded, an 8-day streak, 2 of 2 rest days left, 12 takes, 17 minutes. Day 9 is "The demo that broke in front of 40 developers". All sample content above belongs to this journey.
-2. "Pitch my side project". Goal: speak up in meetings. 60 days, 60-second takes, English. Started Nov 26: day 4 of 60, 3 days recorded, a 3-day streak, 2 of 2 rest days left, 3 takes, 3 minutes. Day 4 is "The problem, in one sentence"; its skill is "Say the problem before the product."
+1. "Explain code on camera". Goal: build a personal brand. 30 days, 90-second takes, English. Started Nov 21: day 9 of 30, 8 days recorded, 12 takes, 17 minutes. Day 9 is "The demo that broke in front of 40 developers". All sample content above belongs to this journey.
+2. "Pitch my side project". Goal: speak up in meetings. 60 days, 60-second takes, English. Started Nov 26: day 4 of 60, 3 days recorded, 3 takes, 3 minutes. Day 4 is "The problem, in one sentence"; its skill is "Say the problem before the product."
 
-**Screens that change** (these entries replace the ones under "Screens" where they differ; board numbers after 16 move up by one):
+**Screens that change** (these entries replace the ones under "Screens" where they differ). Numbering after the two changes of 2026-11-30, `Journeys` added and `RestDay` removed: 14 `Complete`, 15 `ShareCard`, 16 `Journeys`, 17 `Journey`, 18 `Progress`, 19 `DayDetail`, 20 `Me`, 21 `Pro`, 22 `ProVietnam`, 23 `VietQR`.
 
-- **07 `Main`**. "Hi, Dan" with no streak beside it. One black tile per journey that still waits today, in the order above: the journey name as the headline, one line "Day 9: The demo that broke in front of 40 developers", chips "Day 9 of 30" and "8-day streak", action "Record Day 9"; the second tile reads "Pitch my side project", "Day 4: The problem, in one sentence", "Day 4 of 60", "3-day streak", "Record Day 4". Under them a tonal action "New journey" with a plus icon, linking to `OnbGoal`. No coach note and no week strip. Tab bar: Today, Journeys, Me.
-- **12 `Done`** (390×844). Title "Cut. Nice work, Dan." The first journey as a white tile in its done state: its name, "Day 9 done", chips "9-day streak" and "Day 10 opens in 5 h 12 min", link "Watch today's take". The second journey as a black tile that still waits, as on `Main`. The switch row "Remind me at 8:00 PM". Tab bar.
-- **14 `RestDay`** (390×844). Title "You missed yesterday." The tile is headed by the journey name "Explain code on camera" and holds the weekday row, the day tiles and "Rest days left" with "2 of 2". The two actions and the black tile stay; the black tile's headline is the journey name with the line "Day 9: The demo that broke in front of 40 developers".
-- **15 `Complete`**. Under "30/30": "You finished Explain code on camera." The two thumbnails stay and "Watch side by side" is gone. "Start a new journey" links to `OnbGoal`.
-- **17 `Journeys`** (new, 390 wide). App bar, title "Journeys". One white tile per running journey, linking to `Journey`: the name, "8 of 30 days" over a track, chips "8-day streak" and "2 rest days left"; then "3 of 60 days", "3-day streak", "2 rest days left". A tonal action "New journey" linking to `OnbGoal`. Tab bar with Journeys active.
-- **18 `Journey`** (was 17). A bar with the back link "Journeys". The title is the journey name. Switch "Plan" (on) and "Progress". The summary tile, the four week tiles and the day list as before. At the end two quiet actions, "Rename" and "End journey". Tab bar.
-- **19 `Progress`** (was 18; one tweak: plan Pro or Free, default Pro because Dan is on Pro). The same bar, title and switch with Progress on. No "Watch side by side". All six charts on one screen: "Confidence" and "Length against 90 seconds" under "How you rate yourself"; "Filler words a minute", "Pace against target", "Long pauses" and "On script" under "What the AI coach measured". The x axis of every chart covers the days recorded so far (ticks "Day 1", "5", "9"), so the data spans the plot. A line is one smooth curve through every daily value (a Catmull-Rom spline), never straight segments. Bars are at most 14 wide with a rounded top. The latest value stands in the tile header and is not repeated on the plot. A target label ("90 seconds", "target 140") sits on the side of its track that the latest value is not on. On Free only day 1 is plotted in the four AI charts and one notice reads "Free measures your first take. Pro measures every take." with the link "See Pro".
-- **20 `DayDetail`** (was 19). Back link "Journey".
-- **21 `Me`** (was 20; 390×844). No plan group: journeys are managed under Journeys. "Edit" sits beside the "Speaker profile" heading.
-- **22 `Pro`, 23 `ProVietnam`, 24 `VietQR`**. The comparison gains a row "Journeys at the same time" with "1" and "Unlimited".
+- **07 `Main`**. "Hi, Dan". One black tile per journey that still waits today, in the order above, each as tall as its content: the journey name as the headline, one line "Day 9 of 30: The demo that broke in front of 40 developers" and the action "Record Day 9"; the second tile reads "Pitch my side project", "Day 4 of 60: The problem, in one sentence" and "Record Day 4". Under them a tonal action "New journey" with a plus icon, linking to `OnbGoal`. No chips, no coach note and no week strip. Tab bar: Today, Journeys, Me.
+- **12 `Done`** (390×844). Title "Cut. Nice work, Dan." The first journey as a white tile in its done state: its name, "Day 9 done", "Day 10 opens in 5 h 12 min" and the link "Watch today's take". The second journey as a black tile that still waits, as on `Main`. The switch row "Remind me at 8:00 PM". Tab bar.
+- **`RestDay`** is removed.
+- **14 `Complete`** (was 15). Under "30/30": "You finished Explain code on camera." The two thumbnails stay and "Watch side by side" is gone. Two totals, value first: "37" takes and "44" minutes on camera. "Start a new journey" links to `OnbGoal`.
+- **16 `Journeys`** (new, 390×844). App bar, title "Journeys". One white tile per running journey, linking to `Journey`: the name and "8 of 30 days" over a track; then "Pitch my side project" and "3 of 60 days". A tonal action "New journey" linking to `OnbGoal`. Tab bar with Journeys active.
+- **17 `Journey`**. A bar with the back link "Journeys". The title is the journey name. Switch "Plan" (on) and "Progress". The summary tile reads "8/30" and "days recorded"; the four week tiles and the day list as before. At the end two quiet actions, "Rename" and "End journey". Tab bar.
+- **18 `Progress`** (one tweak: plan Pro or Free, default Pro because Dan is on Pro). The same bar, title and switch with Progress on. A tile "Day 1 and today" with the two thumbnails and no "Watch side by side". Two totals, value first: "12" takes and "17" minutes on camera. All six charts on one screen: "Confidence" and "Length against 90 seconds" under "How you rate yourself"; "Filler words a minute", "Pace against target", "Long pauses" and "On script" under "What the AI coach measured". The x axis of every chart covers the days recorded so far (ticks "Day 1", "5", "9"), so the data spans the plot. A line is one smooth curve through every daily value (a Catmull-Rom spline), never straight segments. Bars are at most 14 wide with a rounded top. The latest value stands in the tile header and is not repeated on the plot. A target label ("90 seconds", "target 140") sits on the side of its track that the latest value is not on. On Free only day 1 is plotted in the four AI charts and one notice reads "Free measures your first take. Pro measures every take." with the link "See Pro".
+- **19 `DayDetail`**. Back link "Journey".
+- **20 `Me`** (390×844). No plan group: journeys are managed under Journeys. "Edit" sits beside the "Speaker profile" heading.
+- **21 `Pro`, 22 `ProVietnam`, 23 `VietQR`**. The comparison gains a row "Journeys at the same time" with "1" and "Unlimited", and its third row reads "Self-rating after every take".
 - **04 `OnbSetup`**. Title "Set up your journey."; the third step is named "Journey"; the action reads "Create my 30-day journey". A second journey starts at `OnbGoal` and skips `OnbAbout`.
 - **05 `OnbCheck`**. "The AI is writing your journey"; the disabled button "Writing your journey 40%".
 - **06 `OnbReady`**. The black tile's title is the journey name "Explain code on camera", with a quiet action "Rename".
 - **`Login`**. The first fact reads "A journey written for you".
-- **`Emails`**. Daily reminder: subject "2 takes are waiting today"; the body holds one black tile per waiting journey (name as headline, the line "Day 9: …") and the action "Open today". Streak reminder: subject "Your 8-day streak in Explain code on camera is safe until 11:59 PM".
-- **`Landing`, `Pricing`**. Free lists "1 journey at a time"; Pro lists "Unlimited journeys"; the comparison gains the same row.
-- **`DeskToday`**. The journey tiles sit side by side at their own height, with "New journey" under them. **`DeskJourney`** (page title "Journeys"). A row of pills switches the journey ("Explain code on camera" on, "Pitch my side project", "New journey"); the selected journey shows its summary (the streak once, as a chip), its plan (four week tiles and the day list of the current week) and, under "Progress", the two thumbnails and all six charts at once, drawn as on `Progress`. No "All 6 charts" link and no "Watch side by side".
-- **`Flow`** (new, the first canvas page; the canvas opens on it). Live miniatures of every phone screen, joined in the order a person goes through them, in eight lanes: "First time" (Home, 01 to 06) runs straight into "Every day" (07 to 12, with 11 or 13 after a take); "New journey" (from 07 or 17 to 02, 04, 05 and 06; `OnbAbout` is skipped; on Free with a journey running the upgrade screen opens instead); "Journeys" (17, then 18 and 19 as two views of one journey, then 20); "Account" (21); "Missed a day" (14); "Upgrade" (22, or 23 and then 24 for Vietnam IPs); "Last day" (15, then 16 or a new journey).
+- **`Emails`** (1248 wide). Two mails, each an inbox tile and a body. "Daily reminder": subject "2 takes are waiting today"; the body holds one black tile per waiting journey (its name as the headline and the line "Day 9: …") and the action "Open today". "Sign-in code" as before. There is no streak mail.
+- **`Landing`, `Pricing`**. Free lists "Self-rating after every take" and "1 journey at a time"; Pro lists "Unlimited journeys"; the comparison has the rows "Self-rating after every take" and "Journeys at the same time". On the landing page the answer to "What if I miss a day?" is "Nothing is lost. That day waits until you record it."
+- **`DeskToday`**. The journey tiles sit side by side at their own height, each with the journey name, the line "Day 9 of 30: …" and its action, and "New journey" under them. **`DeskJourney`** (page title "Journeys"). A row of pills switches the journey ("Explain code on camera" on, "Pitch my side project", "New journey"); the selected journey shows "8/30 days recorded" with the totals "12" takes and "17" minutes on camera; under "Plan" the four week tiles stacked in one column, each as tall as its title and its strip, beside the day list of the current week; under "Progress" the two thumbnails and all six charts at once, drawn as on `Progress`. No "All 6 charts" link and no "Watch side by side".
+- **`Flow`** (new, the first canvas page; the canvas opens on it). Live miniatures of every phone screen, joined in the order a person goes through them, in seven lanes: "First time" (Home, 01 to 06) runs straight into "Every day" (07 to 12, with 11 or 13 after a take); "New journey" (from 07 or 16 to 02, 04, 05 and 06; `OnbAbout` is skipped; on Free with a journey running the upgrade screen opens instead); "Journeys" (16, then 17 and 18 as two views of one journey, then 19); "Account" (20); "Upgrade" (21, or 22 and then 23 for Vietnam IPs); "Last day" (14, then 15 or a new journey).
+
+## No streak, no rest days (owner, 2026-11-30)
+
+The owner, translated: "I don't need rest days. A user who forgets to record a day can record it later to fill that day, at any time. No streak rule. Remove the streak from this project."
+
+- **The rule.** A journey has a fixed number of days. A day that was not recorded waits; recording it later costs nothing, and nothing is counted against the person. The design keeps the pacing the code has today: a day opens the day after the previous one was recorded ("Opens at midnight", "Day 10 opens in 5 h 12 min"), so a missed date moves the end of the journey by one day.
+- **Gone from every artboard:** the streak chips and totals, "rest days left", the "2 rest days" total on `Complete`, the `RestDay` board, the streak mail, the `is-rest` day cell of the kit, and the words "streak" and "rest days" in the Free lists and in the comparison.
+- **In their place:** a tile on Today reads the journey name, one line "Day 9 of 30: …" and its action; a journey's summary is "8 of 30 days" or "8/30 days recorded"; the third comparison row reads "Self-rating after every take".
+- **Feedback** (`Feedback`, `DeskFeedback`): the heading over the four figures is "Your Stats", in the owner's wording and capitals; the heading over the three fixes is "Improvements"; the "What worked" block is removed.
+- **Tiles keep their own height.** The owner on the stretched week tiles of `DeskJourney`: a card with little in it must not be tall and empty in the middle. The week tiles there now stack in one column beside the day list, and the journey tiles on `Main`, `Done` and `DeskToday` end where their content ends.
 
 ## What changes in the product
 
@@ -262,13 +273,13 @@ What follows from that: the word in the interface is "journey" where it was "pla
 | Marked timeline | Fillers already carry `start_ms`; add pause positions to the metrics JSON in `lib/speech-metrics.ts` (older analyses show fillers only) |
 | Self-check after each take | New table (recording, confidence 1–5, fluency 1–3, eye contact 1–3), one route, progress loader |
 | Duration against 90 seconds | `recordings.duration_ms` already stored |
-| Rest days, 2 per plan | New table (plan, local date), streak rule in `lib/progress.ts`, one route |
 | Share card | Drawn in the browser from progress data; no backend |
 | Web fonts | One family, Be Vietnam Pro in weights 400 to 700, self-hosted or from Google Fonts |
-| Plan options at the start of a streak | New plan fields for the number of days (30, 60, 90), the take length in seconds (60, 90, 120) and the focus text; the script length, the pace target and the week structure follow them (`lib/speaking-rate.ts` already scales by seconds) |
+| Plan options at the start of a journey | New plan fields for the number of days (30, 60, 90), the take length in seconds (60, 90, 120) and the focus text; the script length, the pace target and the week structure follow them (`lib/speaking-rate.ts` already scales by seconds) |
 | VietQR for Vietnam IPs only | Read the visitor's country from the Cloudflare request (`request.cf.country`) on the pricing and upgrade routes; show the VietQR action only for `VN`; cards go through Polar for everyone |
-| Several journeys at once | Drop the one-active-plan index on `plans`; give a plan a name, a goal, days, take seconds and a focus; compute streak and rest days per plan; list running plans on Today and under Journeys; let a plan be renamed and ended; allow one running plan on Free and any number on Pro in `lib/entitlements.ts`; send one reminder a day that lists the plans still waiting |
+| Several journeys at once | Drop the one-active-plan index on `plans`; give a plan a name, a goal, days, take seconds and a focus; list running plans on Today and under Journeys; let a plan be renamed and ended; allow one running plan on Free and any number on Pro in `lib/entitlements.ts`; send one reminder a day that lists the plans still waiting |
 | Journey charts | Drawing only: the x axis covers the days recorded so far, and each line is a Catmull-Rom curve through the daily values |
+| No streak, no rest days | Delete `getCurrentStreak` in `lib/progress.ts` and what uses it: the streak on the dashboard, the `streak_risk` reminder kind in `lib/reminders.ts`, `lib/reminder-email.ts` and `lib/run-reminders.ts` (the daily reminder stays), and the streak copy on the landing page, the pricing page, the README and `docs/business-model.md`. `getDayAvailability` stays as it is, so a day that was not recorded waits. No rest-day table is added |
 | English only | Remove the `vi` locale (`lib/locale.ts`, the locale cookie and the switch), the Vietnamese strings and the Vietnamese reminder mails; the English copy comes from the canvas |
 
 ## Canvas authoring rules
@@ -300,6 +311,7 @@ The entries under "Screens" are the copy. An artboard may carry a few strings th
 | 2c | English only, no eyebrows, no over-explaining, no dot separators, one path, on all 31 artboards | done (canvas version 21) |
 | 2d | Persona Dan, plan options, VietQR for Vietnam IPs only, share-card domain, proof mock | done (canvas version 22, 33 artboards) |
 | 2e | Several journeys at once, the Journeys list, smooth charts, the user-flow board | done (canvas version 28, 35 artboards) |
+| 2f | No streak and no rest days; "Your Stats", "Improvements", no "What worked"; tiles at their own height | done (canvas version 29, 34 artboards) |
 | 3 | Owner review and revisions | pending |
 | 4 | Apply to the web app (tokens, shell, screens, new features with migrations), in the order the owner accepts | pending |
 
@@ -322,3 +334,7 @@ The owner confirmed on 2026-11-30 that the plan options are open to Free and Pro
 Strings of the third pass that are gone: "Upgrade" on the app bar of `Progress`, "All 6 charts" on `DeskJourney`, "Watch side by side", and the value printed beside the last point of a chart.
 
 Decisions taken in this round that the owner has not confirmed: the interface says "journey" where it said "plan", and the tab is "Journeys"; a journey is renamed and ended from its own screen; the daily reminder stays one mail for the account and lists the journeys still waiting; on Free, "New journey" opens the upgrade screen while a journey is running; `Progress` shows the Pro state by default; chart x axes cover the recorded days instead of the whole journey; the desktop Today tiles keep their own height; the canvas opens on the user-flow page.
+
+**Verification of the sixth round on 2026-11-30 (canvas version 29).** 34 artboards; `RestDay` is gone. `preview/audit_all.py` passes on all 34 with the checks of the fifth round, and its source scan now also fails on "streak", "rest day", "Four numbers", "things to fix" and "What worked": none is left on any board or in the kit. The interactive boards respond as before.
+
+Decisions taken in this round that the owner has not confirmed: a day still opens only the day after the previous one was recorded, so catching up takes one date for each missed day; "Your Stats" keeps the owner's capitals although the other headings use sentence case; the Free line that named the streak now reads "Self-rating after every take".
