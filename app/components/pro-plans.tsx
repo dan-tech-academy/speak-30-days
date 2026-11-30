@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { BillingPlan } from "@/lib/billing/plans";
 import { Chip } from "./ui/chip";
 import { Seg } from "./ui/seg";
@@ -14,28 +14,44 @@ import { polarCheckoutConfirmed, type PolarStatus, type ProPlanCopy } from "./pr
 const POLAR_CONFIRM_INTERVAL_MS = 5_000;
 const POLAR_CONFIRM_ATTEMPTS = 24;
 
+type ProPeriodValue = {
+  plan: BillingPlan;
+  setPlan: (plan: BillingPlan) => void;
+  goPro: () => void;
+  plans: Record<BillingPlan, ProPlanCopy>;
+  savingsPercent: number;
+  vietqr: boolean;
+};
+
+const ProPeriodContext = createContext<ProPeriodValue | null>(null);
+
+function useProPeriod(): ProPeriodValue {
+  const value = useContext(ProPeriodContext);
+  if (!value) throw new Error("The Pro price and actions must be used within ProPeriod");
+  return value;
+}
+
 /**
- * The part of the Pro screen that follows the period switch: the switch, the price, the comparison
- * passed in by the screen, the actions and the terms. "Go Pro" starts a Polar card checkout for the
- * chosen period; "Pay by VietQR" is there only when the screen offers VietQR.
+ * Holds the billing period that both sizes of the Pro screen show, so a resize keeps the choice. It adds
+ * no element. "Go Pro" starts a Polar card checkout for the chosen period. After Polar's checkout the
+ * window comes back with `polarReturn`: the screen waits for Pro to turn on, then shows it on Me.
  */
-export function ProPlans({
+export function ProPeriod({
   plans,
   savingsPercent,
   vietqr,
   polarReturn,
-  comparison,
+  children,
 }: {
   plans: Record<BillingPlan, ProPlanCopy>;
   savingsPercent: number;
   vietqr: boolean;
   /** The window came back from a Polar checkout: wait for Pro, then show it on Me. */
   polarReturn: boolean;
-  comparison: ReactNode;
+  children: ReactNode;
 }) {
   const router = useRouter();
   const [plan, setPlan] = useState<BillingPlan>("yearly");
-  const yearly = plan === "yearly";
   const checkingOut = useRef(false);
 
   useEffect(() => {
@@ -92,38 +108,62 @@ export function ProPlans({
   }
 
   return (
-    <>
-      <section className="stack" style={{ "--gap": "10px" }} aria-label="Pro price">
-        <Seg
-          options={[
-            { value: "monthly", label: "Monthly" },
-            { value: "yearly", label: <>Yearly<Chip tone="accent">{`Save ${savingsPercent}%`}</Chip></> },
-          ]}
-          value={plan}
-          onChange={setPlan}
-          slide="2-3"
-          label="Billing period"
-        />
-        <div className="card stack" style={{ "--gap": "6px", padding: "22px 20px" }}>
-          <p className="row is-base" style={{ "--gap": "10px" }}>
-            <Swap className="num" style={{ fontSize: "52px" }} showFirst={yearly} first={plans.yearly.price} second={plans.monthly.price} />
-            <Swap className="muted" showFirst={yearly} first={plans.yearly.period} second={plans.monthly.period} />
-          </p>
-          {vietqr && <Swap as="p" className="muted" showFirst={yearly} first={plans.yearly.vietqr} second={plans.monthly.vietqr} />}
-        </div>
-      </section>
+    <ProPeriodContext.Provider value={{ plan, setPlan, goPro: () => void goPro(), plans, savingsPercent, vietqr }}>
+      {children}
+    </ProPeriodContext.Provider>
+  );
+}
 
-      {comparison}
-
-      <div className="stack" style={{ "--gap": "14px" }}>
-        <div className="stack" style={{ "--gap": "10px" }}>
-          <button className="btn btn-air btn-lg btn-block" type="button" onClick={() => void goPro()}>Go Pro</button>
-          {vietqr && <Link className="btn btn-line btn-lg btn-block" href={`/pro/vietqr?plan=${plan}`}>Pay by VietQR</Link>}
-        </div>
-        <div className="notice">
-          <Swap showFirst={yearly} first={plans.yearly.terms} second={plans.monthly.terms} />
-        </div>
+/**
+ * The period switch and the price card, with the VietQR price where VietQR is offered. The phone draws
+ * the price at 52px in a card padded 22px by 20px; the large screen at its `pv-price` size in a card
+ * padded 24px.
+ */
+export function ProPrice({ size }: { size: "phone" | "desk" }) {
+  const { plan, setPlan, plans, savingsPercent, vietqr } = useProPeriod();
+  const yearly = plan === "yearly";
+  const desk = size === "desk";
+  return (
+    <section className="stack" style={{ "--gap": "10px" }} aria-label="Pro price">
+      <Seg
+        options={[
+          { value: "monthly", label: "Monthly" },
+          { value: "yearly", label: <>Yearly<Chip tone="accent">{`Save ${savingsPercent}%`}</Chip></> },
+        ]}
+        value={plan}
+        onChange={setPlan}
+        slide="2-3"
+        label="Billing period"
+      />
+      <div className="card stack" style={{ "--gap": "6px", padding: desk ? "24px" : "22px 20px" }}>
+        <p className="row is-base" style={{ "--gap": desk ? "12px" : "10px" }}>
+          <Swap
+            className={desk ? "num pv-price" : "num"}
+            style={desk ? undefined : { fontSize: "52px" }}
+            showFirst={yearly}
+            first={plans.yearly.price}
+            second={plans.monthly.price}
+          />
+          <Swap className="muted" showFirst={yearly} first={plans.yearly.period} second={plans.monthly.period} />
+        </p>
+        {vietqr && <Swap as="p" className="muted" showFirst={yearly} first={plans.yearly.vietqr} second={plans.monthly.vietqr} />}
       </div>
-    </>
+    </section>
+  );
+}
+
+/** "Go Pro", "Pay by VietQR" where VietQR is offered, and the terms of the chosen period. */
+export function ProActions() {
+  const { plan, goPro, plans, vietqr } = useProPeriod();
+  return (
+    <div className="stack" style={{ "--gap": "14px" }}>
+      <div className="stack" style={{ "--gap": "10px" }}>
+        <button className="btn btn-air btn-lg btn-block" type="button" onClick={goPro}>Go Pro</button>
+        {vietqr && <Link className="btn btn-line btn-lg btn-block" href={`/pro/vietqr?plan=${plan}`}>Pay by VietQR</Link>}
+      </div>
+      <div className="notice">
+        <Swap showFirst={plan === "yearly"} first={plans.yearly.terms} second={plans.monthly.terms} />
+      </div>
+    </div>
   );
 }
