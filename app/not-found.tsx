@@ -10,7 +10,7 @@ export default function NotFound() {
     <div className="s30 phone phone-column">
       <main className="screen">
         <h1 className="display d-l">This page doesn&apos;t exist</h1>
-        <Link className="btn btn-air btn-lg btn-block" href={signedIn ? "/dashboard" : "/"}>
+        <Link className="btn btn-air btn-lg btn-block" href={signedIn ? "/today" : "/"}>
           {signedIn ? "Back to my plan" : "Back to home"}
         </Link>
       </main>
