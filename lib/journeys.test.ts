@@ -237,6 +237,35 @@ describe("A take", () => {
     expect(firstDay.mode).toBe("feedback");
     expect(firstDay.feedback.status).toBe("ready");
   });
+
+  it("asks a Free member to rate a take whose analysis failed once the free analysis went to another take", async () => {
+    const failed = (id: string, userId: string) => db.sqlite.prepare(
+      `INSERT INTO recording_feedback(recording_id, user_id, status, ui_locale, error, created_at, updated_at)
+       VALUES(?, ?, 'failed', 'en', 'transcribe_failed', 1, 1)`,
+    ).run(id, userId);
+    failed(takeId("free", 2, 1), "dev-free");
+    try {
+      const view = (await loadTake(users.free, journeyId("free"), takeId("free", 2, 1)))!;
+      expect(view.feedback.status).toBe("failed");
+      expect(view.mode).toBe("self_rating");
+    } finally {
+      db.sqlite.prepare("DELETE FROM recording_feedback WHERE recording_id = ?").run(takeId("free", 2, 1));
+    }
+  });
+
+  it("keeps a failed analysis that can be asked for again on Feedback, with Try again", async () => {
+    const id = takeId("dan-after", 9, 1);
+    const stored = db.sqlite.prepare("SELECT * FROM recording_feedback WHERE recording_id = ?").get(id) as Record<string, string | number | null>;
+    db.sqlite.prepare("UPDATE recording_feedback SET status = 'failed', feedback_json = NULL, metrics_json = NULL, error = 'transcribe_failed' WHERE recording_id = ?").run(id);
+    try {
+      const view = (await loadTake(users["dan-after"], journeyId("dan-after"), id))!;
+      expect(view.feedback.status).toBe("failed");
+      expect(view.mode).toBe("feedback");
+    } finally {
+      db.sqlite.prepare("UPDATE recording_feedback SET status = ?, feedback_json = ?, metrics_json = ?, error = ? WHERE recording_id = ?")
+        .run(stored.status, stored.feedback_json, stored.metrics_json, stored.error, id);
+    }
+  });
 });
 
 describe("A finished journey", () => {
