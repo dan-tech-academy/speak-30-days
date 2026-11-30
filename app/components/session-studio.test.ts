@@ -23,7 +23,7 @@ const NO_DEVICE: [DeviceProblem, string, string][] = [
 
 describe("the studio without a camera or microphone", () => {
   it("keeps StudioBlocked for a refusal, with its words and ids", () => {
-    const markup = phone({ reason: "blocked" });
+    const markup = phone({ reason: "blocked", device: "camera" });
     expect(markup).toContain('role="alert" aria-labelledby="sb-title" aria-describedby="sb-note"');
     expect(markup).toContain('<h1 id="sb-title" class="display d-s">Camera and mic are blocked.</h1>');
     expect(markup).toContain('<p id="sb-note" class="muted">Allow them in your browser settings.</p>');
@@ -31,8 +31,14 @@ describe("the studio without a camera or microphone", () => {
     expect(markup).toContain(">Try again</button>");
   });
 
+  it("says the microphone is blocked on an audio-only take, on both boards", () => {
+    expect(phone({ reason: "blocked", device: "microphone" })).toContain('<h1 id="sb-title" class="display d-s">Microphone is blocked.</h1>');
+    expect(phone({ reason: "blocked", device: "microphone" })).toContain('<p id="sb-note" class="muted">Allow it in your browser settings.</p>');
+    expect(desk({ reason: "blocked", device: "microphone" })).toContain('<h1 id="dsb-title" class="display d-m">Microphone is blocked.</h1>');
+  });
+
   it("keeps DeskStudioBlocked for a refusal, with its words and ids", () => {
-    const markup = desk({ reason: "blocked" });
+    const markup = desk({ reason: "blocked", device: "camera" });
     expect(markup).toContain('<div class="dsb-note" role="alert" aria-labelledby="dsb-title" aria-describedby="dsb-line">');
     expect(markup).toContain('<h1 id="dsb-title" class="display d-m">Camera and mic are blocked.</h1>');
     expect(markup).toContain('<p id="dsb-line" class="muted">Allow them in your browser settings.</p>');

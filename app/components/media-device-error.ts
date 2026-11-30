@@ -1,10 +1,10 @@
 /**
  * Why the browser gave no camera or microphone, as the boards draw it: refused (OnbCheckBlocked,
  * StudioBlocked), or missing or in use (OnbCheckNoDevice, StudioNoDevice, approved 2026-11-30).
+ * `device` says which one the words name. A refusal names the camera, with the microphone, when the
+ * take asked for both, and the microphone alone on an audio-only take (owner, 2026-11-30).
  */
-export type DeviceProblem =
-  | { reason: "blocked" }
-  | { reason: "missing" | "busy"; device: "camera" | "microphone" };
+export type DeviceProblem = { reason: "blocked" | "missing" | "busy"; device: "camera" | "microphone" };
 
 /** Errors of a camera or microphone request that mean the person or the browser refused it. */
 const REFUSED = new Set(["NotAllowedError", "SecurityError", "PermissionDeniedError"]);
@@ -22,7 +22,7 @@ const BUSY = new Set(["NotReadableError", "TrackStartError", "AbortError"]);
 export function deviceProblem(cause: unknown, video: boolean, inputs: readonly string[] = []): DeviceProblem | null {
   const name = cause !== null && typeof cause === "object" ? (cause as { name?: unknown }).name : undefined;
   if (typeof name !== "string") return null;
-  if (REFUSED.has(name)) return { reason: "blocked" };
+  if (REFUSED.has(name)) return { reason: "blocked", device: video ? "camera" : "microphone" };
   const reason = MISSING.has(name) ? "missing" : BUSY.has(name) ? "busy" : null;
   if (!reason) return null;
   const microphone = !video || (reason === "missing" && inputs.includes("videoinput") && !inputs.includes("audioinput"));
@@ -60,17 +60,21 @@ export async function findDeviceProblem(cause: unknown, video: boolean, media: M
   }
 }
 
-/** The title and the line of the blocked boards (OnbCheckBlocked, StudioBlocked). */
-export const BLOCKED_WORDS = { title: "Camera and mic are blocked.", line: "Allow them in your browser settings." } as const;
-
-/** The title and the line of the no-device boards, by device and reason. */
-export const NO_DEVICE_WORDS = {
+/** The title and the line of the blocked and no-device boards, by device and reason. */
+export const DEVICE_WORDS = {
   camera: {
+    blocked: { title: "Camera and mic are blocked.", line: "Allow them in your browser settings." },
     missing: { title: "No camera found.", line: "Connect one, then try again." },
     busy: { title: "Your camera is in use.", line: "Close the other app, then try again." },
   },
   microphone: {
+    blocked: { title: "Microphone is blocked.", line: "Allow it in your browser settings." },
     missing: { title: "No microphone found.", line: "Connect one, then try again." },
     busy: { title: "Your microphone is in use.", line: "Close the other app, then try again." },
   },
 } as const;
+
+/** The words of the board a device problem shows. */
+export function deviceWords(problem: DeviceProblem): { title: string; line: string } {
+  return DEVICE_WORDS[problem.device][problem.reason];
+}

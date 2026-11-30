@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { deviceProblem, findDeviceProblem, NO_DEVICE_WORDS, type MediaAccess } from "./media-device-error";
+import { DEVICE_WORDS, deviceProblem, deviceWords, findDeviceProblem, type MediaAccess } from "./media-device-error";
 
 const error = (name: string) => Object.assign(new Error(name), { name });
 
 describe("deviceProblem", () => {
-  it("names a refusal as blocked, whatever the device", () => {
+  it("names a refusal as blocked: the camera with the microphone on a video take, the microphone on an audio-only take", () => {
     for (const name of ["NotAllowedError", "SecurityError", "PermissionDeniedError"]) {
-      expect(deviceProblem(error(name), true)).toEqual({ reason: "blocked" });
-      expect(deviceProblem(error(name), false)).toEqual({ reason: "blocked" });
+      expect(deviceProblem(error(name), true)).toEqual({ reason: "blocked", device: "camera" });
+      expect(deviceProblem(error(name), false)).toEqual({ reason: "blocked", device: "microphone" });
     }
   });
 
@@ -36,8 +36,14 @@ describe("deviceProblem", () => {
   });
 
   it("has the boards' words for both devices", () => {
-    expect(NO_DEVICE_WORDS.camera.missing.title).toBe("No camera found.");
-    expect(NO_DEVICE_WORDS.microphone.busy).toEqual({ title: "Your microphone is in use.", line: "Close the other app, then try again." });
+    expect(DEVICE_WORDS.camera.missing.title).toBe("No camera found.");
+    expect(DEVICE_WORDS.microphone.busy).toEqual({ title: "Your microphone is in use.", line: "Close the other app, then try again." });
+  });
+
+  it("words a refusal by the device the take asked for", () => {
+    expect(deviceWords({ reason: "blocked", device: "camera" })).toEqual({ title: "Camera and mic are blocked.", line: "Allow them in your browser settings." });
+    expect(deviceWords({ reason: "blocked", device: "microphone" })).toEqual({ title: "Microphone is blocked.", line: "Allow it in your browser settings." });
+    expect(deviceWords({ reason: "missing", device: "microphone" }).title).toBe("No microphone found.");
   });
 });
 
@@ -62,7 +68,7 @@ function devices(kinds: string[] | Error, microphone: "opens" | Error = "opens")
 describe("findDeviceProblem", () => {
   it("names a refusal as blocked, without asking again", async () => {
     const { media, asked } = devices(["videoinput", "audioinput"]);
-    expect(await findDeviceProblem(error("NotAllowedError"), true, media)).toEqual({ reason: "blocked" });
+    expect(await findDeviceProblem(error("NotAllowedError"), true, media)).toEqual({ reason: "blocked", device: "camera" });
     expect(asked).toEqual([]);
   });
 

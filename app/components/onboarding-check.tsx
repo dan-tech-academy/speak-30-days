@@ -7,8 +7,7 @@ import {
 } from "@/lib/onboarding-flow";
 import { tokenizeScript } from "@/lib/script-align";
 import type { DeviceProblem } from "./media-device-error";
-import { findDeviceProblem } from "./media-device-error";
-import { problemWords } from "./onboarding-devices";
+import { deviceWords, findDeviceProblem } from "./media-device-error";
 import { useJourneyDraft } from "./onboarding-draft";
 import { byWidth, SetupPhoneTop, SetupTop, useWideLayout } from "./onboarding-layout";
 import { useVoiceFollow } from "./use-voice-follow";
@@ -342,7 +341,7 @@ export function OnbCheckScreen({ flow, profile }: { flow: JourneyFlow; profile: 
 
   // The panel drawn in place of the picture while the browser gives no devices: blocked, or a device
   // missing or in use. Its title labels it, with the boards' ids (chk-blocked, oc-nodevice, ...).
-  const note = problem && problemWords(problem);
+  const note = problem && deviceWords(problem);
   const noteId = (place: "chk" | "oc") => `${place}-${problem?.reason === "blocked" ? "blocked" : "nodevice"}`;
   const noteLines = (id: string, gap: string) => note && (
     <div className="stack" style={{ "--gap": gap }}>
