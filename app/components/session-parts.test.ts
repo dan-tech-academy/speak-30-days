@@ -3,10 +3,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { SessionAlert, sessionErrorMessage } from "./session-parts";
 
-// The test runner compiles JSX with React's classic runtime, which reads a global React; the app's
-// bundler compiles it with the automatic runtime.
-Object.assign(globalThis, { React });
-
 describe("the line for screen readers", () => {
   it("says what the Pro storage tile says to a Pro member, without offering Pro", () => {
     expect(sessionErrorMessage("quota_exceeded", true)).toBe("Your storage is full. Delete older takes to save this one.");

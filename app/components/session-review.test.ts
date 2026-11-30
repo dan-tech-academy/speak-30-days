@@ -8,10 +8,6 @@ vi.mock("next/link", async () => {
   return { default: (props: { href: string }) => createElement("a", props) };
 });
 
-// The test runner compiles JSX with React's classic runtime, which reads a global React; the app's
-// bundler compiles it with the automatic runtime.
-Object.assign(globalThis, { React });
-
 const review = (problem: SaveProblem | null): ReviewProps => ({
   takeLabel: "Day 9, take 1",
   mediaUrl: "blob:take",
