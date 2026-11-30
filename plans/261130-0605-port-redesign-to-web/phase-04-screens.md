@@ -16,17 +16,20 @@ Every artboard that exists today becomes a working screen at its route (see the 
 2. Pages are server components that load data and render a client component only where the screen is interactive.
 3. A screen with a large-screen artboard renders both markups with `only-phone` and `only-desk` (the recorder excepted: one instance, layout chosen in the client).
 4. Remove the old component when its replacement is done, with its `useT` calls and Vietnamese strings.
-5. Compare with the artboard: add entries for your screens to `$S/port/screens.json` (name, artboard, url, width, height, auth, steps) in a file of your own (`$S/port/screens-<group>.json`; the orchestrator merges them), run `APP=http://127.0.0.1:<your port> node $S/port/compare.cjs` and `python3 -I $S/port/compare_report.py`, and fix every difference that is not live media. Report the remaining percentages.
+5. Compare with the artboard: write entries for your screens (name, artboard, props, url, width, height, auth, session, steps) in a file of your own, `$S/port/screens-<group>.json` (the orchestrator merges them), run `APP=http://127.0.0.1:<your port> SCREENS=$S/port/screens-<group>.json SHOTS=$S/port/shots-<group> node $S/port/compare.cjs` and the same `SCREENS` and `SHOTS` with `python3 -I $S/port/compare_report.py`, and fix every difference that is not live media. Report the remaining percentages.
 
 ## Groups and ownership
 
-| Group | Artboards | Owns |
-|---|---|---|
-| A. Marketing and mail | Landing, LandingMobile, Pricing, PricingVietnam, Emails | `app/page.tsx`, `app/pricing/**`, `app/components/landing.tsx`, `app/components/pricing.tsx`, `lib/reminder-email.ts` (HTML only), `app/api/auth/request/route.ts` (mail HTML and text only) |
-| B. Sign-in and onboarding | Login, OnbGoal, OnbAbout, OnbSetup, OnbCheck, OnbReady, and the second-journey flow | `app/login/**`, `app/onboarding/**`, `app/journeys/new/**`, `app/components/login-form.tsx`, `app/components/onboarding*.tsx` |
-| C. Practice session | Prep, Studio, Review, Feedback, FreeResult, Done, DeskStudio, DeskFeedback | `app/journeys/[id]/day/[n]/prep/**`, `.../record/**`, `.../take/**`, `app/record/**`, `app/day/**`, `app/components/recorder.tsx`, `use-voice-follow.ts`, `voice-waveform.tsx`, `day-view.tsx`, `feedback-panel.tsx`, `recording-player.tsx` |
-| D. Today and journeys | Main, MainEmpty, MainMenu, MainDelete, DeskToday and its states, Journeys, JourneysEmpty, Journey, Progress, Takes, TakesEmpty, DayDetail, DeskJourney, DeskJourneyEmpty, Complete, ShareCard | `app/today/**`, `app/dashboard/**`, `app/journeys/page.tsx`, `app/journeys/[id]/page.tsx`, `.../progress/**`, `.../takes/**`, `.../complete/**`, `.../share-card/**`, `app/journeys/[id]/day/[n]/page.tsx`, `app/progress/**`, `app/library/**` (removed), `app/components/dashboard.tsx`, `progress.tsx`, `library.tsx` |
-| E. Me and upgrade | Me, Pro, ProVietnam, VietQR | `app/me/**`, `app/account/**`, `app/pro/**`, `app/billing/**`, `app/components/account.tsx`, `billing.tsx`, `persona-fields.tsx`, `app/unsubscribe/**` (English only, no new design) |
+The Today and journeys group of the first draft is split in two (D and F), because it held 20 artboards; the two share no file. Done renders on `/today`, so it belongs to D.
+
+| Group | Port | Artboards | Owns |
+|---|---|---|---|
+| A. Marketing and mail | 5176 | Landing, LandingMobile, Pricing, PricingVietnam, Emails | `app/page.tsx`, `app/pricing/**`, `app/components/landing.tsx`, `app/components/pricing.tsx`, `lib/reminder-email.ts` (HTML only), `app/api/auth/request/route.ts` (mail HTML and text only) |
+| B. Sign-in and onboarding | 5177 | Login, OnbGoal, OnbAbout, OnbSetup, OnbCheck, OnbReady, and the second-journey flow | `app/login/**`, `app/onboarding/**`, `app/journeys/new/**`, `app/components/login-form.tsx`, `app/components/onboarding*.tsx` |
+| C. Practice session | 5178 | Prep, Studio, Review, Feedback, FreeResult, DeskStudio, DeskFeedback | `app/journeys/[id]/day/[n]/prep/**`, `.../record/**`, `.../take/**`, `app/record/**`, `app/day/**`, `app/components/recorder.tsx`, `use-voice-follow.ts`, `voice-waveform.tsx`, `day-view.tsx`, `feedback-panel.tsx`, `recording-player.tsx` |
+| D. Today | 5179 | Main, MainEmpty, MainMenu, MainDelete, DeskToday, DeskTodayEmpty, DeskTodayMenu, DeskTodayDelete, Done | `app/today/**`, `app/dashboard/**`, `app/components/dashboard.tsx` |
+| E. Me and upgrade | 5180 | Me, Pro, ProVietnam, VietQR | `app/me/**`, `app/account/**`, `app/pro/**`, `app/billing/**`, `app/components/account.tsx`, `billing.tsx`, `persona-fields.tsx`, `app/unsubscribe/**` (English only, no new design) |
+| F. Journeys | 5181 | Journeys, JourneysEmpty, Journey, Progress, Takes, TakesEmpty, DayDetail, DeskJourney, DeskJourneyEmpty, Complete, ShareCard | `app/journeys/page.tsx`, `app/journeys/[id]/page.tsx`, `.../progress/**`, `.../takes/**`, `.../complete/**`, `.../share-card/**`, `app/journeys/[id]/day/[n]/page.tsx`, `app/progress/**`, `app/library/**` (removed), `app/components/progress.tsx`, `library.tsx` |
 
 Shared files (`app/styles/**`, `app/components/ui/**`, `lib/**`, `app/api/**`) belong to the orchestrator during this phase: ask for a change in your report instead of editing them, except your own file in `app/styles/screens/` when a rule of your artboard needs it.
 
