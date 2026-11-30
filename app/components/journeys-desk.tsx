@@ -1,0 +1,196 @@
+import Link from "next/link";
+import type { JourneyDay, JourneysView } from "@/lib/journeys";
+import { ProChip } from "./ui/chip";
+import { TopNav } from "./ui/top-nav";
+import { ArrowRightIcon, ChevronRightIcon, LockIcon } from "./ui/icons";
+import type { JourneyScreens } from "./journeys-data";
+import { JourneyChart, progressCharts } from "./journeys-chart";
+import { DeskJourneyPills } from "./journeys-desk-pills";
+import { WeekStrip, dayFacts } from "./journeys-plan";
+import { totalsCaptions } from "./journeys-progress";
+import { NoTakes, TakeTile } from "./journeys-takes";
+import { dayHref, deleteJourneyNote, newJourneyHref, prepHref, weekTitle } from "./journeys-text";
+
+/** A day of the current week in the large-screen plan. */
+function DeskDayRow({ journeyId, day }: { journeyId: string; day: JourneyDay }) {
+  const n = day.day_number;
+  if (day.state === "done") {
+    const [takes, length] = dayFacts(day);
+    return (
+      <li>
+        <Link className="jr-day" href={dayHref(journeyId, n)}>
+          <span className="jr-no is-done">{n}</span>
+          <span className="stack grow" style={{ "--gap": "2px" }}>
+            <span className="jr-name">{day.title}</span>
+            <span className="row caption" style={{ "--gap": "12px" }}><span>{takes}</span><span>{length}</span></span>
+          </span>
+          <ChevronRightIcon className="faint" />
+        </Link>
+      </li>
+    );
+  }
+  if (day.state === "today") {
+    return (
+      <li>
+        <Link className="jr-day is-today" href={prepHref(journeyId, n)}>
+          <span className="jr-no is-today">{n}</span>
+          <span className="stack grow" style={{ "--gap": "2px" }}>
+            <span className="jr-name">{day.title}</span>
+            <span className="caption jr-now">Today</span>
+          </span>
+          <ArrowRightIcon style={{ color: "var(--accent-text)" }} />
+        </Link>
+      </li>
+    );
+  }
+  if (day.state === "midnight") {
+    return (
+      <li>
+        <div className="jr-day">
+          <span className="jr-no">{n}</span>
+          <span className="stack grow" style={{ "--gap": "2px" }}>
+            <span className="jr-name muted">{day.title}</span>
+            <span className="caption">Opens at midnight</span>
+          </span>
+          <LockIcon className="faint" label="Locked" />
+        </div>
+      </li>
+    );
+  }
+  return (
+    <li>
+      <div className="jr-day">
+        <span className="jr-no">{n}</span>
+        <span className="jr-name muted grow">{day.title}</span>
+        <LockIcon className="faint" label="Locked" />
+      </div>
+    </li>
+  );
+}
+
+/**
+ * The large-screen Journeys page (DeskJourney): the pills of every journey, then the selected
+ * journey's plan, its six charts and its takes, or the tile that starts a journey when there is none.
+ */
+export function DeskJourneyScreen({
+  list,
+  screens,
+  view,
+  afterDelete,
+}: {
+  list: JourneysView;
+  /** The selected journey; null when the person has no journey. */
+  screens: Omit<JourneyScreens, "list"> | null;
+  view: "" | "/progress" | "/takes";
+  afterDelete: "refresh" | "list";
+}) {
+  const newHref = newJourneyHref(list.can_start_journey);
+  return (
+    <div className="s30 only-desk">
+      <TopNav active="journeys">
+        <ProChip />
+      </TopNav>
+
+      <main className="a-main stack dj-main" style={{ "--gap": "16px" }}>
+        <h1 className="display" style={{ fontSize: "40px" }}>Journeys</h1>
+        {screens ? (
+          <DeskJourneyBody list={list} screens={screens} view={view} afterDelete={afterDelete} newHref={newHref} />
+        ) : (
+          <section className="slate is-studio a-tile dj-none" aria-labelledby="dj-none">
+            <h2 id="dj-none" className="display a-tile-title">Start your next journey.</h2>
+            <Link className="btn btn-air btn-lg a-tile-go" href={newHref}>New journey</Link>
+          </section>
+        )}
+      </main>
+    </div>
+  );
+}
+
+function DeskJourneyBody({
+  list,
+  screens,
+  view,
+  afterDelete,
+  newHref,
+}: {
+  list: JourneysView;
+  screens: Omit<JourneyScreens, "list">;
+  view: "" | "/progress" | "/takes";
+  afterDelete: "refresh" | "list";
+  newHref: string;
+}) {
+  const { plan, progress, takes } = screens;
+  const { journey } = plan;
+  const currentWeek = plan.weeks.find((week) => week.week_number === plan.current_week);
+  const [takesCaption, minutesCaption] = totalsCaptions(plan.takes, plan.minutes);
+  return (
+    <div className="stack" style={{ "--gap": "28px" }}>
+      <DeskJourneyPills
+        journeys={list.journeys.map((item) => ({ id: item.id, name: item.name }))}
+        selected={{ id: journey.id, name: journey.name }}
+        view={view}
+        newHref={newHref}
+        deleteNote={deleteJourneyNote(plan.takes)}
+        afterDelete={afterDelete}
+      />
+
+      <div className="dj-head">
+        <div className="row wrap is-base" style={{ "--gap": "8px 14px" }}>
+          <p className="num dj-count">{plan.recorded_days}<span style={{ color: "var(--ink-3)" }}>{`/${journey.days}`}</span></p>
+          <p className="strong">days recorded</p>
+        </div>
+        <div className="dj-totals" aria-label="Totals so far">
+          <div className="stat" style={{ "--gap": "2px" }}><span className="stat-value">{plan.takes}</span><span className="caption">{takesCaption}</span></div>
+          <div className="stat" style={{ "--gap": "2px" }}><span className="stat-value">{plan.minutes}</span><span className="caption">{minutesCaption}</span></div>
+        </div>
+      </div>
+
+      <section className="stack" style={{ "--gap": "16px" }} aria-labelledby="dj-plan">
+        <h2 id="dj-plan" className="display d-s">Plan</h2>
+        <div className="a-cols dj-plan">
+          <div className="dj-weeks">
+            {plan.weeks.map((week) => (
+              <div key={week.week_number} className={week.week_number === plan.current_week ? "dj-week is-now" : "dj-week"}>
+                <div className="row between is-top"><h3 className="title">{weekTitle(week)}</h3><span className="small faint">{`${week.recorded}/${week.days.length}`}</span></div>
+                <WeekStrip journeyId={journey.id} week={week} oneRow />
+              </div>
+            ))}
+          </div>
+
+          <div className="card dj-list">
+            {currentWeek && (
+              <ol className="dj-days" aria-label={`Week ${currentWeek.week_number} days`}>
+                {currentWeek.days.map((day) => <DeskDayRow key={day.day_number} journeyId={journey.id} day={day} />)}
+              </ol>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <section className="stack" style={{ "--gap": "16px" }} aria-labelledby="dj-progress">
+        <h2 id="dj-progress" className="display d-s">Progress</h2>
+        <div className="dj-charts">
+          {progressCharts(progress, "desk").map((tile) => <JourneyChart key={tile.kind} tile={tile} />)}
+        </div>
+      </section>
+
+      <section className="stack" style={{ "--gap": "16px" }} aria-labelledby="dj-takes">
+        <h2 id="dj-takes" className="display d-s">Takes</h2>
+        {takes.weeks.length > 0 ? (
+          <div className="stack" style={{ "--gap": "24px" }}>
+            {takes.weeks.map((week) => (
+              <section key={week.week_number} className="stack" style={{ "--gap": "12px" }} aria-labelledby={`dj-week-${week.week_number}`}>
+                <h3 id={`dj-week-${week.week_number}`} className="title">{weekTitle(week)}</h3>
+                <ul className="dj-grid">
+                  {week.takes.map((take) => <TakeTile key={take.id} journeyId={journey.id} take={take} timezone={takes.timezone} prefix="dj" />)}
+                </ul>
+              </section>
+            ))}
+          </div>
+        ) : (
+          <NoTakes journeyId={journey.id} openDay={takes.open_day} headingId="dj-takes-none" />
+        )}
+      </section>
+    </div>
+  );
+}
