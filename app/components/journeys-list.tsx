@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { JourneysView } from "@/lib/journeys";
+import type { JourneyListItem, JourneysView } from "@/lib/journeys";
 import { AppBar } from "./ui/app-bar";
 import { ProChip } from "./ui/chip";
 import { Meter } from "./ui/meter";
@@ -13,9 +13,39 @@ export function recordedPercent(recorded: number, days: number): number {
   return days > 0 ? Number(((recorded / days) * 100).toFixed(2)) : 0;
 }
 
-/** Journeys: every journey of the person on the phone, or the tile that starts one. */
+/**
+ * One journey of the list: its name opening the plan, the three-dot button, "8 of 30 days" and its track.
+ * Running journeys are titled at the list's level (h2), finished ones under the "Finished" heading (h3).
+ */
+function JourneyItem({ journey, Heading }: { journey: JourneyListItem; Heading: "h2" | "h3" }) {
+  return (
+    <li className="card stack jl-item" style={{ "--gap": "16px" }}>
+      <div className="row between" style={{ "--gap": "12px" }}>
+        <Heading className="title">
+          <Link className="jl-open" href={journeyHref(journey.id)}>{journey.name}<ChevronRightIcon className="is-s faint" /></Link>
+        </Heading>
+        <JourneyOptions
+          journey={{ id: journey.id, name: journey.name, takes: journey.takes }}
+          className="btn btn-quiet btn-icon more jl-more"
+          afterDelete="refresh"
+        />
+      </div>
+      <div className="stack" style={{ "--gap": "8px" }}>
+        <p className="small muted">{`${journey.recorded_days} of ${journey.days} days`}</p>
+        <Meter value={recordedPercent(journey.recorded_days, journey.days)} hidden />
+      </div>
+    </li>
+  );
+}
+
+/**
+ * Journeys: every journey of the person on the phone, or the tile that starts one. Running journeys
+ * come first, then "New journey", then the finished ones under "Finished" (JourneysFinished).
+ */
 export function JourneysListScreen({ view }: { view: JourneysView }) {
   const newHref = newJourneyHref(view.can_start_journey);
+  const running = view.journeys.filter((journey) => journey.status === "active");
+  const finished = view.journeys.filter((journey) => journey.status === "finished");
   return (
     <div className="s30 phone only-phone">
       <AppBar brandHref="/today">
@@ -26,30 +56,27 @@ export function JourneysListScreen({ view }: { view: JourneysView }) {
         <h1 className="display d-l">Journeys</h1>
 
         {view.journeys.length > 0 ? (
-          <div className="stack" style={{ "--gap": "14px" }}>
-            <ul className="stack" style={{ "--gap": "14px" }}>
-              {view.journeys.map((journey) => (
-                <li key={journey.id} className="card stack jl-item" style={{ "--gap": "16px" }}>
-                  <div className="row between" style={{ "--gap": "12px" }}>
-                    <h2 className="title">
-                      <Link className="jl-open" href={journeyHref(journey.id)}>{journey.name}<ChevronRightIcon className="is-s faint" /></Link>
-                    </h2>
-                    <JourneyOptions
-                      journey={{ id: journey.id, name: journey.name, takes: journey.takes }}
-                      className="btn btn-quiet btn-icon more jl-more"
-                      afterDelete="refresh"
-                    />
-                  </div>
-                  <div className="stack" style={{ "--gap": "8px" }}>
-                    <p className="small muted">{`${journey.recorded_days} of ${journey.days} days`}</p>
-                    <Meter value={recordedPercent(journey.recorded_days, journey.days)} hidden />
-                  </div>
-                </li>
-              ))}
-            </ul>
+          <>
+            <div className="stack" style={{ "--gap": "14px" }}>
+              {/* With only finished journeys no running list is drawn, so "New journey" follows the title. */}
+              {running.length > 0 && (
+                <ul className="stack" style={{ "--gap": "14px" }}>
+                  {running.map((journey) => <JourneyItem key={journey.id} journey={journey} Heading="h2" />)}
+                </ul>
+              )}
 
-            <Link className="btn btn-line btn-block" href={newHref}><PlusIcon />New journey</Link>
-          </div>
+              <Link className="btn btn-line btn-block" href={newHref}><PlusIcon />New journey</Link>
+            </div>
+
+            {finished.length > 0 && (
+              <section className="stack" style={{ "--gap": "10px" }} aria-labelledby="jf-finished">
+                <h2 id="jf-finished" className="title jf-group">Finished</h2>
+                <ul className="stack" style={{ "--gap": "14px" }}>
+                  {finished.map((journey) => <JourneyItem key={journey.id} journey={journey} Heading="h3" />)}
+                </ul>
+              </section>
+            )}
+          </>
         ) : (
           <section className="slate is-studio stack" style={{ "--gap": "18px" }} aria-labelledby="journey-none">
             <h2 id="journey-none" className="display d-m">Start your next journey.</h2>

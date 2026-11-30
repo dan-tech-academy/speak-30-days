@@ -55,10 +55,9 @@ export type ChartInput = {
   points: ReadonlyArray<ChartPointInput>;
   /**
    * The target track and its label ("90 seconds", "target 140"); none when null. The label sits above
-   * the track on a bar chart and, on a line chart, on the side the latest value is not on, unless
-   * `side` places it.
+   * the track on a bar chart and, on a line chart, on the side the latest value is not on.
    */
-  target?: { value: number; label: string; side?: "above" | "below" } | null;
+  target?: { value: number; label: string } | null;
 };
 
 export type ChartGeometry = {
@@ -220,13 +219,13 @@ export function chartGeometry(input: ChartInput): ChartGeometry {
 
   let target: ChartGeometry["target"] = null;
   if (input.target) {
-    const { value, label, side } = input.target;
+    const { value, label } = input.target;
     const from = X0;
     const to = scale.kind === "bar" ? X1 + BAR_W / 2 : X1;
     const latest = points.at(-1)?.value;
     // Above the track on the bar chart (bars rise into the space below it); on a line chart, on the
     // side the latest value is not on.
-    const above = side ? side === "above" : scale.kind === "bar" || latest === undefined || latest < value;
+    const above = scale.kind === "bar" || latest === undefined || latest < value;
     const labelY = above ? y(value) - 7 : y(value) + 14;
     target = {
       x: formatNumber(from),

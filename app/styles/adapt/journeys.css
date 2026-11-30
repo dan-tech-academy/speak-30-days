@@ -1,2 +1,10 @@
 /* App-only adaptations of the journeys screens: what a browser window needs beyond the artboards' own rules
    (app/styles/screens/, generated from the canvas and never edited by hand). Each rule says why. */
+
+/* Long plans on a large screen (owner, 2026-11-30): a journey longer than 30 days keeps its day list at
+   its own height. DeskJourney's rules stretch the list to the week column, which a 60- or 90-day plan
+   makes 8 or 12 week tiles tall, so the seven day rows would spread down the page. The 30-day board stays
+   as drawn; the plan of a longer journey carries `is-long` (journeys-desk.tsx). */
+.s30:not(.phone) .a-cols.dj-plan.is-long {
+  align-items: start;
+}

@@ -1,6 +1,6 @@
 import type { ShareCardView } from "@/lib/journeys";
 import { ArrowRightIcon } from "./ui/icons";
-import { perMinute } from "./journeys-complete";
+import { perMinute, rating } from "./journeys-share";
 
 /** How the arrow between two figures reads aloud: "down to" or "up to", plain "to" when they are equal. */
 function direction(first: number | null, last: number | null): string {
@@ -8,12 +8,14 @@ function direction(first: number | null, last: number | null): string {
   return last < first ? "down to" : "up to";
 }
 
-/** ShareCard: the 1080 by 1350 card of a finished journey. */
+/**
+ * ShareCard: the 1080 by 1350 card of a finished journey. It is the page `/journeys/<id>/share-card`,
+ * the preview in the share card sheet of Complete, and what "Save image" draws (journeys-share-image.ts).
+ */
 export function ShareCardScreen({ view }: { view: ShareCardView }) {
   const { journey } = view;
   const days = journey.days;
   const recorded = view.recorded_days === days ? `all ${days}` : `${view.recorded_days} of ${days}`;
-  const confidence = (value: number | null) => (value === null ? "–" : String(value));
   return (
     <div className="s30 is-studio" style={{ width: "1080px", height: "1350px", padding: "72px 72px 64px", display: "flex", flexDirection: "column" }}>
       <header className="row">
@@ -45,9 +47,9 @@ export function ShareCardScreen({ view }: { view: ShareCardView }) {
         <div>
           <dt>confidence</dt>
           <dd>
-            {confidence(view.confidence.first)}
+            {rating(view.confidence.first)}
             <ArrowRightIcon label={direction(view.confidence.first, view.confidence.last)} />
-            {confidence(view.confidence.last)}
+            {rating(view.confidence.last)}
           </dd>
         </div>
       </dl>
