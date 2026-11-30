@@ -1,183 +1,289 @@
-"use client";
-
 import Link from "next/link";
-import { PLANS, formatUsd, formatVnd } from "@/lib/billing/plans";
-import { useLocale, useSession, useT } from "./app-providers";
-import {
-  ArrowRightIcon, CameraIcon, ChartIcon, CheckIcon, ClockIcon, MicrophoneIcon, ScrollTextIcon, ShieldIcon, SparkleIcon, TargetIcon, UserIcon, WaveIcon,
-} from "./icons";
+import { PLANS, formatUsd } from "@/lib/billing/plans";
+import { weekRanges } from "@/lib/journey-rules";
+import { ArrowRightIcon, CheckIcon, ClockIcon, PlayIcon, VideoIcon } from "./ui/icons";
+import { LandingGoals } from "./landing-goals";
+import { MarketingFooter, MarketingNav, PlanList, QuestionList, startHref, type Question } from "./landing-shell";
 
-// The four weeks of a 30-day journey as this page describes them; journeys name their own weeks.
-const JOURNEY_STAGES = [
-  { week: 1, title: "Introduce yourself", hint: "Who you are, what you do and why." },
-  { week: 2, title: "Storytelling", hint: "Situation, conflict, turning point, lesson." },
-  { week: 3, title: "Your point of view", hint: "Take a position and defend it." },
-  { week: 4, title: "Persuade & reflect", hint: "Call to action; day 30 looks back." },
+/* The landing page (Landing.dc.html at 1440, LandingMobile.dc.html at 390). One markup for both:
+   web.css lays it out by the width of the .s30 root. The figures in the mocks are the design's
+   sample take; prices come from the billing plans. */
+
+const WEEK_TITLES = ["Introduce yourself", "Tell a story", "Take a stand", "Persuade and look back"];
+
+/** The weeks of a 30-day journey, as the landing page names them; day 1 is the one that opens first. */
+const WEEKS = weekRanges(30).map((range, index) => ({
+  title: `Week ${range.week_number}: ${WEEK_TITLES[index]}`,
+  days: Array.from({ length: range.last_day - range.first_day + 1 }, (_, offset) => range.first_day + offset),
+}));
+
+/** Marks of the sample 88-second take: four filler words and one long pause, in timeline order. */
+const SAMPLE_MARKS = [
+  { kind: "filler", left: "3.4%" },
+  { kind: "filler", left: "18.2%" },
+  { kind: "pause", left: "43.2%", width: "2.4%" },
+  { kind: "filler", left: "59.1%" },
+  { kind: "filler", left: "73.9%" },
+] as const;
+
+const PROOF_TAKES = [
+  { day: "Day 1", length: "01:52" },
+  { day: "Day 30", length: "01:29" },
 ];
 
-function HeroPreview() {
-  const t = useT();
+const PROOF_FIGURES = [
+  { from: "4.8", to: "1.2", label: "filler words a minute" },
+  { from: "5", to: "1", label: "long pauses" },
+  { from: "2", to: "4", label: "confidence, self-rated" },
+];
+
+const FEEDBACK_POINTS = ["One thing for tomorrow", "Marked on your video, to the second", "Three fixes, each with a 2-minute drill"];
+
+const PRIVACY_POINTS = ["No public link", "Delete any take, any time", "AI listens only to coach you"];
+
+const FREE_FEATURES = [
+  "30, 60 or 90 days, a script every day",
+  "Voice-following teleprompter",
+  "AI coach on your first take",
+  "Self-rating after every take",
+  "1 journey at a time",
+  "1 GB storage",
+];
+
+const PRO_FEATURES = [
+  "AI coach on every take",
+  "Fillers and pauses marked on your video",
+  "3 fixes with 2-minute drills",
+  "Full progress charts",
+  "Unlimited journeys",
+  "50 GB storage",
+];
+
+const QUESTIONS: Question[] = [
+  { question: "I'm a bad speaker. Can I do this?", answer: "Yes. You read one short script a day, written for you." },
+  { question: "How long does a day take?", answer: "About 5 minutes." },
+  { question: "What if I don't want to be on video?", answer: "Record audio only. Every take is private." },
+  { question: "What if I miss a day?", answer: "Nothing is lost. That day waits until you record it." },
+  { question: "Is it really free?", answer: "Yes. Free covers your whole journey and AI feedback on your first take. Pro adds AI feedback on every take." },
+];
+
+/** The silhouette standing in for the presenter in the camera mocks. */
+function CamFigure({ className, fit }: { className: string; fit: "meet" | "slice" }) {
   return (
-    <div className="hero-preview" role="img" aria-label={t("Minh hoạ: teleprompter và nhận xét AI sau một lần ghi", "Illustration: the teleprompter and AI feedback after a take")}>
-      <div className="preview-stage">
-        <div className="preview-topline"><span className="rec-dot" />REC · 0:47</div>
-        <p className="preview-script">
-          <span className="is-spoken">{t("Xin chào, tôi là Minh. Ba năm trước, ", "Hi, I'm Alex. Three years ago, ")}</span>
-          <span className="is-current">{t("tôi run đến mức ", "I was so nervous ")}</span>
-          {t("không dám bật camera trong cuộc họp đầu tiên…", "I couldn't turn my camera on in my first meeting…")}
-        </p>
-        <div className="preview-wave" aria-hidden="true">{Array.from({ length: 28 }, (_, index) => <span key={index} style={{ height: `${18 + ((index * 37) % 60)}%` }} />)}</div>
-      </div>
-      <div className="preview-feedback">
-        <span className="preview-feedback-title"><SparkleIcon size={15} />{t("Nhận xét AI", "AI feedback")}</span>
-        <div className="preview-metrics">
-          <span><b>{t("168", "148")}</b> {t("tiếng/phút", "wpm")}<em>{t("Đúng nhịp", "On pace")}</em></span>
-          <span><b>2</b> {t("từ đệm", "fillers")}</span>
-          <span><b>96%</b> {t("bám kịch bản", "coverage")}</span>
-        </div>
-        <p>{t("Mở đầu tự tin. Lần tới: dừng nửa nhịp trước câu chốt.", "Confident opening. Next time: pause half a beat before your key line.")}</p>
-      </div>
-    </div>
+    <svg className={className} viewBox="0 0 100 100" preserveAspectRatio={`xMidYMax ${fit}`} aria-hidden="true"><ellipse cx="50" cy="38" rx="12.5" ry="15"></ellipse><rect x="45" y="50" width="10" height="13"></rect><path d="M10 100C10 77 27 62 50 62s40 15 40 38z"></path></svg>
   );
 }
 
-function LandingFaq() {
-  const t = useT();
-  const items: Array<[string, string, string, string]> = [
-    ["Tôi có cần nói giỏi sẵn không?", "Không. Mỗi ngày bạn đọc nguyên văn một kịch bản 90 giây viết riêng cho bạn — không cần học thuộc hay ứng biến. Kỹ năng tăng dần theo 4 chặng.", "Do I need to be a good speaker already?", "No. Each day you read a 90-second script written for you, verbatim — no memorising or improvising. Skills build up over four stages."],
-    ["Mỗi ngày mất bao lâu?", "Khoảng 5 phút: đọc lướt kịch bản, ghi 90 giây, xem nhận xét.", "How long does it take each day?", "About five minutes: skim the script, record for 90 seconds, read your feedback."],
-    ["Không có camera hoặc ngại lên hình thì sao?", "Bạn có thể chọn chế độ chỉ ghi âm. Mọi bản ghi đều riêng tư, chỉ bạn xem được.", "What if I don't want to be on camera?", "Choose audio-only mode. Every take is private to you."],
-    ["Kịch bản viết bằng ngôn ngữ nào?", "Tiếng Việt, tiếng Anh và khoảng 20 ngôn ngữ khác. Độ dài kịch bản được tính theo nhịp nói tự nhiên của từng ngôn ngữ để vừa 90 giây.", "Which languages are supported?", "Vietnamese, English and about 20 more. Script length follows each language's natural speaking pace so it fits 90 seconds."],
-    ["Bỏ lỡ một ngày thì sao?", "Lộ trình chờ bạn: bài tiếp theo vẫn mở, chỉ chuỗi ngày liên tiếp được tính lại từ đầu.", "What if I miss a day?", "Your plan waits: the next lesson stays open, only your streak restarts."],
-    ["Có miễn phí không?", "Có. Gói miễn phí gồm đủ lộ trình 30 ngày, kịch bản mỗi ngày, teleprompter và nhận xét AI cho bản ghi đầu tiên. Pro mở nhận xét AI cho mọi bản ghi.", "Is it free?", "Yes. The free plan includes the full 30-day plan, daily scripts, the teleprompter and AI feedback on your first take. Pro unlocks AI feedback on every take."],
-  ];
+/** The marked timeline of the sample take and its legend. */
+function SampleTimeline({ label }: { label?: string }) {
   return (
-    <section className="landing-section faq landing-faq" aria-labelledby="landing-faq-title">
-      <h2 id="landing-faq-title">{t("Câu hỏi thường gặp", "Questions")}</h2>
-      {items.map(([viQ, viA, enQ, enA]) => (
-        <details key={enQ}><summary>{t(viQ, enQ)}</summary><p>{t(viA, enA)}</p></details>
-      ))}
-    </section>
+    <>
+      <div className="tl" role={label ? "img" : undefined} aria-label={label}>
+        <span className="tl-track"></span>
+        {SAMPLE_MARKS.map((mark) => mark.kind === "pause"
+          ? <span key={mark.left} className="mk-pause" style={{ left: mark.left, width: mark.width }}></span>
+          : <span key={mark.left} className="mk-filler" style={{ left: mark.left }}></span>)}
+      </div>
+      <div className="row wrap" style={{ "--gap": "6px 16px" }}><span className="key">Filler words 4</span><span className="key is-pause">Long pauses 1</span></div>
+    </>
   );
 }
 
-export function Landing() {
-  const t = useT();
-  const locale = useLocale();
-  const { signedIn } = useSession();
-  const startHref = signedIn ? "/dashboard" : "/login";
-  const steps = [
-    { icon: <UserIcon size={22} />, vi: ["Kể về bạn", "Trả lời 4 câu hỏi ngắn hoặc dán hồ sơ từ ChatGPT, Claude. AI dựng hồ sơ nói của riêng bạn."], en: ["Tell us about you", "Answer four short questions or paste a profile from ChatGPT or Claude. AI builds your speaking profile."] },
-    { icon: <ScrollTextIcon size={22} />, vi: ["Nhận lộ trình 30 ngày", "Mỗi ngày một chủ đề từ chính công việc, câu chuyện và quan điểm của bạn, kèm kịch bản 90 giây."], en: ["Get a 30-day plan", "One topic a day from your own work, stories and opinions, each with a 90-second script."] },
-    { icon: <CameraIcon size={22} />, vi: ["Ghi 90 giây, nhận nhận xét", "Teleprompter cuộn theo giọng bạn. AI đo tốc độ, từ đệm, ngắt quãng và gợi ý bài tập cho lần sau."], en: ["Record 90 seconds, get feedback", "The teleprompter follows your voice. AI measures pace, fillers and pauses and suggests drills for next time."] },
-  ];
-  const features = [
-    { icon: <WaveIcon size={22} />, vi: ["Teleprompter theo giọng nói", "Chữ cuộn khi bạn nói và dừng khi bạn ngừng. Không hợp trình duyệt? Chuyển sang cuộn theo nhịp 90 giây."], en: ["Voice-following teleprompter", "Text scrolls as you speak and holds when you pause. Prefer a steady scroll? Switch to a 90-second pace."] },
-    { icon: <TargetIcon size={22} />, vi: ["Nhận xét có số liệu", "Tốc độ so với mục tiêu, số từ đệm, ngắt quãng dài, mức bám kịch bản — kèm 3 gợi ý và bài tập cụ thể."], en: ["Feedback with numbers", "Pace against target, filler words, long pauses and script coverage — plus three specific drills."] },
-    { icon: <ChartIcon size={22} />, vi: ["Thấy mình tiến bộ", "Biểu đồ qua từng ngày và so sánh Ngày 1 với lần ghi mới nhất, xem cạnh nhau."], en: ["See your progress", "Charts across the days and your day 1 take side by side with your latest."] },
-    { icon: <ShieldIcon size={22} />, vi: ["Riêng tư mặc định", "Bản ghi chỉ phát trong tài khoản của bạn, không có đường dẫn công khai. Tải xuống bất cứ lúc nào."], en: ["Private by default", "Takes only play inside your account, never on public links. Download them any time."] },
-  ];
-
+export function Landing({ signedIn }: { signedIn: boolean }) {
+  const start = startHref(signedIn);
   return (
-    <main className="landing">
-      <section className="landing-hero">
-        <div className="landing-hero-copy">
-          <span className="eyebrow">{t("Thử thách 30 ngày nói trước camera", "The 30-day on-camera challenge")}</span>
-          <h1>{t("90 giây mỗi ngày. 30 ngày sau, bạn nói tự tin trước camera.", "90 seconds a day. In 30 days, you'll speak on camera with confidence.")}</h1>
-          <p className="landing-lead">{t(
-            "Kịch bản viết riêng từ câu chuyện của bạn, teleprompter cuộn theo giọng nói, và AI nhận xét tốc độ, từ đệm, ngắt quãng sau mỗi lần ghi.",
-            "Scripts written from your own story, a teleprompter that follows your voice, and AI feedback on pace, fillers and pauses after you record.",
-          )}</p>
-          <div className="row landing-ctas">
-            <Link className="button button-primary button-lg" href={startHref}>{signedIn ? t("Tiếp tục luyện tập", "Continue practising") : t("Bắt đầu miễn phí", "Start free")}<ArrowRightIcon /></Link>
-            <Link className="button button-secondary button-lg" href="#how-it-works">{t("Xem cách hoạt động", "See how it works")}</Link>
-          </div>
-          <ul className="landing-trust">
-            <li><CheckIcon size={16} />{t("Miễn phí, không cần thẻ", "Free, no card needed")}</li>
-            <li><ClockIcon size={16} />{t("5 phút mỗi ngày", "5 minutes a day")}</li>
-            <li><MicrophoneIcon size={16} />{t("Video hoặc chỉ âm thanh", "Video or audio only")}</li>
+    <div className="s30 is-white">
+
+      <div className="w-wrap">
+        <MarketingNav page="landing" signInHref={start} />
+
+        <section className="w-hero" aria-labelledby="hero-title">
+          <h1 id="hero-title" className="display w-h1 w-hero-title">Get confident on camera.</h1>
+          <Link className="btn btn-air btn-lg" href={start}>Start Day 1 free</Link>
+          <ul className="w-facts">
+            <li><CheckIcon className="is-s" />Free, no card</li>
+            <li><ClockIcon className="is-s" />5 minutes a day</li>
+            <li><VideoIcon className="is-s" />Record yourself</li>
           </ul>
+
+          <div className="w-stage" role="img" aria-label="The recording screen: the text follows your voice, and the coach leaves one note after the take">
+            <div className="w-monitor is-studio">
+              <div className="cam w-cam">
+                <CamFigure className="cam-fig w-cam-fig" fit="meet" />
+                <div className="over row between w-cam-top">
+                  <span className="chip chip-over"><span className="tally"></span>REC 00:44 / 01:30</span>
+                  <span className="chip chip-over">Day 9</span>
+                </div>
+                <div className="over prompter w-cam-prompter"><span className="said">And I laughed with them. I closed the laptop and told</span> <span className="now">them</span> why I built the tool, and what I got wrong…</div>
+                <div className="over row w-cam-bottom">
+                  <span className="chip chip-over" style={{ flex: "0 0 auto" }}>Following your voice</span>
+                  <svg className="wave" viewBox="0 0 240 28" preserveAspectRatio="none" aria-hidden="true"><path d="M4 12v4M12 9v10M20 6v16M28 10v8M36 4v20M44 8v12M52 11v6M60 7v14M68 3v22M76 9v10M84 12v4M92 6v16M100 10v8M108 5v18M116 8v12M124 11v6M132 4v20M140 9v10M148 7v14M156 12v4M164 6v16M172 10v8M180 3v22M188 8v12M196 11v6M204 7v14M212 10v8M220 5v18M228 9v10M236 12v4"></path></svg>
+                </div>
+              </div>
+            </div>
+            <div className="w-note">
+              <p className="title">Tomorrow: take a breath before every number instead of saying “um”.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <section className="w-band is-gray" style={{ marginTop: "120px" }} aria-labelledby="aud-title">
+        <div className="w-wrap">
+          <div className="w-head is-center">
+            <h2 id="aud-title" className="display w-h2">Pick your goal.</h2>
+          </div>
+          <LandingGoals />
         </div>
-        <HeroPreview />
       </section>
 
-      <section id="how-it-works" className="landing-section" aria-labelledby="how-title">
-        <span className="eyebrow">{t("Cách hoạt động", "How it works")}</span>
-        <h2 id="how-title">{t("Từ “không biết nói gì” đến một thói quen mỗi ngày", "From “what do I even say” to a daily habit")}</h2>
-        <ol className="landing-steps">
-          {steps.map((step, index) => (
-            <li key={step.en[0]} className="card">
-              <span className="landing-step-icon">{step.icon}</span>
-              <span className="landing-step-number">{t(`Bước ${index + 1}`, `Step ${index + 1}`)}</span>
-              <h3>{t(step.vi[0], step.en[0])}</h3>
-              <p>{t(step.vi[1], step.en[1])}</p>
+      <section id="how" className="w-band" aria-labelledby="how-title">
+        <div className="w-wrap">
+          <div className="w-head is-center">
+            <h2 id="how-title" className="display w-h2">How it works.</h2>
+          </div>
+          <ol className="w-steps">
+            <li className="w-step">
+              <div className="w-step-art">
+                <div className="row" style={{ "--gap": "6px" }}><span className="chip">210 words</span><span className="chip">01:30</span></div>
+                <p className="small muted">Two years ago I stood in front of forty developers, hit run on my demo, and the screen went white. I'm Dan, a software engineer…</p>
+              </div>
+              <h3 className="display w-h3">Read your script</h3>
             </li>
-          ))}
-        </ol>
+            <li className="w-step">
+              <div className="w-step-art is-studio">
+                <span className="chip chip-over" style={{ alignSelf: "flex-start" }}><span className="tally"></span>REC 00:03</span>
+                <p className="prompter" style={{ padding: "0", background: "transparent", fontSize: "20px", WebkitBackdropFilter: "none", backdropFilter: "none" }}><span className="said">Two years ago I stood in front of</span> <span className="now">forty</span> developers, hit run on my demo…</p>
+              </div>
+              <h3 className="display w-h3">Record yourself</h3>
+            </li>
+            <li className="w-step">
+              <div className="w-step-art" style={{ "--surface": "#FFFFFF" }}>
+                <SampleTimeline label="An 88-second timeline with 4 filler words and 1 long pause" />
+                <p className="small strong">Tomorrow: breathe before every number.</p>
+              </div>
+              <h3 className="display w-h3">Get one fix</h3>
+            </li>
+          </ol>
+        </div>
       </section>
 
-      <section className="landing-section" aria-labelledby="journey-title">
-        <span className="eyebrow">{t("Lộ trình", "The journey")}</span>
-        <h2 id="journey-title">{t("4 chặng, mỗi chặng một kỹ năng", "Four stages, one skill each")}</h2>
-        <div className="journey">
-          {JOURNEY_STAGES.map((stage) => (
-            <article key={stage.week} className="journey-step">
-              <span className="journey-week">{`Week ${stage.week}`}</span>
-              <h3>{stage.title}</h3>
-              <p>{stage.hint}</p>
+      <section id="plan" className="w-band is-studio" aria-labelledby="plan-title">
+        <div className="w-wrap">
+          <div className="w-head is-center">
+            <h2 id="plan-title" className="display w-h2">One skill a week.</h2>
+          </div>
+          <div className="w-weeks">
+            {WEEKS.map((week) => (
+              <div key={week.title} className="w-week">
+                <h3 className="title">{week.title}</h3>
+                <div className="strip" style={week.days.length === 7 ? undefined : { gridTemplateColumns: `repeat(${week.days.length}, minmax(0, 1fr))` }}>
+                  {week.days.map((day) => <span key={day} className={day === 1 ? "cell is-today" : "cell"}>{day}</span>)}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="w-band" aria-labelledby="fb-title">
+        <div className="w-wrap w-duo">
+          <div className="stack" style={{ "--gap": "28px" }}>
+            <h2 id="fb-title" className="display w-h2">Know what to fix.</h2>
+            <ul className="w-points">
+              {FEEDBACK_POINTS.map((point) => <li key={point}><CheckIcon /><span className="strong">{point}</span></li>)}
+            </ul>
+          </div>
+          <div className="stack" style={{ "--gap": "14px" }} role="img" aria-label="The feedback: one thing for tomorrow, a marked timeline and two numbers">
+            <div className="slate is-studio" style={{ padding: "30px" }}>
+              <p className="display d-m">Tomorrow: take a breath before every number instead of saying “um”.</p>
+            </div>
+            <div className="card stack" style={{ "--gap": "12px", padding: "24px" }}>
+              <div className="row between"><h3 className="title">Listen back</h3><span className="timecode faint">01:28</span></div>
+              <SampleTimeline />
+              <div className="grid-2" style={{ "--gap": "8px" }}>
+                <span className="moment"><span className="timecode">00:03</span>“um” before “forty”</span>
+                <span className="moment is-pause"><span className="timecode">00:38</span>2.1 s pause</span>
+              </div>
+            </div>
+            <div className="grid-2" style={{ "--gap": "14px" }}>
+              <div className="card stat"><p className="stat-value">150 <small>wpm</small></p><p className="caption">Pace, on target</p></div>
+              <div className="card stat"><p className="stat-value">94%</p><p className="caption">On script</p></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="w-band is-tight" style={{ paddingTop: "0" }} aria-labelledby="proof-title">
+        <div className="w-wrap">
+          <div className="w-head is-center">
+            <h2 id="proof-title" className="display w-h2">Day 1 vs Day 30.</h2>
+          </div>
+          <div className="w-proof" role="img" aria-label="Two takes: Day 1 at 01:52 and Day 30 at 01:29">
+            {PROOF_TAKES.map((take) => (
+              <div key={take.day} className="cam w-proof-cam"><CamFigure className="cam-fig" fit="slice" /><span className="over playbtn" style={{ left: "50%", top: "50%", transform: "translate(-50%, -50%)" }}><PlayIcon className="is-l" /></span><span className="over chip chip-over" style={{ left: "16px", bottom: "16px" }}>{take.day}</span><span className="over chip chip-over" style={{ right: "16px", bottom: "16px" }}>{take.length}</span></div>
+            ))}
+          </div>
+          <div className="w-trio" style={{ marginTop: "20px" }}>
+            {PROOF_FIGURES.map((figure) => (
+              <div key={figure.label} className="w-tile"><p className="display w-h3 row" style={{ "--gap": "10px" }}>{figure.from}<ArrowRightIcon />{figure.to}</p><p className="muted">{figure.label}</p></div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="w-band is-gray" aria-labelledby="priv-title">
+        <div className="w-wrap">
+          <div className="w-head is-center">
+            <h2 id="priv-title" className="display w-h2">Private by default.</h2>
+          </div>
+          <div className="w-trio">
+            {PRIVACY_POINTS.map((point) => <div key={point} className="w-tile"><h3 className="display w-h3">{point}</h3></div>)}
+          </div>
+          <p className="small faint center" style={{ marginTop: "24px" }}>Audio is transcribed by Cloudflare Workers AI and reviewed by Anthropic Claude.</p>
+        </div>
+      </section>
+
+      <section className="w-band" aria-labelledby="price-title">
+        <div className="w-wrap">
+          <div className="w-head is-center">
+            <h2 id="price-title" className="display w-h2">Start free.</h2>
+          </div>
+          <div className="w-plans">
+            <article className="w-plan">
+              <div className="row between is-base"><h3 className="display w-price">Free</h3><p className="display w-price">$0</p></div>
+              <PlanList items={FREE_FEATURES} />
             </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="landing-section" aria-labelledby="features-title">
-        <span className="eyebrow">{t("Bạn nhận được gì", "What you get")}</span>
-        <h2 id="features-title">{t("Mọi thứ để luyện nói một mình mà vẫn có người kèm", "Everything to practise alone — with a coach beside you")}</h2>
-        <div className="landing-features">
-          {features.map((feature) => (
-            <article key={feature.en[0]} className="card landing-feature">
-              <span className="landing-step-icon">{feature.icon}</span>
-              <h3>{t(feature.vi[0], feature.en[0])}</h3>
-              <p>{t(feature.vi[1], feature.en[1])}</p>
+            <article className="w-plan is-studio" style={{ background: "var(--bg)" }}>
+              <div className="stack" style={{ "--gap": "6px" }}>
+                <div className="row between is-base"><h3 className="display w-price">Pro</h3><p className="display w-price">{formatUsd(PLANS.yearly.usd)}</p></div>
+                <p className="muted" style={{ textAlign: "right" }}>{`a year, or ${formatUsd(PLANS.monthly.usd)} a month`}</p>
+              </div>
+              <PlanList items={PRO_FEATURES} />
             </article>
-          ))}
+          </div>
+          <div className="row" style={{ justifyContent: "center", marginTop: "40px" }}><Link className="btn btn-air btn-lg" href={start}>Start Day 1 free</Link></div>
         </div>
       </section>
 
-      <section className="landing-section landing-pricing" aria-labelledby="landing-pricing-title">
-        <span className="eyebrow">{t("Bảng giá", "Pricing")}</span>
-        <h2 id="landing-pricing-title">{t("Bắt đầu miễn phí, nâng cấp khi bạn sẵn sàng", "Start free, upgrade when you're ready")}</h2>
-        <div className="landing-plans">
-          <article className="card">
-            <h3>{t("Miễn phí", "Free")}</h3>
-            <p className="landing-plan-price">{locale === "vi" ? "0₫" : "$0"}</p>
-            <p>{t("Lộ trình 30 ngày, kịch bản mỗi ngày, teleprompter, nhận xét AI cho bản ghi đầu tiên, 1 GB.", "30-day plan, daily scripts, teleprompter, AI feedback on your first take, 1 GB.")}</p>
-          </article>
-          <article className="card is-pro">
-            <h3><SparkleIcon size={16} />Pro</h3>
-            <p className="landing-plan-price">{locale === "vi" ? formatVnd(PLANS.monthly.vnd) : formatUsd(PLANS.monthly.usd)}<span>{t("/tháng", "/month")}</span></p>
-            <p>{t(`Nhận xét AI cho mọi bản ghi, biểu đồ tiến bộ, 50 GB. Hoặc ${formatVnd(PLANS.yearly.vnd)}/năm.`, `AI feedback on every take, progress charts, 50 GB. Or ${formatUsd(PLANS.yearly.usd)}/year.`)}</p>
-          </article>
+      <section className="w-band is-gray" aria-labelledby="faq-title">
+        <div className="w-wrap w-faq">
+          <h2 id="faq-title" className="display w-h2">Questions</h2>
+          <QuestionList questions={QUESTIONS} />
         </div>
-        <Link className="button button-quiet" href="/pricing">{t("Xem chi tiết bảng giá", "See full pricing")}<ArrowRightIcon size={16} /></Link>
       </section>
 
-      <LandingFaq />
-
-      <section className="landing-final">
-        <h2>{t("Bài đầu tiên chỉ mất 90 giây.", "Your first session takes 90 seconds.")}</h2>
-        <p>{t("Không cần hoàn hảo. Chỉ cần bắt đầu.", "You don't need to be perfect. Just begin.")}</p>
-        <Link className="button button-primary button-lg" href={startHref}>{signedIn ? t("Tiếp tục luyện tập", "Continue practising") : t("Bắt đầu miễn phí", "Start free")}<ArrowRightIcon /></Link>
+      <section className="w-band is-tight" aria-labelledby="final-title">
+        <div className="w-wrap">
+          <div className="w-final is-studio">
+            <h2 id="final-title" className="display w-h1">Start today.</h2>
+            <Link className="btn btn-air btn-lg" href={start}>Start Day 1 free</Link>
+          </div>
+        </div>
       </section>
 
-      <footer className="landing-footer">
-        <span className="brand"><span className="brand-mark" aria-hidden="true">30</span>Speak 30 Days</span>
-        <nav aria-label={t("Liên kết", "Links")}>
-          <Link href="/pricing">{t("Bảng giá", "Pricing")}</Link>
-          <Link href="/login">{t("Đăng nhập", "Sign in")}</Link>
-        </nav>
-        <span className="faint">© 2026 Speak 30 Days</span>
-      </footer>
-    </main>
+      <MarketingFooter links={[{ href: "/pricing", label: "Pricing" }, { href: start, label: "Sign in" }]} />
+
+    </div>
   );
 }

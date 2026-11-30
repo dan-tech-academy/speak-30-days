@@ -1,5 +1,8 @@
 import { Landing } from "./components/landing";
+import { getCurrentUser } from "@/lib/server";
 
-export default function Home() {
-  return <Landing />;
+export default async function Home() {
+  // A signed-in visitor still sees the landing page; its start actions lead to Today.
+  const user = await getCurrentUser();
+  return <Landing signedIn={user !== null} />;
 }
