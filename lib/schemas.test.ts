@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { feedbackSchema, journeyCreateSchema, journeyRenameSchema, selfRatingSchema } from "./schemas";
+import { feedbackSchema, journeyCreateSchema, journeyRenameSchema, personaUpdateSchema, selfRatingSchema } from "./schemas";
 
 const journey = { goals: ["personal_brand"], days: 30, take_seconds: 90, language: "en", focus: "Explaining code on camera." };
 
@@ -27,6 +27,29 @@ describe("journey requests", () => {
     expect(journeyRenameSchema.parse({ name: "  Explain code on camera " })).toEqual({ name: "Explain code on camera" });
     expect(journeyRenameSchema.safeParse({ name: "   " }).success).toBe(false);
     expect(journeyRenameSchema.safeParse({ name: "x".repeat(81) }).success).toBe(false);
+  });
+});
+
+describe("speaker profile changes", () => {
+  it("takes any of the name, work, audience and goals, trimmed", () => {
+    expect(personaUpdateSchema.parse({ display_name: "  Daniel " })).toEqual({ display_name: "Daniel" });
+    expect(personaUpdateSchema.parse({
+      display_name: "Dan", profession: "Software engineer", audience: "Developers who build in public", goals: [" Personal brand, tech videos "],
+    })).toEqual({
+      display_name: "Dan", profession: "Software engineer", audience: "Developers who build in public", goals: ["Personal brand, tech videos"],
+    });
+  });
+
+  it("refuses an empty change, empty or overlong values and fields Me does not edit", () => {
+    expect(personaUpdateSchema.safeParse({}).success).toBe(false);
+    expect(personaUpdateSchema.safeParse(null).success).toBe(false);
+    expect(personaUpdateSchema.safeParse({ display_name: "   " }).success).toBe(false);
+    expect(personaUpdateSchema.safeParse({ display_name: "x".repeat(81) }).success).toBe(false);
+    expect(personaUpdateSchema.safeParse({ audience: "x".repeat(301) }).success).toBe(false);
+    expect(personaUpdateSchema.safeParse({ goals: [] }).success).toBe(false);
+    expect(personaUpdateSchema.safeParse({ goals: [""] }).success).toBe(false);
+    expect(personaUpdateSchema.safeParse({ goals: "Personal brand" }).success).toBe(false);
+    expect(personaUpdateSchema.safeParse({ display_name: "Dan", stories: [] }).success).toBe(false);
   });
 });
 
