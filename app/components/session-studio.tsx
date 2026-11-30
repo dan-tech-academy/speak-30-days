@@ -8,7 +8,7 @@ import { CameraOffIcon, ChevronLeftIcon, CloseIcon, MicIcon, PauseIcon, Settings
 import { Dialog } from "./ui/dialog";
 import { Meter } from "./ui/meter";
 import { Rundown, SESSION_STEPS } from "./ui/rundown";
-import { BLOCKED_WORDS, NO_DEVICE_WORDS, type DeviceProblem } from "./media-device-error";
+import { deviceWords, type DeviceProblem } from "./media-device-error";
 import { CamFigure, ClockDigits } from "./session-parts";
 import { DESK_TEXT_SIZE, PHONE_TEXT_SIZE, speedLabel, type ScrollMode } from "./teleprompter-settings";
 import { VoiceWaveform } from "./voice-waveform";
@@ -329,11 +329,11 @@ export type DeviceBoardProps = {
 /** A device board's title and line, and the ids the phone's board and the large screen's give them. */
 type DeviceBoardText = { title: string; line: string; phoneIds: readonly [string, string]; deskIds: readonly [string, string] };
 
-/** StudioBlocked's words; the no-device boards take theirs from NO_DEVICE_WORDS. */
+/** The words and the ids of StudioBlocked or StudioNoDevice for a device problem. */
 
 function deviceBoard(problem: DeviceProblem): DeviceBoardText {
-  if (problem.reason === "blocked") return { ...BLOCKED_WORDS, phoneIds: ["sb-title", "sb-note"], deskIds: ["dsb-title", "dsb-line"] };
-  return { ...NO_DEVICE_WORDS[problem.device][problem.reason], phoneIds: ["sn-title", "sn-note"], deskIds: ["dsn-title", "dsn-line"] };
+  if (problem.reason === "blocked") return { ...deviceWords(problem), phoneIds: ["sb-title", "sb-note"], deskIds: ["dsb-title", "dsb-line"] };
+  return { ...deviceWords(problem), phoneIds: ["sn-title", "sn-note"], deskIds: ["dsn-title", "dsn-line"] };
 }
 
 /** The studio on a phone without a camera or microphone (StudioBlocked, StudioNoDevice). */
