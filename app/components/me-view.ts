@@ -9,6 +9,8 @@ export type MeProfile = { name: string; work: string; audience: string; goal: st
 export type MeScreenView = {
   email: string;
   profile: MeProfile;
+  /** Setup has not written a speaker profile yet: "Edit" leads to setup, which asks for it. */
+  profileMissing: boolean;
   /** "Email at 8:00 PM" and its switch; `hour` is 0 to 23. */
   reminder: { on: boolean; hour: number };
   /**
@@ -46,6 +48,7 @@ export function meScreenView(me: MeView): MeScreenView {
   return {
     email: me.email,
     profile: { name: me.name ?? "", ...(me.profile ?? { work: "", audience: "", goal: "" }) },
+    profileMissing: me.profile === null,
     reminder: { on: me.reminder.enabled, hour: me.reminder.hour },
     membership: membership.is_pro && membership.pro_until !== null
       ? { pro: true, until: `Pro until ${formatLongDate(membership.pro_until, me.timezone)}`, portal: membership.polar_customer }

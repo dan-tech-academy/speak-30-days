@@ -27,6 +27,7 @@ describe("meScreenView", () => {
     expect(meScreenView(DAN)).toEqual({
       email: "dan@example.com",
       profile: PROFILE,
+      profileMissing: false,
       reminder: { on: true, hour: 20 },
       membership: { pro: true, until: "Pro until Dec 29, 2026", portal: true },
       storage: { label: "312 MB of 50 GB", percent: 1 },
@@ -45,6 +46,8 @@ describe("meScreenView", () => {
 
   it("leaves the profile empty before one exists", () => {
     expect(meScreenView({ ...DAN, name: null, profile: null }).profile).toEqual({ name: "", work: "", audience: "", goal: "" });
+    expect(meScreenView({ ...DAN, name: null, profile: null }).profileMissing).toBe(true);
+    expect(meScreenView(DAN).profileMissing).toBe(false);
   });
 
   it("shows a Free member's membership with the Free quota, as MeFree draws it", () => {
