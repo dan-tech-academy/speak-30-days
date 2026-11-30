@@ -1,0 +1,19 @@
+/* Rules of the DeskOnbCheckNoDevice.dc.html artboard. */
+.s30 .ob-top{display:flex;align-items:center;gap:32px;min-height:68px;padding:0 32px}
+.s30 .ob-top > .brand,.s30 .ob-top > .ob-step{flex:1 1 0}
+.s30 .ob-top .rundown{flex:0 1 520px;padding:0}
+.s30 .oc-shell{display:flex;flex-direction:column;min-height:900px}
+.s30 .oc-body{flex:1 1 auto;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;padding:4px 24px 24px}
+.s30 .oc-stage{min-height:520px;border-radius:32px}
+.s30 .oc-off{left:50%;top:50%;display:grid;place-items:center;width:96px;height:96px;margin:-48px 0 0 -48px;border-radius:50%;background:rgb(255 255 255 / .1);color:var(--ink-2)}
+.s30 .oc-off .ic{width:38px;height:38px;stroke-width:1.6}
+.s30 .oc-rail{display:flex;flex-direction:column;gap:26px;padding:28px;border-radius:32px;background:var(--surface)}
+.s30 .oc-mid{margin:auto 0}
+.s30 .oc-controls{margin-top:auto}
+@container (max-width: 900px){
+.s30 .ob-top{flex-wrap:wrap;gap:6px 16px;padding:8px 16px}
+.s30 .ob-top .rundown{order:3;flex:1 0 100%}
+.s30 .oc-body{grid-template-columns:minmax(0,1fr);padding:8px 16px 16px}
+.s30 .oc-stage{min-height:460px;border-radius:26px}
+.s30 .oc-rail{padding:22px;border-radius:26px}
+}

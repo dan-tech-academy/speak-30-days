@@ -1,0 +1,20 @@
+/* Rules of the MeReminderTimeError.dc.html artboard. */
+/* App only: this board shares selectors with a board of the other size, and both markups load on the same page, so its rules are scoped to its own root (.s30.phone or .s30:not(.phone)). */
+.s30.phone .me-sec{display:flex;flex-direction:column;gap:10px}
+.s30.phone .me-h{padding:0 20px}
+.s30.phone .me-kv{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:baseline}
+.s30.phone .me-kv dt{font-size:13px;line-height:1.5;color:var(--ink-3)}
+.s30.phone .me-kv dd{font-size:15px;line-height:1.45;font-weight:500;color:var(--ink);text-wrap:pretty}
+.s30.phone .me-t{font:600 15px/1.4 var(--f-text);color:var(--ink)}
+.s30.phone .me-act{margin-right:-12px;padding:0 12px}
+.s30.phone .card .me-time{gap:4px;padding:0 10px 0 14px;font-variant-numeric:tabular-nums}
+.s30.phone .me-switch{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;cursor:pointer}
+.s30.phone .me-out{background:var(--surface)}
+.s30.phone .appbar a.chip{position:relative}
+.s30.phone .appbar a.chip::after{content:"";position:absolute;inset:-9px -6px}
+.s30.phone .appbar a.brand{min-height:44px}
+.s30.phone .confirm-tile .input{background:var(--track)}
+.s30.phone .confirm-tile .scale > :not(.is-on){background:var(--track)}
+.s30.phone .rt-hours{grid-template-columns:repeat(4,minmax(0,1fr))}
+.s30.phone .lg-alert{align-items:flex-start}
+.s30.phone .lg-alert .ic{margin-top:1px;color:var(--ink)}
