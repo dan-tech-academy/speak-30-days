@@ -1,20 +1,27 @@
 /* Rules of the DeskPro.dc.html artboard. */
-/* App only: selectors this board shares with a board of the other size are scoped to its own root (.s30.phone or .s30:not(.phone)), because both markups load on the same page. */
-.s30 .pv-top{display:flex;align-items:center;min-height:68px;padding:0 24px}
-.s30 .pv-cols{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:20px 56px;align-items:start}
-.s30 .pv-title{font-size:40px}
-.s30 .pv-price{font-size:64px}.s30:not(.phone) .pr-cmp{width:100%;border-collapse:separate;border-spacing:0 4px;table-layout:fixed}.s30:not(.phone) .pr-cmp th,.s30:not(.phone) .pr-cmp td{padding:15px 10px;background:var(--surface);font-size:14px;font-weight:400;line-height:1.35;text-align:center;vertical-align:middle;color:var(--ink-2)}.s30:not(.phone) .pr-cmp thead th{padding-top:0;padding-bottom:6px;background:transparent;font:600 13px/1.3 var(--f-text);color:var(--ink-3)}
-.s30 .pr-cmp thead .is-pro{color:var(--accent-text)}.s30:not(.phone) .pr-cmp tbody th{padding-left:20px;border-radius:16px 0 0 16px;font-size:15px;font-weight:500;text-align:left;text-wrap:balance;color:var(--ink)}.s30:not(.phone) .pr-cmp td.is-pro{border-radius:0 16px 16px 0;background:var(--accent-soft);font-weight:600;color:var(--ink)}
-.s30 .pr-cmp td.is-pro .ic{color:var(--accent-text)}
-.s30 .pr-cmp .ic{vertical-align:middle}
-.s30 .pr-fold > summary{padding:12px 0;text-wrap:balance}
-.s30 .pr-fold > summary > .ic{color:var(--ink-3)}
+/* App only: this board shares selectors with a board of the other size, and both markups load on the same page, so its rules are scoped to its own root (.s30.phone or .s30:not(.phone)). */
+.s30:not(.phone) .pv-top{display:flex;align-items:center;min-height:68px;padding:0 24px}
+.s30:not(.phone) .pv-cols{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:20px 56px;align-items:start}
+.s30:not(.phone) .pv-title{font-size:40px}
+.s30:not(.phone) .pv-price{font-size:64px}
+.s30:not(.phone) .pr-cmp{width:100%;border-collapse:separate;border-spacing:0 4px;table-layout:fixed}
+.s30:not(.phone) .pr-cmp th,.s30:not(.phone) .pr-cmp td{padding:15px 10px;background:var(--surface);font-size:14px;font-weight:400;line-height:1.35;text-align:center;vertical-align:middle;color:var(--ink-2)}
+.s30:not(.phone) .pr-cmp thead th{padding-top:0;padding-bottom:6px;background:transparent;font:600 13px/1.3 var(--f-text);color:var(--ink-3)}
+.s30:not(.phone) .pr-cmp thead .is-pro{color:var(--accent-text)}
+.s30:not(.phone) .pr-cmp tbody th{padding-left:20px;border-radius:16px 0 0 16px;font-size:15px;font-weight:500;text-align:left;text-wrap:balance;color:var(--ink)}
+.s30:not(.phone) .pr-cmp td.is-pro{border-radius:0 16px 16px 0;background:var(--accent-soft);font-weight:600;color:var(--ink)}
+.s30:not(.phone) .pr-cmp td.is-pro .ic{color:var(--accent-text)}
+.s30:not(.phone) .pr-cmp .ic{vertical-align:middle}
+.s30:not(.phone) .pr-fold > summary{padding:12px 0;text-wrap:balance}
+.s30:not(.phone) .pr-fold > summary > .ic{color:var(--ink-3)}
 @container (min-width: 901px){
-.s30 .pv-page{display:flex;flex-direction:column;min-height:900px}
+.s30:not(.phone) .pv-page{display:flex;flex-direction:column;min-height:900px}
 }
 @container (max-width: 900px){
-.s30 .pv-top{padding:0 8px}
-.s30 .pv-cols{grid-template-columns:minmax(0,1fr)}
-.s30 .pv-title{font-size:34px}
-.s30 .pv-price{font-size:52px}.s30:not(.phone) .pr-cmp th,.s30:not(.phone) .pr-cmp td{padding:12px 6px;font-size:13px}.s30:not(.phone) .pr-cmp tbody th{padding-left:14px;font-size:14px}
+.s30:not(.phone) .pv-top{padding:0 8px}
+.s30:not(.phone) .pv-cols{grid-template-columns:minmax(0,1fr)}
+.s30:not(.phone) .pv-title{font-size:34px}
+.s30:not(.phone) .pv-price{font-size:52px}
+.s30:not(.phone) .pr-cmp th,.s30:not(.phone) .pr-cmp td{padding:12px 6px;font-size:13px}
+.s30:not(.phone) .pr-cmp tbody th{padding-left:14px;font-size:14px}
 }
