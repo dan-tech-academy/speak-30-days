@@ -1,7 +1,7 @@
 ---
 phase: 8
 title: Port the states the owner approved in round 13
-status: in progress
+status: done
 ---
 
 # Phase 8: Port the approved states
@@ -55,3 +55,42 @@ Each group follows the method of phase 4 (`phase-04-screens.md`, "Method") in it
 - **Flows:** each group's flows, plus every earlier walk (`$S/port/run-all-flows.sh`).
 - **Checks:** `npx tsc --noEmit`, `npx vitest run` and `npm run build` pass.
 - **Review:** a review of the change set.
+
+## Results (2026-11-30)
+
+All four groups are merged on `claude/friendly-einstein-y2swef`. Their reports are `plans/reports/fullstack-developer-261130-1347-phase-08-group-*.md`.
+
+- **Screens.** 105 comparisons for phase 8 at every prop value (`$S/port/screens-p8-all.json`), plus 141 earlier screens and 16 from Vietnam, at the design's moment with a fresh seed.
+  - **Every new board matches:** LoginEmailError, NewGoal, NewSetup, DeskNewSetup, OnbCheckNoDevice, StudioNoDevice, ShareCardLong, MainRenameError, MainDeleteError, MeEditProfileError, MeReminderTimeError, ProError, VietQRError, their large-screen twins, and ReviewStorageFullPro with an audio-only take. Each differs by 0.00% to 0.02%.
+  - **Live camera:**
+    - The two Pro storage screens with a video take differ only inside the camera frame.
+    - So do the earlier device checks, the studio and Review in every state, 20 screens in all.
+  - **Still as in phase 6:**
+    - the focus ring in the rename and profile dialogs (0.21% to 0.71%);
+    - the Free account's data on MeFree (0.35%);
+    - the seed's sample text on FeedbackProcessing and FeedbackFailed (0.12%);
+    - the clean-up overlay's anchoring (0.33%).
+  - **A later journey** is now compared with its own boards: NewGoal 0.00%, NewSetup 0.02%, DeskNewSetup 0.01%. NewReady and the large-screen Goal have no board; they differ from the first journey's boards only in the bar.
+  - **From Vietnam:** ProError, DeskProError and VietQRError match at 0.00%, and VietQR matches once the real code and transfer note are masked.
+- **Flows.** Every walk passes, each on a fresh seed:
+  - the earlier walks: 548 checks;
+  - the phase 8 walks: sign-in and setup 191, recording 80, journeys 264, account 88;
+  - from Vietnam: Me and Pro 15, marketing 24, account 30.
+  - **Stub changes:**
+    - three account checks and one recording check now expect the approved lines;
+    - the recording walk's stubs now let a microphone-only request through on a video take, as a real browser does when only the camera is held.
+- **Checks.** `npx tsc --noEmit`, `npx vitest run` (61 files, 513 tests) and `npm run build` pass.
+- **After the merges:**
+  - The email field points at either sign-in line, as LoginEmailError draws it.
+  - Profile fields stop at the server's lengths, as the rename field does.
+  - The device check and the studio find a device problem with one function (`findDeviceProblem`). The studio now also names a busy microphone.
+  - Render tests compile JSX with the automatic runtime.
+- **Review** (`plans/reports/code-reviewer-261130-1434-phase-07-08-review.md`): no critical or important defect. Four minor findings, all fixed:
+  - FreeResult offers only an analysis that is ready, never the take itself;
+  - an ended session in Me's dialogs signs in and comes back;
+  - Manage and VietQR move nobody after they have left;
+  - the blocked words live in one place.
+- **Known, not changed:**
+  - The microphone probe may prompt again in a browser that asks on every request.
+  - An unrecognised failure after "Try again" shows the studio with its screen-reader line, as a first failure does.
+  - Back or Forward onto Pro after "Manage" shows ProError's line again.
