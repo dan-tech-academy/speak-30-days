@@ -8,6 +8,7 @@ import { CameraOffIcon, ChevronLeftIcon, CloseIcon, MicIcon, PauseIcon, Settings
 import { Dialog } from "./ui/dialog";
 import { Meter } from "./ui/meter";
 import { Rundown, SESSION_STEPS } from "./ui/rundown";
+import { NO_DEVICE_WORDS, type DeviceProblem } from "./media-device-error";
 import { CamFigure, ClockDigits } from "./session-parts";
 import { DESK_TEXT_SIZE, PHONE_TEXT_SIZE, speedLabel, type ScrollMode } from "./teleprompter-settings";
 import { VoiceWaveform } from "./voice-waveform";
@@ -312,17 +313,33 @@ export function SessionDeskStudio(props: StudioProps) {
   );
 }
 
-/** The camera or the microphone refused (StudioBlocked, DeskStudioBlocked). */
-export type BlockedProps = {
+/**
+ * The studio when the browser gives no camera or microphone: StudioBlocked when it refused them,
+ * StudioNoDevice when one is missing or in use (and their large-screen twins).
+ */
+export type DeviceBoardProps = {
   layoutClass?: string;
   prepHref: string;
   takeLabel: string;
+  problem: DeviceProblem;
   /** Asks the browser for the camera and the microphone again. */
   onRetry: () => void;
 };
 
-/** The studio on a phone when the browser refuses the camera and the microphone (StudioBlocked). */
-export function SessionStudioBlocked(props: BlockedProps) {
+/** A device board's title and line, and the ids the phone's board and the large screen's give them. */
+type DeviceBoardText = { title: string; line: string; phoneIds: readonly [string, string]; deskIds: readonly [string, string] };
+
+/** StudioBlocked's words; the no-device boards take theirs from NO_DEVICE_WORDS. */
+const BLOCKED_WORDS = { title: "Camera and mic are blocked.", line: "Allow them in your browser settings." };
+
+function deviceBoard(problem: DeviceProblem): DeviceBoardText {
+  if (problem.reason === "blocked") return { ...BLOCKED_WORDS, phoneIds: ["sb-title", "sb-note"], deskIds: ["dsb-title", "dsb-line"] };
+  return { ...NO_DEVICE_WORDS[problem.device][problem.reason], phoneIds: ["sn-title", "sn-note"], deskIds: ["dsn-title", "dsn-line"] };
+}
+
+/** The studio on a phone without a camera or microphone (StudioBlocked, StudioNoDevice). */
+export function SessionStudioDeviceProblem(props: DeviceBoardProps) {
+  const { title, line, phoneIds: [titleId, lineId] } = deviceBoard(props.problem);
   return (
     // The artboard is one 844px frame tall; in the app the studio is one window tall.
     <div className={classes("s30 phone is-studio", props.layoutClass)} style={{ height: "100dvh" }}>
@@ -339,12 +356,12 @@ export function SessionStudioBlocked(props: BlockedProps) {
           className="over stack st-deck"
           style={{ "--gap": "20px", left: "12px", right: "12px", bottom: "12px", padding: "24px 20px 20px" }}
           role="alert"
-          aria-labelledby="sb-title"
-          aria-describedby="sb-note"
+          aria-labelledby={titleId}
+          aria-describedby={lineId}
         >
           <div className="stack" style={{ "--gap": "8px" }}>
-            <h1 id="sb-title" className="display d-s">Camera and mic are blocked.</h1>
-            <p id="sb-note" className="muted">Allow them in your browser settings.</p>
+            <h1 id={titleId} className="display d-s">{title}</h1>
+            <p id={lineId} className="muted">{line}</p>
           </div>
           <button className="btn btn-air btn-lg btn-block" type="button" onClick={props.onRetry}>Try again</button>
         </section>
@@ -353,8 +370,9 @@ export function SessionStudioBlocked(props: BlockedProps) {
   );
 }
 
-/** The studio on a large screen when the browser refuses the camera and the microphone (DeskStudioBlocked). */
-export function SessionDeskStudioBlocked(props: BlockedProps) {
+/** The studio on a large screen without a camera or microphone (DeskStudioBlocked, DeskStudioNoDevice). */
+export function SessionDeskStudioDeviceProblem(props: DeviceBoardProps) {
+  const { title, line, deskIds: [titleId, lineId] } = deviceBoard(props.problem);
   return (
     <div className={classes("s30 is-studio", props.layoutClass)}>
       <div className="st-shell">
@@ -367,10 +385,10 @@ export function SessionDeskStudioBlocked(props: BlockedProps) {
         <main className="dsb-body">
           <section className="cam dsb-stage" aria-label="Your camera">
             <CameraOffIcon className="dsb-off" />
-            <div className="dsb-note" role="alert" aria-labelledby="dsb-title" aria-describedby="dsb-line">
+            <div className="dsb-note" role="alert" aria-labelledby={titleId} aria-describedby={lineId}>
               <div className="stack" style={{ "--gap": "8px" }}>
-                <h1 id="dsb-title" className="display d-m">Camera and mic are blocked.</h1>
-                <p id="dsb-line" className="muted">Allow them in your browser settings.</p>
+                <h1 id={titleId} className="display d-m">{title}</h1>
+                <p id={lineId} className="muted">{line}</p>
               </div>
               <button className="btn btn-air btn-lg btn-block" type="button" onClick={props.onRetry}>Try again</button>
             </div>

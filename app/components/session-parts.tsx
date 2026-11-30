@@ -34,8 +34,6 @@ const MESSAGES: Record<string, string> = {
   day_not_found: "Practice day not found.",
   has_recordings: "The script can't be rewritten once the day has takes.",
   script_error: "Couldn't write the script right now. Please retry.",
-  camera_permission_denied: "Microphone or camera access was blocked. Allow it in your browser settings and reload.",
-  camera_not_found: "No microphone or camera was found.",
   camera_unavailable: "Couldn't open your microphone or camera. Close other apps using them and reload.",
   recording_unsupported: "This browser can't record. Try the latest Chrome, Edge or Safari.",
   quota_exceeded: "Storage is full. Delete older takes or upgrade to Pro.",
@@ -52,17 +50,24 @@ const MESSAGES: Record<string, string> = {
   self_rating_failed: "Couldn't save your answers. Please retry.",
 };
 
-/** The English message for an error code of the session screens; the code's own family default otherwise. */
-export function sessionErrorMessage(code: string): string {
+/** A full storage on Pro, in the words of its tile (ReviewStorageFullPro), which offers no upgrade. */
+const STORAGE_FULL_ON_PRO = "Your storage is full. Delete older takes to save this one.";
+
+/**
+ * The English message for an error code of the session screens; the code's own family default otherwise.
+ * `pro` says the member is on Pro, so a full storage does not offer Pro.
+ */
+export function sessionErrorMessage(code: string, pro = false): string {
+  if (code === "quota_exceeded" && pro) return STORAGE_FULL_ON_PRO;
   return MESSAGES[code]
     ?? (code.startsWith("script") || code === "ai_request_failed" ? MESSAGES.script_error : MESSAGES.feedback_request_failed);
 }
 
 /**
- * Announces a session error to assistive technology without drawing anything: the artboards draw no
- * error state yet (the owner reviews those states on the canvas), so the message is not shown on screen.
+ * Announces a session error to assistive technology without drawing anything, for the errors no board
+ * draws, so the message is not shown on screen.
  */
-export function SessionAlert({ code }: { code: string | null }) {
+export function SessionAlert({ code, pro = false }: { code: string | null; pro?: boolean }) {
   if (!code) return null;
-  return <p className="sr-only" role="alert">{sessionErrorMessage(code)}</p>;
+  return <p className="sr-only" role="alert">{sessionErrorMessage(code, pro)}</p>;
 }
