@@ -138,7 +138,10 @@ export async function POST(request: Request, context: RouteContext) {
 
   const bindings = appEnv();
   if (!bindings.AI) return json({ error: "ai_unavailable" }, 503);
-  if (!(await reserveAiCall(user))) return json({ error: "ai_rate_limited" }, 429);
+  // A take too large to transcribe fails the same way on every try, before any AI work, so "Try again"
+  // on it spends none of the day's AI calls, which the day scripts share.
+  const tooLarge = !recording.analysis_r2_key && recording.size_bytes > MAX_ORIGINAL_BYTES;
+  if (!tooLarge && !(await reserveAiCall(user))) return json({ error: "ai_rate_limited" }, 429);
   // Bind the analysis to this recording before any AI work: parallel requests cannot analyse extra
   // recordings, and an interrupted analysis stays retryable on the same recording.
   const reservation = await reserveCoaching(user, id);
@@ -156,9 +159,7 @@ export async function POST(request: Request, context: RouteContext) {
   ).bind(id, user.id, now, now).run();
 
   const sourceKey = recording.analysis_r2_key || recording.r2_key;
-  if (!recording.analysis_r2_key && recording.size_bytes > MAX_ORIGINAL_BYTES) {
-    return failWithoutOutput("feedback_source_too_large");
-  }
+  if (tooLarge) return failWithoutOutput("feedback_source_too_large");
   let buffer: ArrayBuffer;
   try {
     const source = await bindings.RECORDINGS.get(sourceKey);
