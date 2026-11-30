@@ -253,6 +253,24 @@ describe("A take", () => {
     }
   });
 
+  it("offers a former Pro member's FreeResult only an analysis that is ready, never the take itself", async () => {
+    const id = takeId("dan-after", 1, 2);
+    const stored = db.sqlite.prepare("SELECT * FROM recording_feedback WHERE recording_id = ?").get(id) as Record<string, string | number | null>;
+    db.sqlite.prepare("UPDATE recording_feedback SET status = 'failed', feedback_json = NULL, metrics_json = NULL, error = 'transcribe_failed' WHERE recording_id = ?").run(id);
+    try {
+      const lapsed = { ...users["dan-after"], polar_pro_until: 0, sepay_pro_until: 0 };
+      const view = (await loadTake(lapsed, journeyId("dan-after"), id))!;
+      expect(view.mode).toBe("self_rating");
+      expect(view.free_feedback_take?.id).toBeDefined();
+      expect(view.free_feedback_take?.id).not.toBe(id);
+      const linked = db.sqlite.prepare("SELECT status FROM recording_feedback WHERE recording_id = ?").get(view.free_feedback_take!.id) as { status: string };
+      expect(linked.status).toBe("ready");
+    } finally {
+      db.sqlite.prepare("UPDATE recording_feedback SET status = ?, feedback_json = ?, metrics_json = ?, error = ? WHERE recording_id = ?")
+        .run(stored.status, stored.feedback_json, stored.metrics_json, stored.error, id);
+    }
+  });
+
   it("keeps a failed analysis that can be asked for again on Feedback, with Try again", async () => {
     const id = takeId("dan-after", 9, 1);
     const stored = db.sqlite.prepare("SELECT * FROM recording_feedback WHERE recording_id = ?").get(id) as Record<string, string | number | null>;

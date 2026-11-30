@@ -584,9 +584,12 @@ export async function loadTake(user: AppUser, planId: string, takeId: string): P
     recordingCoached: Boolean(row.feedback_json),
     regenerate: false,
   }) === "allowed";
+  // The take that "See the AI feedback from Day N" opens: the first analysis that is ready, so a former
+  // Pro member's failed analysis is never offered, and a take never links to itself.
   const freeTake = pro ? null : await db.prepare(
     `SELECT r.id, r.plan_id, r.day_number FROM coaching_usage c
      JOIN recordings r ON r.id = c.recording_id AND r.user_id = c.user_id AND r.status = 'ready'
+     JOIN recording_feedback f ON f.recording_id = r.id AND f.status = 'ready'
      WHERE c.user_id = ? ORDER BY c.created_at LIMIT 1`,
   ).bind(user.id).first<{ id: string; plan_id: string; day_number: number }>();
   return {
