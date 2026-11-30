@@ -73,6 +73,7 @@ export function VietQrPayment({ plan, children }: { plan: BillingPlan; children:
       const exit = orderExit(response.status);
       if (exit) {
         await response.body?.cancel();
+        if (!mounted.current) return;
         if (exit === "sign_in") signInAndReturn(`/pro/vietqr?plan=${plan}`);
         else router.replace("/pro");
         return;

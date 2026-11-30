@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, type MouseEvent } from "react";
+import { useEffect, useRef, type MouseEvent } from "react";
 import { SignOutIcon } from "./ui/icons";
 import { Switch } from "./ui/switch";
 import { openPolarPortal } from "./pro-billing";
@@ -24,6 +24,14 @@ export function MeReminderSwitch({ on, onToggle }: { on: boolean; onToggle: () =
 export function MeManageLink({ portal }: { portal: boolean }) {
   const router = useRouter();
   const opening = useRef(false);
+  // A portal that fails after the person has left Me must not pull them to Pro.
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   async function openPortal(event: MouseEvent<HTMLAnchorElement>) {
     // A click that asks for a new tab or window keeps the link's own behaviour.
@@ -33,7 +41,7 @@ export function MeManageLink({ portal }: { portal: boolean }) {
     opening.current = true;
     if (!(await openPolarPortal())) {
       opening.current = false;
-      router.push(PRO_AFTER_PORTAL_FAILURE);
+      if (mounted.current) router.push(PRO_AFTER_PORTAL_FAILURE);
     }
   }
 
