@@ -89,6 +89,8 @@ function ShareCardDialog({
   const scaleRef = useRef<HTMLSpanElement>(null);
   const pending = useRef<Promise<File> | null>(null);
   const ready = useRef<File | null>(null);
+  // One save or share at a time: a double tap neither saves twice nor turns a share into a save.
+  const busy = useRef(false);
 
   /** The card's PNG, drawn once per opening; a failed drawing is tried again on the next action. */
   function image(): Promise<File> {
@@ -122,15 +124,29 @@ function ShareCardDialog({
   }, []);
 
   async function save() {
+    if (busy.current) return;
+    busy.current = true;
     try {
       download(await image());
     } catch (error) {
       // No board draws a failed save: the sheet stays open and the person can try again.
       console.error("Saving the share card failed", error);
+    } finally {
+      busy.current = false;
     }
   }
 
   async function share() {
+    if (busy.current) return;
+    busy.current = true;
+    try {
+      await shareOrSave();
+    } finally {
+      busy.current = false;
+    }
+  }
+
+  async function shareOrSave() {
     let file: File;
     try {
       file = ready.current ?? (await image());
@@ -143,8 +159,8 @@ function ShareCardDialog({
         await navigator.share({ files: [file] });
         return;
       } catch (error) {
-        // The person closed the system's share sheet.
-        if (error instanceof DOMException && error.name === "AbortError") return;
+        // The person closed the system's share sheet, or one is already open.
+        if (error instanceof DOMException && (error.name === "AbortError" || error.name === "InvalidStateError")) return;
         console.error("Sharing the share card failed; saving it instead", error);
       }
     }
