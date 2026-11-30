@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { CSSProperties, ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import type { ReadyFeedback } from "@/lib/feedback-view";
 import type { TakeView } from "@/lib/journeys";
 import type { TranscriptPiece } from "@/lib/speech-metrics";
@@ -33,7 +33,9 @@ const MAX_BLOCKS = 8;
  * with "Try again" (FeedbackFailed); once ready, Feedback and DeskFeedback.
  */
 export function SessionFeedback({ view }: { view: TakeView }) {
-  const progress = useFeedbackProgress(view.take.id, view.feedback.status);
+  // Whether the take plays while its analysis is written: the redraw waits for it.
+  const [watching, setWatching] = useState(false);
+  const progress = useFeedbackProgress(view.take.id, view.feedback.status, watching);
 
   usePrefetchNextScript(view.journey.id, view.day.day_number < view.journey.days ? view.day.day_number + 1 : null);
 
@@ -45,8 +47,8 @@ export function SessionFeedback({ view }: { view: TakeView }) {
   if (view.feedback.status !== "ready") {
     return (
       <>
-        <PhoneFeedbackPending view={view} label={label} links={links} progress={progress} />
-        <DeskFeedbackPending view={view} label={label} links={links} progress={progress} />
+        <PhoneFeedbackPending view={view} label={label} links={links} progress={progress} onWatching={setWatching} />
+        <DeskFeedbackPending view={view} label={label} links={links} progress={progress} onWatching={setWatching} />
       </>
     );
   }

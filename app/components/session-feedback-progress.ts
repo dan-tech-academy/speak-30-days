@@ -30,10 +30,11 @@ async function readBody(response: Response): Promise<unknown> {
 /**
  * The analysis of a take while it is not ready: a take without one asks for it once per visit, the
  * step checks every 4 seconds while it is written, and the page is drawn again from the server once
- * it is in. A failure stays until the person presses "Try again" (no automatic retry, as the owner
- * decided).
+ * it is in; while the take plays (`watching`), that waits until it is paused or ends, so the
+ * playback is not cut. A failure stays until the person presses "Try again" (no automatic retry, as
+ * the owner decided).
  */
-export function useFeedbackProgress(takeId: string, serverStatus: ServerStatus): FeedbackProgress {
+export function useFeedbackProgress(takeId: string, serverStatus: ServerStatus, watching: boolean): FeedbackProgress {
   const router = useRouter();
   const url = `/api/recordings/${encodeURIComponent(takeId)}/feedback`;
   const settled = serverStatus === "ready";
@@ -42,6 +43,8 @@ export function useFeedbackProgress(takeId: string, serverStatus: ServerStatus):
   const [startedAt, setStartedAt] = useState<number | null>(null);
   // The clock's current time; unknown while the server renders, so both sides draw 00:00 first.
   const [now, setNow] = useState<number | null>(null);
+  // Answers saying the analysis is in; each draws the page again once the take is not playing.
+  const [arrivals, setArrivals] = useState(0);
   const mountedRef = useRef(false);
   const postingRef = useRef(false);
   const requestedRef = useRef(false);
@@ -53,12 +56,18 @@ export function useFeedbackProgress(takeId: string, serverStatus: ServerStatus):
     };
   }, []);
 
+  useEffect(() => {
+    if (arrivals > 0 && !watching && !settled) router.refresh();
+  }, [arrivals, watching, settled, router]);
+
   const check = useCallback(async () => {
     try {
       const response = await fetch(url);
       const outcome = afterFeedbackCheck(response.status, await readBody(response));
       if (!mountedRef.current) return;
-      if (outcome.kind === "ready" || outcome.kind === "gone") {
+      if (outcome.kind === "ready") {
+        setArrivals((count) => count + 1);
+      } else if (outcome.kind === "gone") {
         router.refresh();
       } else if (outcome.kind === "running") {
         // An analysis this page did not ask for: the clock counts from when the server began it.
@@ -85,7 +94,7 @@ export function useFeedbackProgress(takeId: string, serverStatus: ServerStatus):
       postingRef.current = false;
       if (!mountedRef.current) return;
       if (outcome === "ready") {
-        router.refresh();
+        setArrivals((count) => count + 1);
       } else if (outcome === "follow") {
         // Another request is writing it (an earlier visit, a second tab): follow that one.
         setStartedAt(null);
