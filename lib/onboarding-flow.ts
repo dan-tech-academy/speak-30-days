@@ -374,16 +374,17 @@ export function refusedCode(error: string | null, wrongTries: number): CodeRefus
 }
 
 /**
- * The email step after POST /api/auth/request refused to send a code: "invalid" for an address the
- * route does not accept (one the browser lets through, such as "dan@example"), "unsent" for a mail
- * that could not be sent. Null for any other refusal, which the email step does not draw.
+ * The email step after POST /api/auth/request sent no code: "invalid" for an address the route does
+ * not accept (one the browser lets through, such as "dan@example"), "unsent" for any other reason:
+ * the mail, the server or the connection (owner, 2026-11-30). "rate_limited" has its own line, so it
+ * gives null here.
  */
 export type EmailRefusal = "invalid" | "unsent";
 
 export function refusedEmail(error: string | null): EmailRefusal | null {
   if (error === "invalid_email") return "invalid";
-  if (error === "email_unavailable") return "unsent";
-  return null;
+  if (error === "rate_limited") return null;
+  return "unsent";
 }
 
 /**
