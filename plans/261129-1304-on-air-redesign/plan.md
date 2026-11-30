@@ -1,6 +1,6 @@
 # Speak 30 Days — redesign
 
-Status: being redrawn for several journeys at once (owner, 2026-11-30), together with smooth chart lines and a user-flow board; canvas version 27 is the last published state · Branch: `claude/friendly-einstein-y2swef` · Started 2026-11-29
+Status: redrawn for several journeys at once (owner, 2026-11-30), with smooth chart lines and a user-flow board, on canvas version 28; waiting for the owner's review. Nothing is applied to the web app yet. · Branch: `claude/friendly-einstein-y2swef` · Started 2026-11-29
 Canvas: https://claude.ai/artifact/UEr6Hr8uNeLaxPmEvbQRsn (private to the owner)
 
 ## Outcome
@@ -239,9 +239,9 @@ What follows from that: the word in the interface is "journey" where it was "pla
 - **15 `Complete`**. Under "30/30": "You finished Explain code on camera." The two thumbnails stay and "Watch side by side" is gone. "Start a new journey" links to `OnbGoal`.
 - **17 `Journeys`** (new, 390 wide). App bar, title "Journeys". One white tile per running journey, linking to `Journey`: the name, "8 of 30 days" over a track, chips "8-day streak" and "2 rest days left"; then "3 of 60 days", "3-day streak", "2 rest days left". A tonal action "New journey" linking to `OnbGoal`. Tab bar with Journeys active.
 - **18 `Journey`** (was 17). A bar with the back link "Journeys". The title is the journey name. Switch "Plan" (on) and "Progress". The summary tile, the four week tiles and the day list as before. At the end two quiet actions, "Rename" and "End journey". Tab bar.
-- **19 `Progress`** (was 18). The same bar, title and switch with Progress on. No "Watch side by side". Chart lines are smooth curves that pass through every point without overshooting.
+- **19 `Progress`** (was 18; one tweak: plan Pro or Free, default Pro because Dan is on Pro). The same bar, title and switch with Progress on. No "Watch side by side". All six charts on one screen: "Confidence" and "Length against 90 seconds" under "How you rate yourself"; "Filler words a minute", "Pace against target", "Long pauses" and "On script" under "What the AI coach measured". The x axis of every chart covers the days recorded so far (ticks "Day 1", "5", "9"), so the data spans the plot. A line is one smooth curve through every daily value (a Catmull-Rom spline), never straight segments. Bars are at most 14 wide with a rounded top. The latest value stands in the tile header and is not repeated on the plot. A target label ("90 seconds", "target 140") sits on the side of its track that the latest value is not on. On Free only day 1 is plotted in the four AI charts and one notice reads "Free measures your first take. Pro measures every take." with the link "See Pro".
 - **20 `DayDetail`** (was 19). Back link "Journey".
-- **21 `Me`** (was 20). No plan group: journeys are managed under Journeys.
+- **21 `Me`** (was 20; 390×844). No plan group: journeys are managed under Journeys. "Edit" sits beside the "Speaker profile" heading.
 - **22 `Pro`, 23 `ProVietnam`, 24 `VietQR`**. The comparison gains a row "Journeys at the same time" with "1" and "Unlimited".
 - **04 `OnbSetup`**. Title "Set up your journey."; the third step is named "Journey"; the action reads "Create my 30-day journey". A second journey starts at `OnbGoal` and skips `OnbAbout`.
 - **05 `OnbCheck`**. "The AI is writing your journey"; the disabled button "Writing your journey 40%".
@@ -249,8 +249,8 @@ What follows from that: the word in the interface is "journey" where it was "pla
 - **`Login`**. The first fact reads "A journey written for you".
 - **`Emails`**. Daily reminder: subject "2 takes are waiting today"; the body holds one black tile per waiting journey (name as headline, the line "Day 9: …") and the action "Open today". Streak reminder: subject "Your 8-day streak in Explain code on camera is safe until 11:59 PM".
 - **`Landing`, `Pricing`**. Free lists "1 journey at a time"; Pro lists "Unlimited journeys"; the comparison gains the same row.
-- **`DeskToday`**. The journey tiles sit side by side. **`DeskJourney`**. A row of pills switches the journey ("Explain code on camera" on, "Pitch my side project", "New journey"); the selected journey shows its plan and all six charts at once, with smooth lines, no "All 6 charts" link and no "Watch side by side".
-- **`Flow`** (new, its own canvas page). Live miniatures of every screen in the order a person goes through them: first time, every day, any time, new journey, upgrade, last day.
+- **`DeskToday`**. The journey tiles sit side by side at their own height, with "New journey" under them. **`DeskJourney`** (page title "Journeys"). A row of pills switches the journey ("Explain code on camera" on, "Pitch my side project", "New journey"); the selected journey shows its summary (the streak once, as a chip), its plan (four week tiles and the day list of the current week) and, under "Progress", the two thumbnails and all six charts at once, drawn as on `Progress`. No "All 6 charts" link and no "Watch side by side".
+- **`Flow`** (new, the first canvas page; the canvas opens on it). Live miniatures of every phone screen, joined in the order a person goes through them, in eight lanes: "First time" (Home, 01 to 06) runs straight into "Every day" (07 to 12, with 11 or 13 after a take); "New journey" (from 07 or 17 to 02, 04, 05 and 06; `OnbAbout` is skipped; on Free with a journey running the upgrade screen opens instead); "Journeys" (17, then 18 and 19 as two views of one journey, then 20); "Account" (21); "Missed a day" (14); "Upgrade" (22, or 23 and then 24 for Vietnam IPs); "Last day" (15, then 16 or a new journey).
 
 ## What changes in the product
 
@@ -268,6 +268,7 @@ What follows from that: the word in the interface is "journey" where it was "pla
 | Plan options at the start of a streak | New plan fields for the number of days (30, 60, 90), the take length in seconds (60, 90, 120) and the focus text; the script length, the pace target and the week structure follow them (`lib/speaking-rate.ts` already scales by seconds) |
 | VietQR for Vietnam IPs only | Read the visitor's country from the Cloudflare request (`request.cf.country`) on the pricing and upgrade routes; show the VietQR action only for `VN`; cards go through Polar for everyone |
 | Several journeys at once | Drop the one-active-plan index on `plans`; give a plan a name, a goal, days, take seconds and a focus; compute streak and rest days per plan; list running plans on Today and under Journeys; let a plan be renamed and ended; allow one running plan on Free and any number on Pro in `lib/entitlements.ts`; send one reminder a day that lists the plans still waiting |
+| Journey charts | Drawing only: the x axis covers the days recorded so far, and each line is a Catmull-Rom curve through the daily values |
 | English only | Remove the `vi` locale (`lib/locale.ts`, the locale cookie and the switch), the Vietnamese strings and the Vietnamese reminder mails; the English copy comes from the canvas |
 
 ## Canvas authoring rules
@@ -283,6 +284,7 @@ What follows from that: the word in the interface is "journey" where it was "pla
 - The scratch canvas folder and its preview scripts live only in the session that drew them; the canvas artifact is the durable copy and can be read back file by file.
 - Rules in an artboard's own `<helmet><style>` must start with `.s30 `, or the kit's rules win on specificity. `.s30 .stack` and the other helpers do not match the root element itself.
 - Boolean attributes need a hole (`open="{{ true }}"`); a bare `open` is read as false.
+- `preview/sync_sizes.py` measures each board's natural height and writes it to the index and to the board; `preview/audit_all.py` runs every check on every board. `preview/journey_charts.py` redraws the six journey charts in `Progress` and `DeskJourney` from one set of series, with the curve from `preview/smooth_path.py`. `preview/build_flow.py` writes `Flow.dc.html` from a list of lanes.
 
 ## What was drawn beyond the specs
 
@@ -297,7 +299,7 @@ The entries under "Screens" are the copy. An artboard may carry a few strings th
 | 2b | Look redone under the owner's three rules on all 31 artboards | done (canvas version 17) |
 | 2c | English only, no eyebrows, no over-explaining, no dot separators, one path, on all 31 artboards | done (canvas version 21) |
 | 2d | Persona Dan, plan options, VietQR for Vietnam IPs only, share-card domain, proof mock | done (canvas version 22, 33 artboards) |
-| 2e | Several journeys at once, the Journeys list, smooth charts, the user-flow board | in progress |
+| 2e | Several journeys at once, the Journeys list, smooth charts, the user-flow board | done (canvas version 28, 35 artboards) |
 | 3 | Owner review and revisions | pending |
 | 4 | Apply to the web app (tokens, shell, screens, new features with migrations), in the order the owner accepts | pending |
 
@@ -314,3 +316,9 @@ Decisions taken in this pass that the owner has not confirmed: the dollar price 
 **Verification of the fourth round on 2026-11-30 (canvas version 22).** 33 artboards (the two new ones are `ProVietnam` and `PricingVietnam`, which import `Pro` and `Pricing` with the Vietnam switch on). Every board renders at its indexed size with no error or overflow and matches its content height; the copy check, the computed-style audit, the contrast audit and the eyebrow scan pass on all 33; no string of the previous persona is left. The interactive boards respond: the plan setup changes its action with the chosen days, the VietQR action appears only on the Vietnam boards, and both period switches change the prices.
 
 The owner confirmed on 2026-11-30 that the plan options are open to Free and Pro alike and that the time zone is detected rather than asked. The landing headlines were then shortened (canvas version 23): no headline on the page states a plan length or a take length any more.
+
+**Verification of the fifth round on 2026-11-30 (canvas version 28).** 35 artboards on five pages; the new ones are `Journeys` and `Flow`. `preview/audit_all.py` passes on all 35: each board renders at its indexed size with no error or overflow and matches its content height; no Vietnamese letter and no dot separator; one font and no line, text-transform or emoji in computed styles; no text below 4.5:1. The eyebrow scan matches only the chips that sit on the camera above the teleprompter text, and their miniatures on `Flow`. No source carries a polyline, "Watch side by side" or "All 6 charts". The interactive boards respond: the journey setup changes its action with the chosen days, both period switches slide and swap the prices, and the VietQR action appears only on the Vietnam boards.
+
+Strings of the third pass that are gone: "Upgrade" on the app bar of `Progress`, "All 6 charts" on `DeskJourney`, "Watch side by side", and the value printed beside the last point of a chart.
+
+Decisions taken in this round that the owner has not confirmed: the interface says "journey" where it said "plan", and the tab is "Journeys"; a journey is renamed and ended from its own screen; the daily reminder stays one mail for the account and lists the journeys still waiting; on Free, "New journey" opens the upgrade screen while a journey is running; `Progress` shows the Pro state by default; chart x axes cover the recorded days instead of the whole journey; the desktop Today tiles keep their own height; the canvas opens on the user-flow page.
