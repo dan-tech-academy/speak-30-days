@@ -91,6 +91,35 @@ describe("starting a journey", () => {
     expect(scalar("SELECT COUNT(*) FROM plan_days d JOIN plans p ON p.id = d.plan_id WHERE p.user_id = 'dev-free' AND p.status = 'active'")).toBe(0);
   });
 
+  it("returns the journey already written when the same request comes again", async () => {
+    const dan = await signIn("dev-session-dan");
+    const key = "6f9c0c3e-8f5a-4c3b-9a7e-2d1f4b6a8c90";
+    const first = await createJourney(dan, { ...options, request_id: key });
+    expect(first).toMatchObject({ ok: true });
+    // The person may now be on Free's limit or past it; the repeated request still gets its journey.
+    const again = await createJourney(dan, { ...options, request_id: key });
+    expect(again).toEqual(first);
+    expect(generateJourney).toHaveBeenCalledTimes(1);
+    expect(scalar("SELECT COUNT(*) FROM plans WHERE user_id = 'dev-dan' AND request_id = ?", key)).toBe(1);
+  });
+
+  it("returns the other request's journey when the same request finishes first", async () => {
+    db.sqlite.prepare("UPDATE plans SET status = 'finished' WHERE user_id = 'dev-free'").run();
+    const free = await signIn("dev-session-free");
+    const key = "0b8e7d6c-5a4f-4e3d-8c2b-1a0f9e8d7c6b";
+    generateJourney.mockImplementation(async (_persona: unknown, request: JourneyRequest) => {
+      // The reloaded page's request stores the journey while this one waits for the AI
+      db.sqlite.prepare(
+        `INSERT INTO plans(id, user_id, name, days, take_seconds, language, start_date, status, created_at, request_id)
+         VALUES('first-write', 'dev-free', 'Pitch to investors', 60, 120, 'en', '2026-11-29', 'active', 1, ?)`,
+      ).run(key);
+      return outline(request);
+    });
+    const result = await createJourney(free, { ...options, request_id: key });
+    expect(result).toMatchObject({ ok: true, journey: { id: "first-write", name: "Pitch to investors", days: 60 } });
+    expect(scalar("SELECT COUNT(*) FROM plans WHERE user_id = 'dev-free' AND status = 'active'")).toBe(1);
+  });
+
   it("needs a speaker profile, a real time zone and the AI", async () => {
     db.sqlite.prepare("DELETE FROM personas WHERE user_id = 'dev-empty'").run();
     const empty = await signIn("dev-session-empty");

@@ -69,7 +69,7 @@ function Mark({ done }: { done: boolean }) {
  */
 export function OnbCheckScreen({ flow, profile }: { flow: JourneyFlow; profile: { text: string; name: string | null } | null }) {
   const router = useRouter();
-  const { draft, loaded, clear, latest } = useJourneyDraft();
+  const { draft, loaded, update, clear, latest } = useJourneyDraft();
   const [mode, setMode] = useState<Mode>("video");
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [audioContext, setAudioContext] = useState<AudioContext | null>(null);
@@ -95,7 +95,9 @@ export function OnbCheckScreen({ flow, profile }: { flow: JourneyFlow; profile: 
   }, []);
 
   const writeJourney = useCallback(async () => {
-    const current = latest.current;
+    // The request's key is stored with the draft before it is sent, so a reload or Back while the AI
+    // writes sends the same key and gets the journey already written instead of a second one.
+    const current = latest.current.request_id ? latest.current : update({ request_id: crypto.randomUUID() });
     // Writing failed: back to the step that fixes or retries it, every answer kept. The failure
     // state of this screen is not drawn yet.
     const leave = (path: string) => {
@@ -126,7 +128,7 @@ export function OnbCheckScreen({ flow, profile }: { flow: JourneyFlow; profile: 
     } catch {
       leave(stepPath(flow, "setup"));
     }
-  }, [clear, flow, latest, profile, router]);
+  }, [clear, flow, latest, profile, router, update]);
 
   useEffect(() => {
     if (!loaded || started.current) return;
