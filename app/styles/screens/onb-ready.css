@@ -1,8 +1,10 @@
 /* Rules of the OnbReady.dc.html artboard. */
-/* App only: selectors this board shares with a board of the other size are scoped to its own root (.s30.phone or .s30:not(.phone)), because both markups load on the same page. */
-.s30 .sheet{display:flex;flex-direction:column;gap:4px}.s30.phone .sheet-row{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;align-items:center}.s30.phone .sheet-row i{display:grid;place-items:center;height:27px;border-radius:8px;background:var(--track);font:600 10.5px/1 var(--f-text);color:var(--ink-3)}
-.s30 .sheet-row i.is-today{background:var(--accent);color:#FFFFFF}
-.s30 .ready-days .cell{width:38px;flex:0 0 auto}
-.s30 .ready-facts > div{display:flex;align-items:flex-start;gap:12px}
-.s30 .ready-facts dt{flex:0 0 92px;font-size:14px;line-height:1.5;color:var(--ink-3)}
-.s30 .ready-facts dd{flex:1 1 0;min-width:0;font-size:14px;line-height:1.5;font-weight:600;color:var(--ink)}
+/* App only: this board shares selectors with a board of the other size, and both markups load on the same page, so its rules are scoped to its own root (.s30.phone or .s30:not(.phone)). */
+.s30.phone .sheet{display:flex;flex-direction:column;gap:4px}
+.s30.phone .sheet-row{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;align-items:center}
+.s30.phone .sheet-row i{display:grid;place-items:center;height:27px;border-radius:8px;background:var(--track);font:600 10.5px/1 var(--f-text);color:var(--ink-3)}
+.s30.phone .sheet-row i.is-today{background:var(--accent);color:#FFFFFF}
+.s30.phone .ready-days .cell{width:38px;flex:0 0 auto}
+.s30.phone .ready-facts > div{display:flex;align-items:flex-start;gap:12px}
+.s30.phone .ready-facts dt{flex:0 0 92px;font-size:14px;line-height:1.5;color:var(--ink-3)}
+.s30.phone .ready-facts dd{flex:1 1 0;min-width:0;font-size:14px;line-height:1.5;font-weight:600;color:var(--ink)}
