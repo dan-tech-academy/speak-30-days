@@ -1,6 +1,7 @@
 import type { ProView } from "@/lib/journeys";
 import { MarketingFooter, MarketingNav, QuestionList, startHref, type Question } from "./landing-shell";
 import { PricingPlans } from "./pricing-plans";
+import { vietQrShown } from "./pro-view";
 
 /* The pricing page (Pricing.dc.html; PricingVietnam.dc.html for a visitor in Vietnam, who also
    gets the VietQR amount, its action, its terms and its question). */
@@ -28,12 +29,14 @@ function billingQuestions(vietqr: boolean): Question[] {
 export function Pricing({ view }: { view: ProView }) {
   const signedIn = view.membership !== null;
   const start = startHref(signedIn);
+  // As on the Pro screen: Vietnam only, and not for someone whose card subscription already runs
+  const vietqr = vietQrShown(view);
   return (
     <div className="s30 is-white">
 
       <div className="w-wrap">
         <MarketingNav page="pricing" signInHref={start} />
-        <PricingPlans prices={view.prices} savingsPercent={view.yearly_savings_percent} vietqr={view.vietqr} signedIn={signedIn} />
+        <PricingPlans prices={view.prices} savingsPercent={view.yearly_savings_percent} vietqr={vietqr} signedIn={signedIn} />
       </div>
 
       <section className="w-band is-gray" style={{ marginTop: "120px" }} aria-labelledby="compare-title">
@@ -53,7 +56,7 @@ export function Pricing({ view }: { view: ProView }) {
       <section className="w-band" aria-labelledby="pfaq-title">
         <div className="w-wrap w-faq">
           <h2 id="pfaq-title" className="display w-h2">Billing questions</h2>
-          <QuestionList questions={billingQuestions(view.vietqr)} />
+          <QuestionList questions={billingQuestions(vietqr)} />
         </div>
       </section>
 

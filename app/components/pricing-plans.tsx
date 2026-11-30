@@ -8,6 +8,7 @@ import type { ProView } from "@/lib/journeys";
 import { Seg } from "./ui/seg";
 import { Swap } from "./ui/swap";
 import { PlanList, startHref } from "./landing-shell";
+import { startPolarCheckout } from "./pro-billing";
 
 const FREE_FEATURES = [
   "30, 60 or 90 days, a script every day",
@@ -32,8 +33,6 @@ const PRO_FEATURES = [
 /** The upgrade screen of the app, which also holds the membership of someone already on Pro. */
 const PRO_SCREEN = "/pro";
 const SIGN_IN_THEN_PRICING = `/login?next=${encodeURIComponent("/pricing")}`;
-
-type CheckoutReply = { url?: unknown; manage_url?: unknown };
 
 /** Whether the browser should handle a click itself (a new tab or window, a download). */
 function opensElsewhere(event: MouseEvent<HTMLAnchorElement>): boolean {
@@ -66,29 +65,11 @@ export function PricingPlans({ prices, savingsPercent, vietqr, signedIn }: {
     if (checkingOut.current) return;
     checkingOut.current = true;
     try {
-      const response = await fetch("/api/billing/polar/checkout", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ plan: period }),
-      });
-      const reply = await response.json().catch(() => ({})) as CheckoutReply;
-      if (response.ok && typeof reply.url === "string") {
-        window.location.assign(reply.url);
-        return;
-      }
-      if (response.status === 401) {
-        router.push(SIGN_IN_THEN_PRICING);
-      } else if (response.status === 409 && typeof reply.manage_url === "string") {
-        // A card subscription is already running: its membership page manages it.
-        router.push(reply.manage_url);
-      } else {
-        // The pricing artboard draws no error: the upgrade screen of the app takes over.
-        console.error("Card checkout could not start", response.status);
-        router.push(PRO_SCREEN);
-      }
-    } catch (error) {
-      console.error("Card checkout could not start", error);
-      router.push(PRO_SCREEN);
+      const result = await startPolarCheckout(period);
+      if (result === "signed_out") router.push(SIGN_IN_THEN_PRICING);
+      // A card subscription already runs (the Pro screen manages it), or the checkout failed: the
+      // pricing artboard draws no error, so the upgrade screen of the app takes over.
+      else if (result !== "redirecting") router.push(PRO_SCREEN);
     } finally {
       checkingOut.current = false;
     }
