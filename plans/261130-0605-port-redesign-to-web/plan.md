@@ -58,6 +58,7 @@ Earlier decisions that still hold: English only; one font (Be Vietnam Pro); no b
 | 4 | [Port the designed screens](phase-04-screens.md) | six agents | 1, 2 | done |
 | 5 | [Verify against the artboards](phase-05-verify.md) | orchestrator | 4 | done |
 | 6 | [Port what the owner approves from phase 3](phase-06-approved-gaps.md) | six agents | 3 approved, 4 | done |
+| 7 | [Build the owner's answers to the phase 6 questions](phase-07-owner-answers.md) | orchestrator, two designers | 6 | in progress: four answers built; five drawn for approval (canvas version 39) |
 
 ## Shared conventions
 
@@ -152,25 +153,13 @@ The review of phase 4 is closed: its fourth important finding was question 16, a
 
 ## Waiting for the owner
 
-Each item keeps the behaviour described until the owner decides. The proposal is in brackets.
+The 13 questions sent after phase 6 are answered ("làm tiếp cho xong em nhé", 2026-11-30); `phase-07-owner-answers.md` lists what was built, what was kept and what was drawn.
 
-1. **Self-rating on Pro.** FeedbackRating and DeskFeedbackRating are on the canvas page "To approve" (version 38). They are built only after approval.
-2. **Share card of a 60- or 90-day journey.** The day tiles push the facts and the footer below the 1350 px card, so the image cuts them off. (Draw a card for long journeys.)
-3. **Dialogs on a short phone window.** A sheet taller than the window, such as the 656 px share sheet, loses its top on windows under 668 px, because the overlay does not scroll. (Let the overlay scroll.)
-4. **A missing or busy camera or microphone.** Only a refused permission shows the blocked boards; a device that is missing or in use shows nothing visible. (Use the blocked boards, with a line of their own.)
-5. **Full storage on Pro.** No board draws it, and the screen-reader line offers Pro to a Pro member. (Draw the Pro case and use its line.)
-6. **A Free take whose analysis failed** after the free analysis went to a later take. It shows FeedbackFailed, and "Try again" is refused (402). (Show FreeResult, the self-rating, for it.)
-7. **Days further ahead.** A day more than one ahead, and day 1 of a journey that starts tomorrow, open the plan, because PrepLocked's "Opens at midnight." would be false. (Keep.)
-8. **Editing a profile that does not exist yet**, for someone who left setup before it wrote the profile. Edit opens empty fields, and Save fails silently. (Send them to setup's About step.)
-9. **Back while the AI writes a journey.** Going back from the device check, changing the choices and creating again returns the journey written first, because the request keeps its key (review finding 2). Writing the new choice instead leaves two journeys on Pro and sends Free to the upgrade screen. (Keep.)
-10. **Errors no board draws** show nothing:
-    - a sign-in address the server refuses;
-    - a mail that could not be sent;
-    - a failed delete, rename, reminder or profile save;
-    - an empty name or field;
-    - payment errors.
-
-    (Draw one shared error line.)
-11. **Focus in the rename and profile dialogs.** The name field gets focus, which shows the kit's focus ring. The four boards differ by 0.21% to 0.71% for that reason. (Keep.)
-12. **The step bar of a later journey** names "About you", which that flow skips. (Show only the steps the flow has.)
-13. **Scroll speed.** It runs from 70 to 280 words a minute in steps of 10, half to twice the 140 default. It also moves the text in voice mode while words cannot be followed. (Keep.)
+1. **The boards on the canvas page "To approve"** (version 39): the long share card, full storage on Pro, a later journey's steps, a missing or busy camera, and the shared error line. They are built only after approval.
+2. **Six questions the drawings raised**, each with a proposal, in `phase-07-owner-answers.md`:
+   - a "See takes" link for full storage on Pro;
+   - a way back to Today from a later journey's setup;
+   - the device check's sample sentence on a later journey;
+   - a missing or busy microphone;
+   - an empty field;
+   - the error line on Pro when "Manage" cannot open the billing portal.
