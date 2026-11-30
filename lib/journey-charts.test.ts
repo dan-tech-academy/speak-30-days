@@ -183,11 +183,20 @@ describe("chartGeometry with real data", () => {
     expect(chart.line?.d).not.toContain(" 79.4286 87C");
   });
 
-  it("plots only the first day on Free and puts the target label on the side the shown value is not on", () => {
+  it("plots only the first day on Free over the axis of the recorded days", () => {
     const chart = chartGeometry({ kind: "pace", height: 104, days: 8, points: [{ day_number: 1, value: 121 }], target: { value: 140, label: "target 140" } });
     expect(chart.dayTicks.map((tick) => tick.text)).toEqual(["1", "4", "8"]);
     expect(chart.line).toEqual({ d: "M40 65.3", first: { cx: "40", cy: "65.3" }, last: { cx: "40", cy: "65.3" } });
+    // By the rule the label avoids the latest value, which is below the track here.
     expect(chart.target?.labelY).toBe("45");
+  });
+
+  it("places the target label on the side it is given", () => {
+    const target = { value: 140, label: "target 140" };
+    const below = chartGeometry({ kind: "pace", height: 104, days: 8, points: [{ day_number: 1, value: 121 }], target: { ...target, side: "below" } });
+    expect(below.target?.labelY).toBe("66");
+    const above = chartGeometry({ kind: "pace", height: 104, days: 8, points: points("pace"), target: { ...target, side: "above" } });
+    expect(above.target?.labelY).toBe("45");
   });
 
   it("sorts the points by day and raises the axis to the last day with a value", () => {
