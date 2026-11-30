@@ -1,4 +1,4 @@
-import type { BillingPlan } from "./billing/plans";
+import { FREE_ACTIVE_JOURNEYS, type BillingPlan } from "./billing/plans";
 
 export type EntitledUser = {
   polar_pro_until: number | null;
@@ -12,6 +12,16 @@ export function proUntil(user: EntitledUser): number | null {
 
 export function isPro(user: EntitledUser, now = Date.now()): boolean {
   return (proUntil(user) ?? 0) > now;
+}
+
+/** Journeys the account may run at the same time: one on Free, unlimited on Pro. */
+export function activeJourneyLimit(user: EntitledUser, now = Date.now()): number {
+  return isPro(user, now) ? Number.POSITIVE_INFINITY : FREE_ACTIVE_JOURNEYS;
+}
+
+/** Whether the account may start another journey while `activeJourneys` are running. */
+export function canStartJourney(user: EntitledUser, activeJourneys: number, now = Date.now()): boolean {
+  return activeJourneys < activeJourneyLimit(user, now);
 }
 
 export function proSource(user: EntitledUser, now = Date.now()): "polar" | "sepay" | "polar+sepay" | null {

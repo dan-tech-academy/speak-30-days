@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { annotateTranscript, computeMetrics, wordsFromWhisper } from "./speech-metrics";
+import {
+  annotateTranscript, computeMetrics, fallbackMomentLabel, markContext, pairMomentLabels, parseStoredMetrics,
+  timelineMarks, transcriptPieces, wordsFromWhisper,
+} from "./speech-metrics";
 import { feedbackSchema } from "./schemas";
 import type { Word } from "./speech-metrics";
 
@@ -117,6 +120,99 @@ describe("speech metrics", () => {
   });
 
   it("requires exactly three improvements", () => {
-    expect(feedbackSchema.safeParse({ summary: "", strengths: ["a", "b"], improvements: [{ title: "", detail: "", drill: "" }, { title: "", detail: "", drill: "" }], next_focus: "" }).success).toBe(false);
+    expect(feedbackSchema.safeParse({ summary: "", strengths: ["a", "b"], improvements: [{ title: "", detail: "", drill: "" }, { title: "", detail: "", drill: "" }], next_focus: "", moments: [] }).success).toBe(false);
+  });
+});
+
+describe("pause positions and the take length", () => {
+  const timed: Word[] = [
+    { text: "one", start_ms: 0, end_ms: 500 },
+    { text: "two", start_ms: 2100, end_ms: 2500 },
+    { text: "three", start_ms: 3000, end_ms: 3400 },
+    { text: "four", start_ms: 6400, end_ms: 6800 },
+  ];
+
+  it("stores where every long pause starts and how long it lasts", () => {
+    const metrics = computeMetrics({ words: timed, script: "one two three four", language: "en", durationMs: 7000 });
+    expect(metrics.pauses).toEqual([{ start_ms: 500, duration_ms: 1600 }, { start_ms: 3400, duration_ms: 3000 }]);
+    expect(metrics.long_pauses).toBe(2);
+    expect(metrics.longest_pause_ms).toBe(3000);
+  });
+
+  it("sets the pace target from the journey's take length", () => {
+    const script = "word ".repeat(210);
+    const ninety = computeMetrics({ words: timed, script, language: "en", durationMs: 7000 });
+    const sixty = computeMetrics({ words: timed, script, language: "en", durationMs: 7000, takeSeconds: 60 });
+    const twoMinutes = computeMetrics({ words: timed, script, language: "en", durationMs: 7000, takeSeconds: 120 });
+    expect(ninety.target_rate).toBe(140);
+    expect(sixty.target_rate).toBe(210);
+    expect(twoMinutes.target_rate).toBe(105);
+  });
+});
+
+describe("the marked timeline", () => {
+  const spoken: Word[] = [
+    { text: "Two", start_ms: 0, end_ms: 300 },
+    { text: "years", start_ms: 400, end_ms: 900 },
+    { text: "um", start_ms: 1000, end_ms: 1300 },
+    { text: "forty", start_ms: 1400, end_ms: 1700 },
+    { text: "fan.", start_ms: 1800, end_ms: 2000 },
+    { text: "Someone", start_ms: 4100, end_ms: 4400 },
+    { text: "uh", start_ms: 4500, end_ms: 4700 },
+    { text: "twelve", start_ms: 4800, end_ms: 5100 },
+  ];
+  const fillers = [{ text: "um", start_ms: 1000 }, { text: "uh", start_ms: 4500 }];
+  const pauses = [{ start_ms: 2000, duration_ms: 2100 }];
+
+  it("orders fillers and pauses by time and finds pauses of older analyses in the words", () => {
+    expect(timelineMarks({ fillers, pauses })).toEqual([
+      { kind: "filler", start_ms: 1000, text: "um" },
+      { kind: "pause", start_ms: 2000, duration_ms: 2100 },
+      { kind: "filler", start_ms: 4500, text: "uh" },
+    ]);
+    expect(timelineMarks({ fillers, pauses: null }, spoken)).toEqual(timelineMarks({ fillers, pauses }));
+    expect(timelineMarks({ fillers: [], pauses: [] }, spoken)).toEqual([]);
+  });
+
+  it("pairs the coach's labels with the marks in order and falls back to plain names", () => {
+    const marks = timelineMarks({ fillers, pauses });
+    expect(pairMomentLabels(marks, ["“um” before “forty”", "2.1 s pause after “fan”"])).toEqual([
+      { kind: "filler", at_ms: 1000, label: "“um” before “forty”" },
+      { kind: "pause", at_ms: 2000, label: "2.1 s pause after “fan”" },
+    ]);
+    expect(pairMomentLabels(marks, ["", "  "])).toEqual([]);
+    expect(marks.map(fallbackMomentLabel)).toEqual(["“um”", "2.1 s pause", "“uh”"]);
+  });
+
+  it("gives the coach the words around each mark", () => {
+    const [filler, pause] = timelineMarks({ fillers, pauses });
+    expect(markContext(spoken, filler, 2)).toEqual({ before: "Two years", after: "forty fan." });
+    expect(markContext(spoken, pause, 2)).toEqual({ before: "forty fan.", after: "Someone uh" });
+    expect(markContext(spoken, { kind: "filler", start_ms: 999, text: "um" })).toEqual({ before: "", after: "" });
+  });
+
+  it("marks counted fillers and long pauses inside the transcript", () => {
+    expect(transcriptPieces(spoken, fillers)).toEqual([
+      { kind: "text", text: "Two years" },
+      { kind: "filler", text: "um" },
+      { kind: "text", text: "forty fan." },
+      { kind: "pause", duration_ms: 2100 },
+      { kind: "text", text: "Someone" },
+      { kind: "filler", text: "uh" },
+      { kind: "text", text: "twelve" },
+    ]);
+    expect(transcriptPieces(spoken, [])[0]).toEqual({ kind: "text", text: "Two years um forty fan." });
+  });
+
+  it("reads stored metrics back and refuses malformed ones", () => {
+    const stored = computeMetrics({ words: spoken, script: "Two years forty fan. Someone twelve", language: "en", durationMs: 8000 });
+    const parsed = parseStoredMetrics(JSON.stringify(stored));
+    expect(parsed).toMatchObject({ rate: stored.rate, filler_count: 2, pauses, duration_ms: 8000 });
+    const older = { ...stored, pauses: undefined };
+    expect(parseStoredMetrics(JSON.stringify(older))?.pauses).toBeNull();
+    expect(parseStoredMetrics(JSON.stringify({ ...stored, rate: "fast" }))).toBeNull();
+    expect(parseStoredMetrics("{")).toBeNull();
+    expect(parseStoredMetrics(null)).toBeNull();
+    expect(parseStoredMetrics(JSON.stringify({ ...stored, fillers: [{ text: 1 }, { text: "um", start_ms: 5 }] }))?.fillers).toEqual([{ text: "um", start_ms: 5 }]);
   });
 });

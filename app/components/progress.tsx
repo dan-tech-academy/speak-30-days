@@ -24,7 +24,7 @@ function directionCopy(direction: Direction, vi: boolean) {
 }
 
 function rateText(point: ProgressPoint, vi: boolean, lang: string) {
-  return `${point.rate} ${rateUnitLabel(point.rate_unit, vi ? "vi" : "en", lang)}`;
+  return `${point.rate} ${rateUnitLabel(point.rate_unit, lang)}`;
 }
 
 function metricRows(point: ProgressPoint, vi: boolean, lang: string): Array<{
@@ -128,7 +128,7 @@ function trendName(trend: Trend, vi: boolean) {
 }
 
 function trendUnit(trend: Trend, point: ProgressPoint, vi: boolean, lang: string) {
-  if (trend === "pace") return rateUnitLabel(point.rate_unit, vi ? "vi" : "en", lang);
+  if (trend === "pace") return rateUnitLabel(point.rate_unit, lang);
   if (trend === "fillers") return vi ? "từ đệm/phút" : "fillers/min";
   if (trend === "pauses") return vi ? "lần" : "pauses";
   return "%";

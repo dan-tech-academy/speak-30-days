@@ -1,5 +1,8 @@
 import { generateFeedback } from "@/lib/claude";
-import { annotateTranscript, computeMetrics, wordsFromWhisper, type SpeechMetrics, type WhisperResult, type Word } from "@/lib/speech-metrics";
+import {
+  annotateTranscript, computeMetrics, pairMomentLabels, timelineMarks, wordsFromWhisper,
+  type SpeechMetrics, type WhisperResult, type Word,
+} from "@/lib/speech-metrics";
 import { DISFLUENT_TRANSCRIBE_HINT } from "@/lib/prompts";
 import { Buffer } from "node:buffer";
 import { feedbackAccess } from "@/lib/billing/ai-access";
@@ -11,7 +14,6 @@ const MAX_ORIGINAL_BYTES = 20 * 1024 * 1024;
 type RouteContext = { params: Promise<{ id: string }> };
 type FeedbackRow = {
   status: "processing" | "ready" | "failed";
-  ui_locale: string;
   transcript_json: string | null;
   metrics_json: string | null;
   feedback_json: string | null;
@@ -29,6 +31,7 @@ type FeedbackRecording = {
   analysis_r2_key: string | null;
   analysis_size_bytes: number;
   language: string;
+  take_seconds: number;
   title: string;
   goal: string;
   script: string;
@@ -54,7 +57,7 @@ function dto(row: FeedbackRow | null) {
 async function readFeedback(recordingId: string, userId: string) {
   const db = appEnv().DB;
   let row = await db.prepare(
-    "SELECT status, ui_locale, transcript_json, metrics_json, feedback_json, error, updated_at FROM recording_feedback WHERE recording_id = ? AND user_id = ?",
+    "SELECT status, transcript_json, metrics_json, feedback_json, error, updated_at FROM recording_feedback WHERE recording_id = ? AND user_id = ?",
   ).bind(recordingId, userId).first<FeedbackRow>();
   if (row?.status === "processing" && row.updated_at < Date.now() - INTERRUPT_AFTER_MS) {
     const updatedAt = Date.now();
@@ -94,7 +97,7 @@ async function failureResponse(
 async function getRecording(id: string, user: AppUser) {
   return appEnv().DB.prepare(
     `SELECT r.id, r.day_number, r.status, r.r2_key, r.mime_type, r.size_bytes, r.duration_ms,
-      r.analysis_r2_key, r.analysis_size_bytes, p.language, d.title, d.goal, d.script
+      r.analysis_r2_key, r.analysis_size_bytes, p.language, p.take_seconds, d.title, d.goal, d.script
      FROM recordings r
      JOIN plans p ON p.id = r.plan_id
      JOIN plan_days d ON d.plan_id = r.plan_id AND d.day_number = r.day_number
@@ -145,12 +148,12 @@ export async function POST(request: Request, context: RouteContext) {
     return failureResponse(id, user.id, error, previous, transcriptJson);
   };
   const now = Date.now();
+  // Feedback is always written in English; the column is kept but no longer read.
   await bindings.DB.prepare(
     `INSERT INTO recording_feedback(recording_id, user_id, status, ui_locale, created_at, updated_at)
-     VALUES(?, ?, 'processing', ?, ?, ?)
-     ON CONFLICT(recording_id) DO UPDATE SET status = 'processing', ui_locale = excluded.ui_locale,
-       updated_at = excluded.updated_at`,
-  ).bind(id, user.id, user.ui_locale, now, now).run();
+     VALUES(?, ?, 'processing', 'en', ?, ?)
+     ON CONFLICT(recording_id) DO UPDATE SET status = 'processing', updated_at = excluded.updated_at`,
+  ).bind(id, user.id, now, now).run();
 
   const sourceKey = recording.analysis_r2_key || recording.r2_key;
   if (!recording.analysis_r2_key && recording.size_bytes > MAX_ORIGINAL_BYTES) {
@@ -190,20 +193,23 @@ export async function POST(request: Request, context: RouteContext) {
     script: recording.script,
     language: recording.language,
     durationMs: recording.duration_ms ?? words.at(-1)!.end_ms,
+    takeSeconds: recording.take_seconds,
   });
   // A coaching failure keeps the binding: the metrics were produced and the user retries on this recording.
   let feedback = null;
   let feedbackError: string | null = null;
   if (anthropicKey()) {
     try {
-      feedback = await generateFeedback({
-        language: user.ui_locale === "vi" ? "Vietnamese" : "English",
+      const coach = await generateFeedback({
         day: { day_number: recording.day_number, title: recording.title, goal: recording.goal },
+        takeSeconds: recording.take_seconds,
         script: recording.script,
         transcript,
         words,
         metrics,
       });
+      // Each label is stored with the filler or pause it describes, for the marked timeline.
+      feedback = { ...coach, moments: pairMomentLabels(timelineMarks(metrics, words), coach.moments) };
     } catch (error) {
       console.error("Speaking feedback generation failed", error);
       feedbackError = "coach_unavailable";

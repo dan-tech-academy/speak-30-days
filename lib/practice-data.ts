@@ -1,15 +1,18 @@
-import { appEnv, freeAiUsage, todayForUser, type AppUser } from "./server";
+// Loaders of the one-journey screens (dashboard, day, record, progress, library, account). They act on the
+// person's most recent running journey; the journey screens use lib/journeys.ts.
+import { appEnv, currentJourney, freeAiUsage, todayForUser, type AppUser } from "./server";
 import { reconcileWorkflowVersion } from "./media-workflow";
-import { getCurrentStreak, getDayAvailability, type Availability } from "./progress";
+import { getDayAvailability, type Availability } from "./progress";
 import { isPro, proSource, proUntil } from "./entitlements";
 import { FREE_AI_RECORDINGS } from "./billing/plans";
 import { buildPoints, compareMetrics, type ProgressRow } from "./progress-summary";
 
-export type PlanRow = { id: string; language: string; start_date: string };
+export type PlanRow = { id: string; name: string; language: string; start_date: string; days: number; take_seconds: number };
 
 export type PlanDay = {
   day_number: number;
-  week_theme: "self" | "story" | "opinion" | "persuade";
+  week_number: number;
+  week_title: string;
   title: string;
   goal: string;
   completed_local_date: string | null;
@@ -50,7 +53,6 @@ export type CoachingStatus =
 export type ViewerSummary = {
   email: string;
   timezone: string;
-  ui_locale: "vi" | "en";
   is_pro: boolean;
   pro_until: number | null;
   pro_source: ReturnType<typeof proSource>;
@@ -64,7 +66,6 @@ export function viewerSummary(user: AppUser): ViewerSummary {
   return {
     email: user.email,
     timezone: user.timezone,
-    ui_locale: user.ui_locale,
     is_pro: isPro(user),
     pro_until: proUntil(user),
     pro_source: proSource(user),
@@ -75,14 +76,17 @@ export function viewerSummary(user: AppUser): ViewerSummary {
   };
 }
 
+/** The person's most recent running journey. */
 export async function getActivePlan(userId: string): Promise<PlanRow | null> {
-  return appEnv().DB.prepare("SELECT id, language, start_date FROM plans WHERE user_id = ? AND status = 'active'")
-    .bind(userId).first<PlanRow>();
+  const journey = await currentJourney(userId);
+  return journey
+    ? { id: journey.id, name: journey.name, language: journey.language, start_date: journey.start_date, days: journey.days, take_seconds: journey.take_seconds }
+    : null;
 }
 
 export async function listPlanDays(planId: string, userId: string): Promise<PlanDay[]> {
   const rows = await appEnv().DB.prepare(
-    `SELECT d.day_number, d.week_theme, d.title, d.goal, d.completed_local_date,
+    `SELECT d.day_number, d.week_number, d.week_title, d.title, d.goal, d.completed_local_date,
        d.script IS NOT NULL AS has_script,
        (SELECT COUNT(*) FROM recordings r WHERE r.user_id = ? AND r.plan_id = d.plan_id
          AND r.day_number = d.day_number AND r.status = 'ready') AS takes
@@ -194,7 +198,6 @@ export type DashboardData = {
   display_name: string | null;
   days: PlanDay[];
   today: string;
-  streak: number;
   completed_count: number;
   completed_today: boolean;
   next_day: PlanDay | null;
@@ -213,7 +216,7 @@ export async function loadDashboard(user: AppUser): Promise<DashboardData | null
       .bind(user.id).first<{ display_name: string | null }>(),
   ]);
   const today = todayForUser(user);
-  const status = (day: PlanDay) => getDayAvailability(day.day_number, plan.start_date, days, today);
+  const status = (day: PlanDay) => getDayAvailability(day.day_number, plan.start_date, days, today, plan.days);
   const completed = days.filter((day) => day.completed_local_date);
   const lastCompleted = completed.at(-1);
   return {
@@ -221,7 +224,6 @@ export async function loadDashboard(user: AppUser): Promise<DashboardData | null
     display_name: persona?.display_name?.trim() || null,
     days,
     today,
-    streak: getCurrentStreak(days, today),
     completed_count: completed.length,
     completed_today: days.some((day) => day.completed_local_date === today),
     next_day: days.find((day) => status(day) === "available") ?? null,
@@ -245,9 +247,8 @@ export type DayData = {
 };
 
 export async function loadDay(user: AppUser, dayNumber: number): Promise<DayData | null> {
-  if (!Number.isInteger(dayNumber) || dayNumber < 1 || dayNumber > 30) return null;
   const plan = await getActivePlan(user.id);
-  if (!plan) return null;
+  if (!plan || !Number.isInteger(dayNumber) || dayNumber < 1 || dayNumber > plan.days) return null;
   const [days, script, takes, coaching] = await Promise.all([
     listPlanDays(plan.id, user.id),
     appEnv().DB.prepare("SELECT script FROM plan_days WHERE plan_id = ? AND day_number = ?")
@@ -261,7 +262,7 @@ export async function loadDay(user: AppUser, dayNumber: number): Promise<DayData
   return {
     plan,
     day: { ...day, script: script?.script ?? null },
-    status: getDayAvailability(dayNumber, plan.start_date, days, today),
+    status: getDayAvailability(dayNumber, plan.start_date, days, today, plan.days),
     today,
     previous_completed_local_date: days.find((item) => item.day_number === dayNumber - 1)?.completed_local_date ?? null,
     takes,

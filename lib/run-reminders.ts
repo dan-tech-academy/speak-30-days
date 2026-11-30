@@ -1,4 +1,4 @@
-import { inReminderWindow, localHour, reminderDecision } from "./reminders";
+import { inReminderWindow, localHour, reminderDecision, type ReminderJourney } from "./reminders";
 import { buildReminderEmail } from "./reminder-email";
 import { dateInTimezone } from "./progress";
 
@@ -8,31 +8,31 @@ export type ReminderRunnerEnv = {
   EMAIL_FROM: string;
   APP_URL: string;
   APP_ENV?: string;
+  /** Development only: an ISO time that fixes the clock (see lib/clock.ts). */
+  DEV_NOW?: string;
   REMINDERS_PER_RUN?: string;
 };
 
 type ReminderUser = {
   id: string;
   email: string;
-  ui_locale: string;
   timezone: string;
   reminder_hour: number;
   reminder_last_sent_date: string | null;
   reminder_token: string | null;
-  plan_id: string;
-  start_date: string;
 };
+
+const DEFAULT_SENDER = "30speaks.app <noreply@speak.dantech.app>";
 
 export async function runReminders(env: ReminderRunnerEnv, now: Date) {
   const limit = reminderLimit(env.REMINDERS_PER_RUN);
   const users = await env.DB.prepare(
-    `SELECT u.id, u.email, u.ui_locale, u.timezone, u.reminder_hour,
-      u.reminder_last_sent_date, u.reminder_token, p.id AS plan_id, p.start_date
-     FROM users u JOIN plans p ON p.user_id = u.id AND p.status = 'active'
+    `SELECT u.id, u.email, u.timezone, u.reminder_hour, u.reminder_last_sent_date, u.reminder_token
+     FROM users u
      WHERE u.reminder_enabled = 1
        AND EXISTS (
-         SELECT 1 FROM plan_days d
-         WHERE d.plan_id = p.id AND d.completed_local_date IS NULL
+         SELECT 1 FROM plans p JOIN plan_days d ON d.plan_id = p.id
+         WHERE p.user_id = u.id AND p.status = 'active' AND d.completed_local_date IS NULL
        )
      ORDER BY u.id`,
   ).all<ReminderUser>();
@@ -55,41 +55,7 @@ export async function runReminders(env: ReminderRunnerEnv, now: Date) {
     dueUsers.push(user);
   }
 
-  const daysByPlan = new Map<string, Array<{
-    day_number: number;
-    title: string;
-    completed_local_date: string | null;
-  }>>();
-  let planDayRows = 0;
-  if (dueUsers.length > 0) {
-    const planDays = await env.DB.prepare(
-      `SELECT plan_id, day_number, title, completed_local_date
-       FROM plan_days
-       WHERE plan_id IN (SELECT value FROM json_each(?))
-       ORDER BY plan_id, day_number`,
-    ).bind(JSON.stringify(dueUsers.map((user) => user.plan_id))).all<{
-      plan_id: string;
-      day_number: number;
-      title: string;
-      completed_local_date: string | null;
-    }>();
-    planDayRows = planDays.results.length;
-    for (const day of planDays.results) {
-      const days = daysByPlan.get(day.plan_id) ?? [];
-      days.push({
-        day_number: day.day_number,
-        title: day.title,
-        completed_local_date: day.completed_local_date,
-      });
-      daysByPlan.set(day.plan_id, days);
-    }
-  }
-  console.log(JSON.stringify({
-    event: "reminders_plan_days_batch",
-    query_count: dueUsers.length > 0 ? 1 : 0,
-    plans: dueUsers.length,
-    rows: planDayRows,
-  }));
+  const journeysByUser = await loadRunningJourneys(env.DB, dueUsers.map((user) => user.id));
 
   dueUsers.sort((a, b) => (a.reminder_last_sent_date ?? "").localeCompare(b.reminder_last_sent_date ?? ""));
   let attempted = 0;
@@ -100,23 +66,33 @@ export async function runReminders(env: ReminderRunnerEnv, now: Date) {
       timezone: user.timezone,
       reminder_hour: user.reminder_hour,
       reminder_last_sent_date: user.reminder_last_sent_date,
-      plan_start_date: user.start_date,
-      days: daysByPlan.get(user.plan_id) ?? [],
+      journeys: journeysByUser.get(user.id) ?? [],
     }, now);
     if (!decision.send) continue;
 
+    // Claim today's reminder first so overlapping runs send it once, and only while a listed journey
+    // still has nothing recorded today.
     const generatedToken = user.reminder_token ?? randomToken();
     const claim = await env.DB.prepare(
       `UPDATE users SET reminder_last_sent_date = ?,
           reminder_token = COALESCE(reminder_token, ?)
        WHERE id = ? AND reminder_enabled = 1
          AND (reminder_last_sent_date IS NULL OR reminder_last_sent_date <> ?)
-         AND NOT EXISTS (
-           SELECT 1 FROM plan_days WHERE plan_id = ? AND completed_local_date = ?
+         AND EXISTS (
+           SELECT 1 FROM json_each(?) waiting
+           WHERE NOT EXISTS (
+             SELECT 1 FROM plan_days d WHERE d.plan_id = waiting.value AND d.completed_local_date = ?
+           )
          )
        RETURNING reminder_token`,
-    ).bind(decision.local_date, generatedToken, user.id, decision.local_date, user.plan_id, decision.local_date)
-      .first<{ reminder_token: string }>();
+    ).bind(
+      decision.local_date,
+      generatedToken,
+      user.id,
+      decision.local_date,
+      JSON.stringify(decision.waiting.map((journey) => journey.journey_id)),
+      decision.local_date,
+    ).first<{ reminder_token: string }>();
     if (!claim) continue;
 
     attempted += 1;
@@ -125,24 +101,19 @@ export async function runReminders(env: ReminderRunnerEnv, now: Date) {
     const oneClickUrl = `${appUrl}/api/reminders/unsubscribe?token=${encodeURIComponent(claim.reminder_token)}`;
     try {
       const email = buildReminderEmail({
-        locale: user.ui_locale === "en" ? "en" : "vi",
-        kind: decision.kind,
-        dayNumber: decision.day_number,
-        dayTitle: decision.day_title,
-        streak: decision.streak,
-        appUrl: env.APP_URL,
+        journeys: decision.waiting.map(({ name, day_number, day_title }) => ({ name, day_number, day_title })),
+        appUrl,
         unsubscribeUrl,
       });
       if (env.APP_ENV === "development") {
         console.log("[dev-reminder-email]", JSON.stringify({
           to: user.email,
           subject: email.subject,
-          cta_url: `${env.APP_URL.replace(/\/+$/, "")}/day/${decision.day_number}`,
           text: email.text,
           html: email.html,
         }));
       } else {
-        const sender = env.EMAIL_FROM || "Speak 30 Days <noreply@speak.dantech.app>";
+        const sender = env.EMAIL_FROM || DEFAULT_SENDER;
         const namedSender = /^(.+?)\s*<([^>]+)>$/.exec(sender);
         await env.EMAIL.send({
           from: namedSender ? { name: namedSender[1].trim(), email: namedSender[2].trim() } : sender,
@@ -168,6 +139,35 @@ export async function runReminders(env: ReminderRunnerEnv, now: Date) {
 
   console.log("[reminders]", counts);
   return counts;
+}
+
+/** Running journeys of the given people, oldest first, with all their days, in two queries. */
+async function loadRunningJourneys(db: D1Database, userIds: string[]): Promise<Map<string, ReminderJourney[]>> {
+  const byUser = new Map<string, ReminderJourney[]>();
+  if (userIds.length === 0) return byUser;
+  const plans = await db.prepare(
+    `SELECT id, user_id, name, start_date, days FROM plans
+     WHERE status = 'active' AND user_id IN (SELECT value FROM json_each(?))
+     ORDER BY user_id, created_at, id`,
+  ).bind(JSON.stringify(userIds)).all<{ id: string; user_id: string; name: string; start_date: string; days: number }>();
+  const byPlan = new Map<string, ReminderJourney>();
+  for (const plan of plans.results) {
+    const journey: ReminderJourney = { id: plan.id, name: plan.name, start_date: plan.start_date, days: plan.days, day_rows: [] };
+    byPlan.set(plan.id, journey);
+    byUser.set(plan.user_id, [...(byUser.get(plan.user_id) ?? []), journey]);
+  }
+  if (byPlan.size > 0) {
+    const days = await db.prepare(
+      `SELECT plan_id, day_number, title, completed_local_date FROM plan_days
+       WHERE plan_id IN (SELECT value FROM json_each(?))
+       ORDER BY plan_id, day_number`,
+    ).bind(JSON.stringify([...byPlan.keys()])).all<{ plan_id: string; day_number: number; title: string; completed_local_date: string | null }>();
+    for (const day of days.results) {
+      byPlan.get(day.plan_id)?.day_rows.push({ day_number: day.day_number, title: day.title, completed_local_date: day.completed_local_date });
+    }
+  }
+  console.log(JSON.stringify({ event: "reminders_journeys_batch", users: userIds.length, journeys: byPlan.size }));
+  return byUser;
 }
 
 function reminderLimit(value: string | undefined): number {

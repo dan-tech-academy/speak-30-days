@@ -1,5 +1,6 @@
 import { appEnv, getUserFromRequest, json, todayForUser } from "@/lib/server";
 import { MAX_RECORDING_BYTES } from "@/lib/schemas";
+import { now } from "@/lib/clock";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -36,8 +37,10 @@ export async function PUT(request: Request, context: RouteContext) {
   }
 
   const duration = Number(new URL(request.url).searchParams.get("duration_ms")) || null;
+  const finishedAt = now().getTime();
   let readyChanges = 0;
   try {
+    // The first take of a day records the day; recording the last day finishes the journey.
     const finalized = await bindings.DB.batch([
       bindings.DB.prepare(
         `UPDATE recordings SET status = 'ready', size_bytes = ?, duration_ms = ?
@@ -47,7 +50,12 @@ export async function PUT(request: Request, context: RouteContext) {
         `UPDATE plan_days SET completed_at = ?, completed_local_date = ?
          WHERE plan_id = ? AND day_number = ? AND completed_at IS NULL
            AND EXISTS (SELECT 1 FROM recordings WHERE id = ? AND status = 'ready')`,
-      ).bind(Date.now(), todayForUser(user), recording.plan_id, recording.day_number, id),
+      ).bind(finishedAt, todayForUser(user), recording.plan_id, recording.day_number, id),
+      bindings.DB.prepare(
+        `UPDATE plans SET status = 'finished', finished_at = ?
+         WHERE id = ? AND user_id = ? AND status = 'active'
+           AND NOT EXISTS (SELECT 1 FROM plan_days WHERE plan_id = ? AND completed_local_date IS NULL)`,
+      ).bind(finishedAt, recording.plan_id, user.id, recording.plan_id),
     ]);
     readyChanges = finalized[0]?.meta.changes ?? 0;
   } catch (error) {

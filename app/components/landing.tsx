@@ -2,11 +2,18 @@
 
 import Link from "next/link";
 import { PLANS, formatUsd, formatVnd } from "@/lib/billing/plans";
-import { WEEK_THEMES, type WeekTheme } from "@/lib/format";
 import { useLocale, useSession, useT } from "./app-providers";
 import {
   ArrowRightIcon, CameraIcon, ChartIcon, CheckIcon, ClockIcon, MicrophoneIcon, ScrollTextIcon, ShieldIcon, SparkleIcon, TargetIcon, UserIcon, WaveIcon,
 } from "./icons";
+
+// The four weeks of a 30-day journey as this page describes them; journeys name their own weeks.
+const JOURNEY_STAGES = [
+  { week: 1, title: "Introduce yourself", hint: "Who you are, what you do and why." },
+  { week: 2, title: "Storytelling", hint: "Situation, conflict, turning point, lesson." },
+  { week: 3, title: "Your point of view", hint: "Take a position and defend it." },
+  { week: 4, title: "Persuade & reflect", hint: "Call to action; day 30 looks back." },
+];
 
 function HeroPreview() {
   const t = useT();
@@ -113,11 +120,11 @@ export function Landing() {
         <span className="eyebrow">{t("Lộ trình", "The journey")}</span>
         <h2 id="journey-title">{t("4 chặng, mỗi chặng một kỹ năng", "Four stages, one skill each")}</h2>
         <div className="journey">
-          {(Object.keys(WEEK_THEMES) as WeekTheme[]).map((theme) => (
-            <article key={theme} className="journey-step">
-              <span className="journey-week">{t(`Tuần ${WEEK_THEMES[theme].week}`, `Week ${WEEK_THEMES[theme].week}`)}</span>
-              <h3>{t(WEEK_THEMES[theme].vi, WEEK_THEMES[theme].en)}</h3>
-              <p>{t(WEEK_THEMES[theme].viHint, WEEK_THEMES[theme].enHint)}</p>
+          {JOURNEY_STAGES.map((stage) => (
+            <article key={stage.week} className="journey-step">
+              <span className="journey-week">{`Week ${stage.week}`}</span>
+              <h3>{stage.title}</h3>
+              <p>{stage.hint}</p>
             </article>
           ))}
         </div>
@@ -148,8 +155,8 @@ export function Landing() {
           </article>
           <article className="card is-pro">
             <h3><SparkleIcon size={16} />Pro</h3>
-            <p className="landing-plan-price">{locale === "vi" ? formatVnd(PLANS.monthly.vnd, locale) : formatUsd(PLANS.monthly.usd)}<span>{t("/tháng", "/month")}</span></p>
-            <p>{t(`Nhận xét AI cho mọi bản ghi, biểu đồ tiến bộ, 50 GB. Hoặc ${formatVnd(PLANS.yearly.vnd, locale)}/năm.`, `AI feedback on every take, progress charts, 50 GB. Or ${formatUsd(PLANS.yearly.usd)}/year.`)}</p>
+            <p className="landing-plan-price">{locale === "vi" ? formatVnd(PLANS.monthly.vnd) : formatUsd(PLANS.monthly.usd)}<span>{t("/tháng", "/month")}</span></p>
+            <p>{t(`Nhận xét AI cho mọi bản ghi, biểu đồ tiến bộ, 50 GB. Hoặc ${formatVnd(PLANS.yearly.vnd)}/năm.`, `AI feedback on every take, progress charts, 50 GB. Or ${formatUsd(PLANS.yearly.usd)}/year.`)}</p>
           </article>
         </div>
         <Link className="button button-quiet" href="/pricing">{t("Xem chi tiết bảng giá", "See full pricing")}<ArrowRightIcon size={16} /></Link>

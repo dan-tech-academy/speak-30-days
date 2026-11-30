@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { normalizeFiller } from "@/lib/fillers";
 import { rateUnitLabel } from "@/lib/format";
 import { paceVerdict } from "@/lib/pace";
-import { useLocale, useT } from "./app-providers";
+import { useT } from "./app-providers";
 import { CheckIcon, RefreshIcon, SparkleIcon, TargetIcon } from "./icons";
 
 export type FeedbackMetrics = {
@@ -105,12 +105,11 @@ function errorMessage(code: string, t: (vi: string, en: string) => string) {
 
 function PaceGauge({ metrics, planLanguage }: { metrics: FeedbackMetrics; planLanguage: string }) {
   const t = useT();
-  const locale = useLocale();
   const verdict = paceVerdict(metrics.rate, metrics.target_rate);
   const min = metrics.target_rate * 0.6;
   const max = metrics.target_rate * 1.4;
   const position = Math.min(1, Math.max(0, (metrics.rate - min) / (max - min)));
-  const unit = rateUnitLabel(metrics.rate_unit, locale, planLanguage);
+  const unit = rateUnitLabel(metrics.rate_unit, planLanguage);
   const label = verdict.kind === "on_target"
     ? t("Đúng nhịp 90 giây", "On pace for 90 seconds")
     : verdict.kind === "fast"
@@ -212,7 +211,6 @@ export function FeedbackPanel({
   summary?: { status: string; rate: number | null; rate_unit: "wpm" | "cpm" | null; filler_count: number | null; script_coverage: number | null } | null;
 }) {
   const t = useT();
-  const locale = useLocale();
   const [expanded, setExpanded] = useState(!lazy);
   const { data, busy, error, submit } = useFeedback(recordingId, { load: expanded, autoStart: autoStart && !aiLocked });
   const processing = busy || data?.status === "processing";
@@ -223,7 +221,7 @@ export function FeedbackPanel({
       <section className="feedback is-collapsed">
         {summary?.status === "ready" && summary.rate !== null ? (
           <div className="feedback-chips">
-            <span className="chip">{summary.rate} {rateUnitLabel(summary.rate_unit ?? "wpm", locale, planLanguage)}</span>
+            <span className="chip">{summary.rate} {rateUnitLabel(summary.rate_unit ?? "wpm", planLanguage)}</span>
             {summary.filler_count !== null && <span className="chip">{t(`${summary.filler_count} từ đệm`, `${summary.filler_count} fillers`)}</span>}
             {summary.script_coverage !== null && <span className="chip">{t("Bám kịch bản", "Coverage")} {Math.round(summary.script_coverage * 100)}%</span>}
           </div>
