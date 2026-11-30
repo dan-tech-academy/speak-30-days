@@ -146,7 +146,8 @@ function DeskJourneyBody({
 
       <section className="stack" style={{ "--gap": "16px" }} aria-labelledby="dj-plan">
         <h2 id="dj-plan" className="display d-s">Plan</h2>
-        <div className="a-cols dj-plan">
+        {/* `is-long`: a journey longer than 30 days keeps its day list at its own height (app/styles/adapt/journeys.css). */}
+        <div className={journey.days > 30 ? "a-cols dj-plan is-long" : "a-cols dj-plan"}>
           <div className="dj-weeks">
             {plan.weeks.map((week) => (
               <div key={week.week_number} className={week.week_number === plan.current_week ? "dj-week is-now" : "dj-week"}>
