@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { paceVerdict } from "./pace";
 import {
   clockCharacters, fillerCaption, lengthNote, lengthScaleSeconds, longPauseCaption, paceGauge, paceGaugeLabel,
-  paceWords, percentOf, scriptUnitsLabel, spokenDuration, spokenRateUnit, timelineLabel, wavePath,
+  paceWords, percentOf, scriptUnitsLabel, shareOf, spokenDuration, spokenRateUnit, timelineLabel, wavePath,
 } from "./session-format";
 
 describe("percentOf", () => {
@@ -12,6 +12,12 @@ describe("percentOf", () => {
     expect(percentOf(104, 120)).toBe("86.7%");
     expect(percentOf(44, 90)).toBe("48.9%");
     expect(percentOf(3000, 88000)).toBe("3.4%");
+  });
+
+  it("gives the same share as a number for meters", () => {
+    expect(shareOf(88, 120)).toBe(73.3);
+    expect(shareOf(44, 90)).toBe(48.9);
+    expect(shareOf(1, 0)).toBe(0);
   });
 
   it("keeps the share inside the track and survives a missing whole", () => {
