@@ -1,42 +1,48 @@
-// Placeholder: group 6 owns this file; its version replaces this one at merge.
 "use client";
 
 import { useRef, useState } from "react";
-import { formatHour } from "@/lib/format";
 import { Dialog } from "./ui/dialog";
+import { Seg } from "./ui/seg";
+import { CLOCK_HOURS, toClockTime, toHourOfDay } from "./reminder-time";
 
-const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
+const TITLE_STYLE = { fontSize: "19px", lineHeight: "1.3" } as const;
 
 /**
- * The reminder time dialog, opened from the time button of the reminder row. It saves `reminder_hour`
- * itself (`POST /api/preferences`) and reports the saved hour through `onSaved`. `center` puts it in
- * the middle of a large screen; otherwise it sits at the bottom, as on a phone.
+ * "Remind me at": the reminder time dialog of MeReminderTime and DeskMeReminderTime, opened by the time
+ * buttons of Me and Done. It picks AM or PM and one of the twelve whole hours, and Save stores the hour
+ * of the day with POST /api/preferences, then calls `onSaved`. A save that fails leaves the dialog open
+ * with no message, as the design draws none. The tile sits at the bottom, as on a phone, or in the
+ * middle with `center`, as on a large screen. Render it only while it is open.
  */
 export function ReminderTimeDialog({
   hour,
-  center,
+  center = false,
   onClose,
   onSaved,
 }: {
+  /** The saved reminder hour, 0 to 23, in the account's time zone. */
   hour: number;
-  center: boolean;
+  center?: boolean;
+  /** Cancel and Escape. */
   onClose: () => void;
+  /** Called with the hour once the server has saved it; the caller closes the dialog. */
   onSaved: (hour: number) => void;
 }) {
-  const [picked, setPicked] = useState(hour);
+  const [time, setTime] = useState(() => toClockTime(hour));
   const saving = useRef(false);
 
   async function save() {
     if (saving.current) return;
     saving.current = true;
+    const next = toHourOfDay(time);
     try {
       const response = await fetch("/api/preferences", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ reminder_hour: picked }),
+        body: JSON.stringify({ reminder_hour: next }),
       });
       if (!response.ok) throw new Error(`POST /api/preferences answered ${response.status}`);
-      onSaved(picked);
+      onSaved(next);
     } catch (error) {
       console.error("Saving the reminder time failed", error);
     } finally {
@@ -46,10 +52,34 @@ export function ReminderTimeDialog({
 
   return (
     <Dialog onClose={onClose} labelledBy="rt-title" center={center}>
-      <h2 id="rt-title" className="display" style={{ fontSize: "19px", lineHeight: "1.3" }}>Remind me at</h2>
-      <select className="input" aria-labelledby="rt-title" value={picked} onChange={(event) => setPicked(Number(event.target.value))}>
-        {HOURS.map((option) => <option key={option} value={option}>{formatHour(option)}</option>)}
-      </select>
+      <h2 id="rt-title" className="display" style={TITLE_STYLE}>Remind me at</h2>
+      <div className="stack" style={{ "--gap": "12px" }}>
+        <Seg
+          options={[
+            { value: "am", label: "AM" },
+            { value: "pm", label: "PM" },
+          ]}
+          value={time.pm ? "pm" : "am"}
+          onChange={(half) => setTime((current) => ({ ...current, pm: half === "pm" }))}
+          label="AM or PM"
+        />
+        <div className="scale rt-hours" role="group" aria-label="Hour">
+          {CLOCK_HOURS.map((clockHour) => {
+            const on = clockHour === time.hour;
+            return (
+              <button
+                key={clockHour}
+                className={on ? "is-on" : undefined}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setTime((current) => ({ ...current, hour: clockHour }))}
+              >
+                {`${clockHour}:00`}
+              </button>
+            );
+          })}
+        </div>
+      </div>
       <div className="stack" style={{ "--gap": "10px" }}>
         <button className="btn btn-air btn-lg btn-block" type="button" onClick={() => void save()}>Save</button>
         <button className="btn btn-line btn-lg btn-block" type="button" onClick={onClose}>Cancel</button>

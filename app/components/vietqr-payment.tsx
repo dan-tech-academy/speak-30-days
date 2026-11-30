@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { BillingPlan } from "@/lib/billing/plans";
 import { CopyIcon } from "./ui/icons";
 import { signInAndReturn } from "./pro-billing";
@@ -19,12 +19,16 @@ function asOrder(data: unknown): VietQrOrder | null {
   return qrUrl.startsWith("https://") ? { id, reference, qr_url: qrUrl } : null;
 }
 
+/** The order both sizes of the screen show; null until it arrives. */
+const OrderContext = createContext<VietQrOrder | null>(null);
+
 /**
- * The live part of the VietQR screen: it creates the order (or gets the pending one back), shows its
- * code and transfer note, and checks the order every 5 seconds. Once it is paid, Me shows the new end
- * date. The design draws no paid or failed state, so neither has its own view yet.
+ * The live part of the VietQR screen, once for both sizes: it creates the order (or gets the pending one
+ * back), gives its code and transfer note to `VietQrCode` and `VietQrNote`, and checks the order every 5
+ * seconds. Once it is paid, Me shows the new end date. The design draws no paid or failed state, so
+ * neither has its own view. It adds no element.
  */
-export function VietQrPayment({ plan, amount, term }: { plan: BillingPlan; amount: string; term: string }) {
+export function VietQrPayment({ plan, children }: { plan: BillingPlan; children: ReactNode }) {
   const router = useRouter();
   const [order, setOrder] = useState<VietQrOrder | null>(null);
   const started = useRef(false);
@@ -102,6 +106,28 @@ export function VietQrPayment({ plan, amount, term }: { plan: BillingPlan; amoun
     };
   }, [order, router]);
 
+  return <OrderContext.Provider value={order}>{children}</OrderContext.Provider>;
+}
+
+/** The code tile: 256px on the phone and 320px on a large screen, by the screens' own rules. */
+export function VietQrCode() {
+  const order = useContext(OrderContext);
+  return (
+    <div className="vq-code" role="img" aria-label="VietQR code">
+      {order && (
+        // The code is drawn by img.vietqr.io; the tile around it carries its name. The image is as
+        // wide as the square tile and fits inside it whatever its own proportions are.
+        <img src={order.qr_url} alt="" style={{ width: "100%", aspectRatio: "1", objectFit: "contain", borderRadius: "inherit" }} />
+      )}
+    </div>
+  );
+}
+
+/** The transfer note and Copy, in the phone's card or the large screen's slightly larger one. */
+export function VietQrNote({ size }: { size: "phone" | "desk" }) {
+  const order = useContext(OrderContext);
+  const desk = size === "desk";
+
   async function copyNote() {
     if (!order) return;
     try {
@@ -112,37 +138,16 @@ export function VietQrPayment({ plan, amount, term }: { plan: BillingPlan; amoun
   }
 
   return (
-    <>
-      <div className="stack" style={{ "--gap": "16px", alignItems: "center" }}>
-        <div className="vq-code" role="img" aria-label="VietQR code">
-          {order && (
-            // The code is drawn by img.vietqr.io; the tile around it carries its name. The image is as
-            // wide as the square tile and fits inside it whatever its own proportions are.
-            <img src={order.qr_url} alt="" style={{ width: "100%", aspectRatio: "1", objectFit: "contain", borderRadius: "inherit" }} />
-          )}
-        </div>
-        <div className="stack center" style={{ "--gap": "4px" }}>
-          <p className="num" style={{ fontSize: "44px" }}>{amount}</p>
-          <p className="small muted">{term}</p>
-        </div>
+    <section className="card row between" style={{ padding: desk ? "18px 18px 18px 22px" : "16px 16px 16px 20px" }} aria-label="Transfer note">
+      <div className="stack" style={{ "--gap": "4px" }}>
+        {/* A no-break space holds the line until the order arrives. */}
+        <p className="timecode" style={{ fontSize: desk ? "22px" : "20px", fontWeight: "700", letterSpacing: ".01em" }}>{order?.reference ?? " "}</p>
+        <p className="caption">Transfer note</p>
       </div>
-
-      <section className="card row between" style={{ padding: "16px 16px 16px 20px" }} aria-label="Transfer note">
-        <div className="stack" style={{ "--gap": "4px" }}>
-          {/* A no-break space holds the line until the order arrives. */}
-          <p className="timecode" style={{ fontSize: "20px", fontWeight: "700", letterSpacing: ".01em" }}>{order?.reference ?? "\u00a0"}</p>
-          <p className="caption">Transfer note</p>
-        </div>
-        <button className="btn btn-line btn-sm" type="button" onClick={() => void copyNote()}>
-          <CopyIcon className="is-s" />
-          Copy
-        </button>
-      </section>
-
-      <div className="row" style={{ "--gap": "12px" }} role="status">
-        <span className="vq-dot"></span>
-        <p className="strong">Waiting for payment</p>
-      </div>
-    </>
+      <button className="btn btn-line btn-sm" type="button" onClick={() => void copyNote()}>
+        <CopyIcon className="is-s" />
+        Copy
+      </button>
+    </section>
   );
 }

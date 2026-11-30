@@ -1,0 +1,79 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { AppBar, Brand } from "./ui/app-bar";
+
+/**
+ * Unsubscribe below 900px and DeskUnsubscribe from 900px: the page that the reminder email's "Turn off
+ * reminders" link opens. Mail scanners open links, so it asks first; the button turns reminders off for
+ * the account that the link's token names, and the page then says so, without the address. The design
+ * draws no failure, so a failed request leaves the question in place to be asked again. Without a token
+ * (an address typed by hand) the button is disabled, as before. The large screen's ids differ from the
+ * phone markup's, which is on the same page.
+ */
+export function UnsubscribeScreen({ token }: { token: string }) {
+  const [off, setOff] = useState(false);
+  const sending = useRef(false);
+
+  async function turnOff() {
+    if (!token || sending.current) return;
+    sending.current = true;
+    try {
+      const response = await fetch(`/api/reminders/unsubscribe?token=${encodeURIComponent(token)}`, { method: "POST" });
+      if (!response.ok) throw new Error(`The unsubscribe route answered ${response.status}`);
+      setOff(true);
+    } catch (error) {
+      console.error("Turning off reminders failed", error);
+    } finally {
+      sending.current = false;
+    }
+  }
+
+  return (
+    <>
+      <div className="s30 phone only-phone">
+        <AppBar brandHref="/" />
+
+        <main className="screen" style={{ "--gap": "14px", paddingTop: "6px", paddingBottom: "16px" }}>
+          {off ? (
+            <section className="slate is-studio" role="status" aria-labelledby="un-done">
+              <h1 id="un-done" className="display d-m">Reminders are off.</h1>
+            </section>
+          ) : (
+            <section className="slate is-studio stack" style={{ "--gap": "18px" }} aria-labelledby="un-title">
+              <h1 id="un-title" className="display d-m">Turn off reminders?</h1>
+              <button className="btn btn-air btn-lg btn-block" type="button" disabled={!token} onClick={() => void turnOff()}>
+                Turn off reminders
+              </button>
+            </section>
+          )}
+        </main>
+      </div>
+
+      <div className="s30 only-desk">
+        <div className="sys-page">
+          <header className="a-top">
+            <Brand href="/" />
+          </header>
+
+          <main className="a-main">
+            <div className="sys-tiles">
+              {off ? (
+                <section className="slate is-studio a-tile" role="status" aria-labelledby="dun-done">
+                  <h1 id="dun-done" className="display a-tile-title">Reminders are off.</h1>
+                </section>
+              ) : (
+                <section className="slate is-studio a-tile" aria-labelledby="dun-title">
+                  <h1 id="dun-title" className="display a-tile-title">Turn off reminders?</h1>
+                  <button className="btn btn-air btn-lg a-tile-go" type="button" disabled={!token} onClick={() => void turnOff()}>
+                    Turn off reminders
+                  </button>
+                </section>
+              )}
+            </div>
+          </main>
+        </div>
+      </div>
+    </>
+  );
+}
