@@ -193,46 +193,6 @@ export async function listDayRecordings(user: AppUser, planId: string, dayNumber
   return toSummaries(rows.results, user.id);
 }
 
-export type DashboardData = {
-  plan: PlanRow;
-  display_name: string | null;
-  days: PlanDay[];
-  today: string;
-  completed_count: number;
-  completed_today: boolean;
-  next_day: PlanDay | null;
-  upcoming_day: PlanDay | null;
-  coaching: CoachingStatus;
-  viewer: ViewerSummary;
-};
-
-export async function loadDashboard(user: AppUser): Promise<DashboardData | null> {
-  const plan = await getActivePlan(user.id);
-  if (!plan) return null;
-  const [days, coaching, persona] = await Promise.all([
-    listPlanDays(plan.id, user.id),
-    coachingStatus(user),
-    appEnv().DB.prepare("SELECT json_extract(profile_json, '$.display_name') AS display_name FROM personas WHERE user_id = ?")
-      .bind(user.id).first<{ display_name: string | null }>(),
-  ]);
-  const today = todayForUser(user);
-  const status = (day: PlanDay) => getDayAvailability(day.day_number, plan.start_date, days, today, plan.days);
-  const completed = days.filter((day) => day.completed_local_date);
-  const lastCompleted = completed.at(-1);
-  return {
-    plan,
-    display_name: persona?.display_name?.trim() || null,
-    days,
-    today,
-    completed_count: completed.length,
-    completed_today: days.some((day) => day.completed_local_date === today),
-    next_day: days.find((day) => status(day) === "available") ?? null,
-    upcoming_day: lastCompleted ? days.find((day) => day.day_number === lastCompleted.day_number + 1) ?? null : null,
-    coaching,
-    viewer: viewerSummary(user),
-  };
-}
-
 export type DayData = {
   plan: PlanRow;
   day: PlanDay & { script: string | null };
