@@ -1,7 +1,7 @@
 ---
 phase: 5
 title: Verify against the artboards
-status: pending
+status: done
 ---
 
 # Phase 5: Verify against the artboards
