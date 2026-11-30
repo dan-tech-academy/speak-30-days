@@ -77,21 +77,25 @@ const TITLE = "The AI coach listens to every take.";
  * The Pro screen: Pro below 900px and DeskPro from 900px, or ProVietnam and DeskProVietnam when `vietqr`
  * is on (the VietQR price line, "Pay by VietQR", the prepaid sentence and the VietQR question). Both sizes
  * keep only the back link to Me, with no tabs. On a large screen the title, period switch, price, actions
- * and terms are on the left, the comparison and the questions on the right.
+ * and terms are on the left, the comparison and the questions on the right. ProError and DeskProError add
+ * the line above "Go Pro" when the payment page could not open, here or from "Manage" on Me.
  */
 export function ProScreen({
   plans,
   savingsPercent,
   vietqr,
   polarReturn,
+  portalFailed,
 }: {
   plans: Record<BillingPlan, ProPlanCopy>;
   savingsPercent: number;
   vietqr: boolean;
   polarReturn: boolean;
+  /** "Manage" on Me could not open the billing portal. */
+  portalFailed: boolean;
 }) {
   return (
-    <ProPeriod plans={plans} savingsPercent={savingsPercent} vietqr={vietqr} polarReturn={polarReturn}>
+    <ProPeriod plans={plans} savingsPercent={savingsPercent} vietqr={vietqr} polarReturn={polarReturn} portalFailed={portalFailed}>
       <div className="s30 phone only-phone">
         <SessionBar backHref="/me" backLabel="Me" />
 

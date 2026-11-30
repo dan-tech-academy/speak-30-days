@@ -1,8 +1,7 @@
 import type { BillingPlan } from "@/lib/billing/plans";
 
-/* Browser calls to the billing routes, shared by the Me and Pro screens. None of them draws
-   anything: a failure is logged and the screen stays as it is, because the design has no error
-   state for these actions yet. */
+/* Browser calls to the billing routes, shared by Me, Pro, VietQR and the pricing page. None of them
+   draws anything: a failure is logged and reported to the caller, which decides what the screen shows. */
 
 /** The address from a billing response, accepted only as an https URL before the window goes there. */
 function httpsUrl(value: unknown): string | null {
