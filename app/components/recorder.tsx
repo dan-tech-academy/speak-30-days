@@ -1,63 +1,83 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useLocale } from "./app-providers";
-import { tokenizeScript } from "@/lib/script-align";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { tokenizeScript, type ScriptToken } from "@/lib/script-align";
 import { useConfirm } from "./confirm-dialog";
 import { useVoiceFollow } from "./use-voice-follow";
-import { VoiceWaveform } from "./voice-waveform";
+import { SessionAlert } from "./session-parts";
+import { DESK_TEXT_SIZE, SessionDeskStudio, SessionStudio, type StudioProps } from "./session-studio";
+import { SessionReview } from "./session-review";
 
-type Phase = "preview" | "countdown" | "recording" | "review" | "uploading";
-const TARGET_SECONDS = 90;
+type Phase = "preview" | "recording" | "review" | "uploading";
+type ScrollMode = "voice" | "time";
+
+/** A take stops by itself after five minutes. */
 const MAX_RECORDING_SECONDS = 300;
+/** A take shorter than this asks whether to record it again. */
+const SHORT_TAKE_MS = 10_000;
+/** Teleprompter speed, until the owner approves its control (StudioSettings): the script scrolls over one take length. */
+const SCROLL_SPEED = 1;
+const SETTINGS_KEY = "s30_teleprompter";
+/** The large-screen layout (DeskStudio) from this width, as `only-desk` in app.css. */
+const WIDE_QUERY = "(min-width: 900px)";
 
-function recorderErrorMessage(error: string, vi: boolean): string {
-  const messages: Record<string, [string, string]> = {
-    ai_unavailable: ["AI đang tạm thời không khả dụng. Hãy thử lại sau.", "AI is temporarily unavailable. Please try again later."],
-    ai_rate_limited: ["Bạn đã dùng hết lượt AI hôm nay. Hãy quay lại vào ngày mai.", "You've used today's AI allowance. Come back tomorrow."],
-    day_not_found: ["Không tìm thấy ngày luyện tập.", "Practice day not found."],
-    script_error: ["Không thể tạo kịch bản. Hãy thử lại.", "Couldn't generate the script. Please try again."],
-    camera_permission_denied: ["Bạn chưa cho phép dùng micro/camera. Hãy bật quyền trong cài đặt trình duyệt rồi tải lại trang.", "Microphone or camera access was blocked. Allow it in your browser settings and reload."],
-    camera_not_found: ["Không tìm thấy micro hoặc camera trên thiết bị.", "No microphone or camera was found."],
-    camera_unavailable: ["Không mở được micro/camera. Hãy đóng ứng dụng khác đang dùng chúng rồi tải lại.", "Couldn't open your microphone or camera. Close other apps using them and reload."],
-    recording_unsupported: ["Trình duyệt này không hỗ trợ ghi hình. Hãy thử Chrome, Edge hoặc Safari mới nhất.", "This browser can't record. Try the latest Chrome, Edge or Safari."],
-    quota_exceeded: ["Hết dung lượng lưu trữ. Hãy xóa bớt bản ghi cũ trong Thư viện hoặc nâng cấp Pro.", "Storage is full. Delete older takes in the Library or upgrade to Pro."],
-    recording_prepare_error: ["Không thể chuẩn bị bản ghi để tải lên. Hãy thử lại.", "Couldn't prepare this recording for upload. Please retry."],
-    recording_save_error: ["Không thể lưu bản ghi. Hãy thử lại.", "Couldn't save the recording. Please retry."],
-    upload_failed: ["Tải lên thất bại — kiểm tra kết nối mạng rồi bấm Lưu lại.", "Upload failed — check your connection and press Save again."],
-  };
-  const message = messages[error];
-  return message ? message[vi ? 0 : 1] : error;
+function subscribeToWidth(onChange: () => void) {
+  const query = window.matchMedia(WIDE_QUERY);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
 }
 
+/** True on a large screen, false on a phone, null while the server renders (it cannot know). */
+function useWideLayout(): boolean | null {
+  return useSyncExternalStore(subscribeToWidth, () => window.matchMedia(WIDE_QUERY).matches, () => null);
+}
+
+function cameraError(cause: unknown): string {
+  const name = cause instanceof DOMException ? cause.name : "";
+  if (name === "NotAllowedError" || name === "SecurityError") return "camera_permission_denied";
+  if (name === "NotFoundError" || name === "OverconstrainedError") return "camera_not_found";
+  return "camera_unavailable";
+}
+
+const KNOWN_SCRIPT_ERRORS = new Set(["ai_unavailable", "ai_rate_limited", "day_not_found"]);
+
+/**
+ * Records one take of a day: the Studio (phone) or DeskStudio (large screen) while recording, then
+ * Review. One instance owns the camera, so it opens once; the layout follows the window's width.
+ * Recording starts as soon as the script and the camera are ready, since Prep's "Record" is the start.
+ */
 export function Recorder({
+  journeyId,
   dayNumber,
-  initialKind,
+  takeNumber,
+  takeSeconds,
+  language,
   initialScript,
-  planLanguage: language,
-  dayTitle,
+  kind,
 }: {
+  journeyId: string;
   dayNumber: number;
-  initialKind: "audio" | "video";
+  /** The number the take gets once saved ("Day 9, take 1"). */
+  takeNumber: number;
+  /** The journey's take length: the clock, the bars and the timed scroll measure against it. */
+  takeSeconds: number;
+  /** The script's language, for following the voice. */
+  language: string;
   initialScript: string | null;
-  planLanguage: string;
-  dayTitle: string;
+  kind: "audio" | "video";
 }) {
   const router = useRouter();
   const confirm = useConfirm();
-  const locale = useLocale();
-  const vi = locale === "vi";
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const teleprompterRef = useRef<HTMLDivElement>(null);
+  const wide = useWideLayout();
+  const prepHref = `/journeys/${journeyId}/day/${dayNumber}/prep`;
+  const takeLabel = `Day ${dayNumber}, take ${takeNumber}`;
+
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const prompterRef = useRef<HTMLDivElement | null>(null);
   const tokenSpansRef = useRef<(HTMLSpanElement | null)[]>([]);
   const streamRef = useRef<MediaStream | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
-  const attachVideo = useCallback((element: HTMLVideoElement | null) => {
-    videoRef.current = element;
-    if (element && element.srcObject !== streamRef.current) element.srcObject = streamRef.current;
-  }, []);
   const mediaRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<BlobPart[]>([]);
   const analysisMediaRef = useRef<MediaRecorder | null>(null);
@@ -66,292 +86,379 @@ export function Recorder({
   const analysisDoneRef = useRef<Promise<void> | null>(null);
   const resolveAnalysisDoneRef = useRef<(() => void) | null>(null);
   const frameRef = useRef<number | null>(null);
-  const countdownTimerRef = useRef<number | null>(null);
   const secondTimerRef = useRef<number | null>(null);
   const startedAtRef = useRef(0);
   const elapsedMsRef = useRef(0);
   const lastFrameAtRef = useRef(0);
   const scrollOffsetRef = useRef(0);
   const blobUrlRef = useRef("");
-  const day = dayNumber;
-  const kind = initialKind;
-  const [streamReady, setStreamReady] = useState(false);
-  const [script, setScript] = useState(initialScript ?? "");
-  const planLanguage = language;
-  const [phase, setPhase] = useState<Phase>("preview");
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
-  const [countdown, setCountdown] = useState(3);
-  const [blob, setBlob] = useState<Blob | null>(null);
-  const [error, setError] = useState("");
-  const [progress, setProgress] = useState(0);
-  const [mirrorText, setMirrorText] = useState(false);
-  const [scrollMode, setScrollMode] = useState<"voice" | "time">("voice");
-  const [settingsLoaded, setSettingsLoaded] = useState(false);
-  const [pausedScroll, setPausedScroll] = useState(false);
-  const [speed, setSpeed] = useState(1);
-  const [fontSize, setFontSize] = useState(21);
-  const [liveStream, setLiveStream] = useState<MediaStream | null>(null);
-  const phaseRef = useRef<Phase>(phase);
   const navigatingRef = useRef(false);
+
+  const [script, setScript] = useState(initialScript ?? "");
+  const [phase, setPhase] = useState<Phase>("preview");
+  const [liveStream, setLiveStream] = useState<MediaStream | null>(null);
+  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [blob, setBlob] = useState<Blob | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [scrollMode, setScrollMode] = useState<ScrollMode>("voice");
+  const [mirrorText, setMirrorText] = useState(false);
+  const [deskFontSize, setDeskFontSize] = useState<number>(DESK_TEXT_SIZE.initial);
+  const [pausedScroll, setPausedScroll] = useState(false);
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
+
+  // The phase is read by timers and media callbacks, so it changes in the ref and the state together.
+  const phaseRef = useRef<Phase>(phase);
+  const goTo = useCallback((next: Phase) => {
+    phaseRef.current = next;
+    setPhase(next);
+  }, []);
   const pausedScrollRef = useRef(pausedScroll);
-  const speedRef = useRef(speed);
   const scrollModeRef = useRef(scrollMode);
-  const scriptTokens = useMemo(() => tokenizeScript(script, planLanguage), [script, planLanguage]);
+  useEffect(() => {
+    pausedScrollRef.current = pausedScroll;
+    scrollModeRef.current = scrollMode;
+  }, [pausedScroll, scrollMode]);
+
+  const scriptTokens = useMemo(() => tokenizeScript(script, language), [script, language]);
   const scriptNorms = useMemo(() => scriptTokens.map((token) => token.norm), [scriptTokens]);
+  const tokenRefs = useMemo(
+    () => scriptTokens.map((_, index) => (element: HTMLSpanElement | null) => { tokenSpansRef.current[index] = element; }),
+    [scriptTokens],
+  );
+
   const seedVoiceCursor = useCallback(() => {
-    const teleprompter = teleprompterRef.current;
-    if (!teleprompter) return 0;
-    const index = tokenSpansRef.current.findIndex((span) => span !== null && span.offsetTop >= teleprompter.scrollTop);
+    const prompter = prompterRef.current;
+    if (!prompter) return 0;
+    const index = tokenSpansRef.current.findIndex((span) => span !== null && span.offsetTop >= prompter.scrollTop);
     return index < 0 ? 0 : index;
   }, []);
+
   const voiceFollow = useVoiceFollow({
     active: phase === "recording" && scrollMode === "voice",
     audioContext: audioContextRef.current,
-    language: planLanguage,
+    language,
     seedCursor: seedVoiceCursor,
     scriptNorms,
     stream: liveStream,
   });
 
-  useEffect(() => {
-    phaseRef.current = phase;
-    pausedScrollRef.current = pausedScroll;
-    speedRef.current = speed;
-    scrollModeRef.current = scrollMode;
-  }, [phase, pausedScroll, scrollMode, speed]);
+  const attachVideo = useCallback((element: HTMLVideoElement | null) => {
+    videoRef.current = element;
+    if (element && element.srcObject !== streamRef.current) element.srcObject = streamRef.current;
+  }, []);
 
+  // Teleprompter settings saved in this browser, and the script when the day has none yet.
   useEffect(() => {
     let cancelled = false;
     try {
-      const saved = JSON.parse(localStorage.getItem("s30_teleprompter") || "{}");
-      setSpeed(Math.min(2, Math.max(.5, Number(saved.speed) || 1)));
-      setFontSize(Math.min(42, Math.max(15, Number(saved.fontSize) || 21)));
-      setMirrorText(Boolean(saved.mirrorText));
-      setScrollMode(saved.scrollMode === "time" ? "time" : "voice");
-    } catch { /* keep defaults */ }
+      const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}") as Record<string, unknown>;
+      if (saved.scrollMode === "time") setScrollMode("time");
+      setMirrorText(saved.mirrorText === true);
+      const size = Number(saved.deskFontSize);
+      if (Number.isFinite(size)) setDeskFontSize(Math.min(DESK_TEXT_SIZE.max, Math.max(DESK_TEXT_SIZE.min, size)));
+    } catch { /* keep the defaults */ }
     setSettingsLoaded(true);
     if (!initialScript) {
-      fetch(`/api/plan/days/${dayNumber}/script`, { method: "POST" })
+      // The server claims the day while it writes, so this waits for a script Prep already asked for.
+      fetch(`/api/journeys/${journeyId}/days/${dayNumber}/script`, { method: "POST" })
         .then(async (response) => {
-          const output = await response.json() as { error?: string; script?: string };
+          const output = await response.json().catch(() => ({})) as { error?: string; script?: string };
           if (cancelled) return;
-          if (!response.ok || !output.script) throw new Error(output.error || "script_error");
+          if (!response.ok || !output.script) {
+            setError(output.error && KNOWN_SCRIPT_ERRORS.has(output.error) ? output.error : "script_error");
+            return;
+          }
           setScript(output.script);
         })
-        .catch((cause: Error) => {
-          if (cancelled) return;
-          setError(cause.message === "ai_unavailable" || cause.message === "ai_rate_limited" ? cause.message : "script_error");
-        });
+        .catch(() => { if (!cancelled) setError("script_error"); });
     }
-    return () => {
-      cancelled = true;
-      if (mediaRef.current) {
-        mediaRef.current.onstop = null;
-        if (mediaRef.current.state !== "inactive") mediaRef.current.stop();
-      }
-      if (analysisMediaRef.current?.state !== "inactive") analysisMediaRef.current?.stop();
-      stopStream();
-      if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
-      if (countdownTimerRef.current !== null) clearInterval(countdownTimerRef.current);
-      if (secondTimerRef.current !== null) clearInterval(secondTimerRef.current);
-      if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
-      const audioContext = audioContextRef.current;
-      audioContextRef.current = null;
-      if (audioContext && audioContext.state !== "closed") void audioContext.close().catch(() => undefined);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!script || !navigator.mediaDevices?.getUserMedia) return;
-    let disposed = false;
-    navigator.mediaDevices.getUserMedia(kind === "video"
-      ? { video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: "user" }, audio: { echoCancellation: true, noiseSuppression: true } }
-      : { audio: { echoCancellation: true, noiseSuppression: true } })
-      .then((stream) => {
-        if (disposed) { stream.getTracks().forEach((track) => track.stop()); return; }
-        streamRef.current = stream;
-        setStreamReady(true);
-        setLiveStream(stream);
-        if (videoRef.current) videoRef.current.srcObject = stream;
-      })
-      .catch((cause: DOMException) => {
-        if (disposed) return;
-        setError(cause.name === "NotAllowedError"
-          ? "camera_permission_denied"
-          : cause.name === "NotFoundError"
-            ? "camera_not_found"
-            : "camera_unavailable");
-      });
-    return () => { disposed = true; };
-  }, [script, kind]);
+    return () => { cancelled = true; };
+  }, [initialScript, journeyId, dayNumber]);
 
   useEffect(() => {
     if (!settingsLoaded) return;
-    localStorage.setItem("s30_teleprompter", JSON.stringify({ speed, fontSize, mirrorText, scrollMode }));
-  }, [settingsLoaded, speed, fontSize, mirrorText, scrollMode]);
+    try {
+      const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}") as Record<string, unknown>;
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...saved, scrollMode, mirrorText, deskFontSize }));
+    } catch { /* storage may be unavailable; the settings last for this visit */ }
+  }, [settingsLoaded, scrollMode, mirrorText, deskFontSize]);
 
+  // The camera (or the microphone alone) opens once the script is there, and stays open for retakes.
   useEffect(() => {
+    if (!script) return;
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setError("recording_unsupported");
+      return;
+    }
+    let disposed = false;
+    const audio = { echoCancellation: true, noiseSuppression: true };
+    navigator.mediaDevices.getUserMedia(kind === "video"
+      ? { video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: "user" }, audio }
+      : { audio })
+      .then((stream) => {
+        if (disposed) {
+          stream.getTracks().forEach((track) => track.stop());
+          return;
+        }
+        streamRef.current = stream;
+        if (videoRef.current) videoRef.current.srcObject = stream;
+        setLiveStream(stream);
+      })
+      .catch((cause: unknown) => { if (!disposed) setError(cameraError(cause)); });
+    return () => { disposed = true; };
+  }, [script, kind]);
+
+  // Everything the recorder holds is released when the person leaves; an unsaved take is dropped.
+  useEffect(() => () => {
+    if (mediaRef.current) {
+      mediaRef.current.onstop = null;
+      if (mediaRef.current.state !== "inactive") mediaRef.current.stop();
+    }
+    if (analysisMediaRef.current && analysisMediaRef.current.state !== "inactive") analysisMediaRef.current.stop();
+    streamRef.current?.getTracks().forEach((track) => track.stop());
+    streamRef.current = null;
+    if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
+    if (secondTimerRef.current !== null) clearInterval(secondTimerRef.current);
+    if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
+    const audioContext = audioContextRef.current;
+    audioContextRef.current = null;
+    if (audioContext && audioContext.state !== "closed") void audioContext.close().catch(() => undefined);
+  }, []);
+
+  // Closing or reloading the tab while recording or saving asks first, with the browser's own prompt.
+  useEffect(() => {
+    if (phase !== "recording" && phase !== "uploading") return;
     const preventExit = (event: BeforeUnloadEvent) => {
-      if (!navigatingRef.current && (phase === "recording" || phase === "uploading")) {
-        event.preventDefault();
-        event.returnValue = "";
-      }
+      if (navigatingRef.current) return;
+      event.preventDefault();
+      event.returnValue = "";
     };
     window.addEventListener("beforeunload", preventExit);
     return () => window.removeEventListener("beforeunload", preventExit);
   }, [phase]);
 
-  function stopStream() {
-    streamRef.current?.getTracks().forEach((track) => track.stop());
-    streamRef.current = null;
-    setLiveStream(null);
-  }
+  // A page opened without a tap may start the audio suspended; the first tap or key wakes it.
+  useEffect(() => {
+    const resume = () => {
+      const context = audioContextRef.current;
+      if (context?.state === "suspended") void context.resume().catch(() => undefined);
+    };
+    window.addEventListener("pointerdown", resume);
+    window.addEventListener("keydown", resume);
+    return () => {
+      window.removeEventListener("pointerdown", resume);
+      window.removeEventListener("keydown", resume);
+    };
+  }, []);
 
   function resetTeleprompter() {
     scrollOffsetRef.current = 0;
     voiceFollow.reset();
-    if (teleprompterRef.current) teleprompterRef.current.scrollTop = 0;
+    if (prompterRef.current) prompterRef.current.scrollTop = 0;
+  }
+
+  function startAnalysisRecorder(stream: MediaStream) {
+    analysisMediaRef.current = null;
+    analysisBlobRef.current = null;
+    analysisDoneRef.current = null;
+    resolveAnalysisDoneRef.current = null;
+    if (kind !== "video" || !stream.getAudioTracks().length) return;
+    // A video take also records its sound alone, so the analysis does not need the whole video.
+    try {
+      const audioMime = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm"].find((type) => MediaRecorder.isTypeSupported(type));
+      if (!audioMime) return;
+      const analysisRecorder = new MediaRecorder(new MediaStream(stream.getAudioTracks()), { mimeType: audioMime, audioBitsPerSecond: 48_000 });
+      analysisMediaRef.current = analysisRecorder;
+      analysisChunksRef.current = [];
+      analysisDoneRef.current = new Promise((resolve) => { resolveAnalysisDoneRef.current = resolve; });
+      analysisRecorder.ondataavailable = (event) => {
+        if (event.data.size > 0) analysisChunksRef.current.push(event.data);
+      };
+      analysisRecorder.onstop = () => {
+        analysisBlobRef.current = new Blob(analysisChunksRef.current, { type: analysisRecorder.mimeType || audioMime });
+        resolveAnalysisDoneRef.current?.();
+        resolveAnalysisDoneRef.current = null;
+      };
+      analysisRecorder.start(1000);
+    } catch {
+      analysisMediaRef.current = null;
+      analysisBlobRef.current = null;
+      resolveAnalysisDoneRef.current = null;
+      analysisDoneRef.current = Promise.resolve();
+    }
+  }
+
+  async function finishTake(recorder: MediaRecorder) {
+    if (navigatingRef.current) return;
+    if (analysisMediaRef.current?.state === "recording") analysisMediaRef.current.stop();
+    if (analysisDoneRef.current) await analysisDoneRef.current;
+    const recorded = new Blob(chunksRef.current, { type: recorder.mimeType || (kind === "video" ? "video/webm" : "audio/webm") });
+    if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
+    blobUrlRef.current = URL.createObjectURL(recorded);
+    setBlob(recorded);
+    goTo("review");
+    if (elapsedMsRef.current < SHORT_TAKE_MS) {
+      const shouldRetake = await confirm({
+        title: "Recording under 10 seconds",
+        message: "Retake for a fuller practice?",
+        confirmLabel: "Retake",
+        cancelLabel: "Keep this take",
+      });
+      if (shouldRetake) retake();
+    }
   }
 
   function beginRecording() {
-    if (!streamRef.current) return;
+    const stream = streamRef.current;
+    if (!stream || phaseRef.current !== "preview") return;
     try {
-      if (!audioContextRef.current && typeof window.AudioContext === "function") {
-        audioContextRef.current = new window.AudioContext();
-      }
-      if (audioContextRef.current) void audioContextRef.current.resume().catch(() => undefined);
-    } catch {}
+      if (!audioContextRef.current && typeof window.AudioContext === "function") audioContextRef.current = new window.AudioContext();
+      if (audioContextRef.current?.state === "suspended") void audioContextRef.current.resume().catch(() => undefined);
+    } catch { /* the voice still scrolls the text by the clock */ }
     resetTeleprompter();
-    setCountdown(3);
-    setPhase("countdown");
-    countdownTimerRef.current = window.setInterval(() => {
-      setCountdown((value) => {
-        if (value <= 1) {
-          if (countdownTimerRef.current !== null) clearInterval(countdownTimerRef.current);
-          countdownTimerRef.current = null;
-          const options: MediaRecorderOptions = {};
-          const preferred = kind === "video"
-            ? ["video/mp4;codecs=avc1,mp4a", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"]
-            : ["audio/mp4", "audio/webm;codecs=opus", "audio/webm"];
-          const mimeType = preferred.find((type) => MediaRecorder.isTypeSupported(type));
-          if (mimeType) options.mimeType = mimeType;
-          if (kind === "video") options.videoBitsPerSecond = 1_500_000;
-          options.audioBitsPerSecond = 64_000;
-          try {
-            const recorder = new MediaRecorder(streamRef.current!, options);
-            mediaRef.current = recorder;
-            chunksRef.current = [];
-            recorder.ondataavailable = (event) => { if (event.data.size > 0) chunksRef.current.push(event.data); };
-            recorder.onstop = async () => {
-              if (navigatingRef.current) return;
-              if (analysisMediaRef.current?.state === "recording") analysisMediaRef.current.stop();
-              if (analysisDoneRef.current) await analysisDoneRef.current;
-              const recorded = new Blob(chunksRef.current, { type: recorder.mimeType || (kind === "video" ? "video/webm" : "audio/webm") });
-              elapsedMsRef.current = Date.now() - startedAtRef.current;
-              setElapsedSeconds(Math.floor(elapsedMsRef.current / 1000));
-              if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
-              blobUrlRef.current = URL.createObjectURL(recorded);
-              setBlob(recorded);
-              setPhase("review");
-              if (elapsedMsRef.current < 10_000) {
-                const shouldRetake = await confirm({
-                  title: vi ? "Bản ghi dưới 10 giây" : "Recording under 10 seconds",
-                  message: vi ? "Ghi lại để có bản đầy đủ hơn?" : "Retake for a fuller practice?",
-                  confirmLabel: vi ? "Ghi lại" : "Retake",
-                  cancelLabel: vi ? "Giữ bản này" : "Keep this take",
-                });
-                if (shouldRetake) retake();
-              }
-            };
-            recorder.start(1000);
-            analysisMediaRef.current = null;
-            analysisBlobRef.current = null;
-            analysisDoneRef.current = null;
-            resolveAnalysisDoneRef.current = null;
-            if (kind === "video" && streamRef.current!.getAudioTracks().length) {
-              try {
-                const audioMime = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm"]
-                  .find((type) => MediaRecorder.isTypeSupported(type));
-                if (audioMime) {
-                  const analysisRecorder = new MediaRecorder(
-                    new MediaStream(streamRef.current!.getAudioTracks()),
-                    { mimeType: audioMime, audioBitsPerSecond: 48_000 },
-                  );
-                  analysisMediaRef.current = analysisRecorder;
-                  analysisChunksRef.current = [];
-                  analysisDoneRef.current = new Promise((resolve) => { resolveAnalysisDoneRef.current = resolve; });
-                  analysisRecorder.ondataavailable = (event) => {
-                    if (event.data.size > 0) analysisChunksRef.current.push(event.data);
-                  };
-                  analysisRecorder.onstop = () => {
-                    analysisBlobRef.current = new Blob(analysisChunksRef.current, { type: analysisRecorder.mimeType || audioMime });
-                    resolveAnalysisDoneRef.current?.();
-                    resolveAnalysisDoneRef.current = null;
-                  };
-                  analysisRecorder.start(1000);
-                }
-              } catch {
-                analysisMediaRef.current = null;
-                analysisBlobRef.current = null;
-                resolveAnalysisDoneRef.current = null;
-                analysisDoneRef.current = Promise.resolve();
-              }
-            }
-            startedAtRef.current = Date.now();
-            elapsedMsRef.current = 0;
-            lastFrameAtRef.current = 0;
-            setElapsedSeconds(0);
-            setPausedScroll(false);
-            setPhase("recording");
-            secondTimerRef.current = window.setInterval(() => {
-              const elapsed = Math.floor((Date.now() - startedAtRef.current) / 1000);
-              setElapsedSeconds(elapsed);
-              if (elapsed >= MAX_RECORDING_SECONDS) stopRecording();
-            }, 200);
-          } catch {
-            setError("recording_unsupported");
-            setPhase("preview");
-          }
-          return 0;
-        }
-        return value - 1;
-      });
-    }, 1000);
+    const preferred = kind === "video"
+      ? ["video/mp4;codecs=avc1,mp4a", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"]
+      : ["audio/mp4", "audio/webm;codecs=opus", "audio/webm"];
+    const options: MediaRecorderOptions = { audioBitsPerSecond: 64_000 };
+    const mimeType = typeof MediaRecorder === "function" ? preferred.find((type) => MediaRecorder.isTypeSupported(type)) : undefined;
+    if (mimeType) options.mimeType = mimeType;
+    if (kind === "video") options.videoBitsPerSecond = 1_500_000;
+    try {
+      const recorder = new MediaRecorder(stream, options);
+      mediaRef.current = recorder;
+      chunksRef.current = [];
+      recorder.ondataavailable = (event) => { if (event.data.size > 0) chunksRef.current.push(event.data); };
+      recorder.onstop = () => { void finishTake(recorder); };
+      recorder.start(1000);
+      startAnalysisRecorder(stream);
+    } catch {
+      setError("recording_unsupported");
+      return;
+    }
+    startedAtRef.current = Date.now();
+    elapsedMsRef.current = 0;
+    lastFrameAtRef.current = 0;
+    setElapsedSeconds(0);
+    setPausedScroll(false);
+    goTo("recording");
+    secondTimerRef.current = window.setInterval(() => {
+      const elapsed = Math.floor((Date.now() - startedAtRef.current) / 1000);
+      setElapsedSeconds(elapsed);
+      if (elapsed >= MAX_RECORDING_SECONDS) stopRecording();
+    }, 200);
   }
 
   function stopRecording() {
+    if (phaseRef.current !== "recording") return;
+    // The take moves to Review once the recorder hands over its last data (finishTake).
+    phaseRef.current = "review";
     if (secondTimerRef.current !== null) clearInterval(secondTimerRef.current);
     secondTimerRef.current = null;
+    elapsedMsRef.current = Math.min(MAX_RECORDING_SECONDS * 1000, Date.now() - startedAtRef.current);
     voiceFollow.stop();
     if (analysisMediaRef.current?.state === "recording") analysisMediaRef.current.stop();
     if (mediaRef.current?.state === "recording") mediaRef.current.stop();
   }
 
+  function retake() {
+    if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
+    blobUrlRef.current = "";
+    analysisBlobRef.current = null;
+    analysisChunksRef.current = [];
+    analysisMediaRef.current = null;
+    analysisDoneRef.current = null;
+    setBlob(null);
+    setError(null);
+    setElapsedSeconds(0);
+    goTo("preview");
+  }
+
+  // Recording starts once the camera is open, and again after "Retake". beginRecording reads the
+  // latest state through refs, so the effect only needs to run when one of these changes.
+  useEffect(() => {
+    if (phase === "preview" && script && liveStream) beginRecording();
+  }, [phase, script, liveStream]);
+
+  async function upload() {
+    if (!blob || phaseRef.current !== "review") return;
+    goTo("uploading");
+    setError(null);
+    const mimeType = blob.type || (kind === "video" ? "video/webm" : "audio/webm");
+    const failWith = (code: string) => {
+      goTo("review");
+      setError(code);
+    };
+    try {
+      const create = await fetch("/api/recordings", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ plan_id: journeyId, day_number: dayNumber, kind, mime_type: mimeType, size_bytes: blob.size }),
+      });
+      const created = await create.json().catch(() => ({})) as { id?: string; error?: string };
+      if (!create.ok || !created.id) {
+        failWith(created.error === "quota_exceeded" ? "quota_exceeded" : "recording_prepare_error");
+        return;
+      }
+      const saved = await fetch(`/api/recordings/${created.id}/upload?duration_ms=${Math.round(elapsedMsRef.current)}`, {
+        method: "PUT",
+        headers: { "content-type": mimeType },
+        body: blob,
+      });
+      if (!saved.ok) {
+        const result = await saved.json().catch(() => ({})) as { error?: string };
+        failWith(result.error === "quota_exceeded" ? "quota_exceeded" : "recording_save_error");
+        return;
+      }
+      await saved.body?.cancel();
+      const analysisBlob = analysisBlobRef.current;
+      if (kind === "video" && analysisBlob?.size) {
+        // The sound alone speeds up the analysis; without it the analysis reads the video instead.
+        try {
+          const sidecar = await fetch(`/api/recordings/${created.id}/analysis-audio`, {
+            method: "PUT",
+            headers: { "content-type": analysisBlob.type || "audio/webm" },
+            body: analysisBlob,
+          });
+          await sidecar.body?.cancel();
+          if (!sidecar.ok) console.error("Analysis audio upload failed", sidecar.status);
+        } catch (cause) {
+          console.error("Analysis audio upload failed", cause);
+        }
+      }
+      navigatingRef.current = true;
+      router.push(`/journeys/${journeyId}/day/${dayNumber}/take/${created.id}`);
+    } catch {
+      failWith("upload_failed");
+    }
+  }
+
+  // The teleprompter follows the voice, or scrolls through the script once over the take length.
   function scrollTeleprompter(time: number) {
     const previousFrameAt = lastFrameAtRef.current;
     lastFrameAtRef.current = time;
-    const element = teleprompterRef.current;
+    const element = prompterRef.current;
     if (phaseRef.current === "recording" && !pausedScrollRef.current && element) {
       const maxScroll = Math.max(0, element.scrollHeight - element.clientHeight);
       const elapsed = previousFrameAt === 0 ? 0 : Math.max(0, time - previousFrameAt);
       const currentOffset = Math.min(maxScroll, scrollOffsetRef.current);
-      const increment = elapsed / (TARGET_SECONDS * 1000) * maxScroll * speedRef.current;
+      const increment = elapsed / (takeSeconds * 1000) * maxScroll * SCROLL_SPEED;
       let nextOffset = currentOffset;
       if (scrollModeRef.current === "time") {
         nextOffset = Math.min(maxScroll, currentOffset + increment);
       } else if (voiceFollow.fallbackRef.current || time - voiceFollow.lastResultAtRef.current > 2500) {
         if (voiceFollow.speakingRef.current) nextOffset = Math.min(maxScroll, nextOffset + increment);
-      } else {
-        if (voiceFollow.recognitionActiveRef.current && voiceFollow.cursorRef.current > 0) {
-          const token = tokenSpansRef.current[voiceFollow.cursorRef.current - 1];
-          if (token) {
-            const tokenOffset = token.getBoundingClientRect().top
-              - element.getBoundingClientRect().top + element.scrollTop;
-            const voiceTarget = Math.min(maxScroll, Math.max(0, tokenOffset - 0.3 * element.clientHeight));
-            if (voiceTarget > nextOffset) {
-              nextOffset += (voiceTarget - nextOffset) * Math.min(1, elapsed / 250);
-            }
-          }
+      } else if (voiceFollow.recognitionActiveRef.current && voiceFollow.cursorRef.current > 0) {
+        const token = tokenSpansRef.current[voiceFollow.cursorRef.current - 1];
+        if (token) {
+          const tokenOffset = token.getBoundingClientRect().top - element.getBoundingClientRect().top + element.scrollTop;
+          // The text comes to rest on whole lines, as the artboards draw it, with the line being read
+          // about a third of the way down.
+          const lineHeight = Number.parseFloat(getComputedStyle(element).lineHeight) || 0;
+          const restingOffset = lineHeight > 0
+            ? (Math.round(tokenOffset / lineHeight) - Math.round(0.3 * element.clientHeight / lineHeight)) * lineHeight
+            : tokenOffset - 0.3 * element.clientHeight;
+          const voiceTarget = Math.min(maxScroll, Math.max(0, restingOffset));
+          if (voiceTarget > nextOffset) nextOffset += (voiceTarget - nextOffset) * Math.min(1, elapsed / 250);
         }
       }
       scrollOffsetRef.current = Math.max(currentOffset, Math.min(maxScroll, nextOffset));
@@ -359,9 +466,10 @@ export function Recorder({
     }
     frameRef.current = requestAnimationFrame(scrollTeleprompter);
   }
+
   useEffect(() => {
     if (phase === "recording" && !pausedScroll) {
-      scrollOffsetRef.current = teleprompterRef.current?.scrollTop ?? 0;
+      scrollOffsetRef.current = prompterRef.current?.scrollTop ?? 0;
       lastFrameAtRef.current = 0;
       frameRef.current = requestAnimationFrame(scrollTeleprompter);
     } else if (frameRef.current !== null) {
@@ -371,178 +479,106 @@ export function Recorder({
     }
     return () => {
       if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
+      frameRef.current = null;
       lastFrameAtRef.current = 0;
     };
-  }, [phase, pausedScroll, scrollMode, speed]);
+    // The loop reads the latest state through refs; it restarts when recording, pausing or the mode changes.
+  }, [phase, pausedScroll, scrollMode]);
 
-  function retake() {
-    resetTeleprompter();
-    if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
-    blobUrlRef.current = "";
-    analysisBlobRef.current = null;
-    analysisChunksRef.current = [];
-    analysisMediaRef.current = null;
-    analysisDoneRef.current = null;
-    setBlob(null); setElapsedSeconds(0); setPhase("preview");
-  }
+  const alert = <SessionAlert code={error} />;
 
-  function upload() {
-    if (!blob) return;
-    setPhase("uploading"); setProgress(0); setError("");
-    void (async () => {
-      const create = await fetch("/api/recordings", {
-        method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ day_number: day, kind, mime_type: blob.type || (kind === "video" ? "video/webm" : "audio/webm"), size_bytes: blob.size }),
-      });
-      const created = await create.json() as { id?: string; error?: string };
-      if (!create.ok) {
-        setPhase("review");
-        setError(created.error === "quota_exceeded" ? "quota_exceeded" : "recording_prepare_error");
-        return;
-      }
-      const xhr = new XMLHttpRequest();
-      xhr.open("PUT", `/api/recordings/${created.id}/upload?duration_ms=${elapsedMsRef.current}`);
-      xhr.setRequestHeader("Content-Type", blob.type || "application/octet-stream");
-      xhr.upload.onprogress = (event) => { if (event.lengthComputable) setProgress(Math.round(event.loaded / event.total * 100)); };
-      xhr.onerror = () => { setPhase("review"); setError("upload_failed"); };
-      xhr.onload = async () => {
-        if (xhr.status >= 200 && xhr.status < 300) {
-          if (kind === "video" && analysisBlobRef.current?.size) {
-            try {
-              const sidecar = await fetch(`/api/recordings/${created.id}/analysis-audio`, {
-                method: "PUT",
-                headers: { "content-type": analysisBlobRef.current.type || "audio/webm" },
-                body: analysisBlobRef.current,
-              });
-              if (!sidecar.ok) console.error("Analysis audio upload failed", sidecar.status);
-            } catch (cause) {
-              console.error("Analysis audio upload failed", cause);
-            }
-          }
-          navigatingRef.current = true;
-          router.push(`/day/${day}?feedback=${created.id}`);
-        }
-        else {
-          setPhase("review");
-          const result = JSON.parse(xhr.responseText || "{}");
-          setError(result.error === "quota_exceeded" ? "quota_exceeded" : "recording_save_error");
-        }
-      };
-      xhr.send(blob);
-    })().catch(() => { setPhase("review"); setError("upload_failed"); });
-  }
-
-  const source = blobUrlRef.current;
-  const percent = Math.min(elapsedSeconds / TARGET_SECONDS, 1) * 100;
-  const timeLabel = phase === "countdown"
-    ? `0:0${countdown}`
-    : `${Math.floor(elapsedSeconds / 60)}:${String(elapsedSeconds % 60).padStart(2, "0")}`;
-  const scriptNodes: ReactNode[] = [];
-  let scriptOffset = 0;
-  const highlighting = scrollMode === "voice" && voiceFollow.recognitionActive;
-  scriptTokens.forEach((token, index) => {
-    if (token.start > scriptOffset) scriptNodes.push(script.slice(scriptOffset, token.start));
-    const tokenClass = highlighting
-      ? index < voiceFollow.cursor ? "tp-spoken" : index === voiceFollow.cursor ? "tp-current" : undefined
-      : undefined;
-    scriptNodes.push(
-      <span
-        key={`script-token-${index}`}
-        ref={(element) => { tokenSpansRef.current[index] = element; }}
-        data-tp-token={index}
-        className={tokenClass}
-      >{token.text}</span>,
+  if ((phase === "review" || phase === "uploading") && blob) {
+    return (
+      <SessionReview
+        takeLabel={takeLabel}
+        mediaUrl={blobUrlRef.current}
+        video={kind === "video"}
+        durationMs={elapsedMsRef.current}
+        targetSeconds={takeSeconds}
+        saving={phase === "uploading"}
+        onSave={() => void upload()}
+        onRetake={retake}
+        alert={alert}
+      />
     );
-    scriptOffset = token.end;
+  }
+
+  const highlighting = phase === "recording" && scrollMode === "voice" && voiceFollow.recognitionActive;
+  const studio = (withRefs: boolean): StudioProps => ({
+    prepHref,
+    takeLabel,
+    elapsedSeconds,
+    targetSeconds: takeSeconds,
+    video: kind === "video",
+    videoRef: withRefs ? attachVideo : undefined,
+    prompterRef: withRefs ? prompterRef : undefined,
+    prompter: renderPrompter(script, scriptTokens, highlighting ? voiceFollow.cursor : null, withRefs ? tokenRefs : null),
+    mirrorText,
+    followingVoice: scrollMode === "voice",
+    stream: liveStream,
+    pausedScroll,
+    onTogglePause: () => setPausedScroll((paused) => !paused),
+    onStop: stopRecording,
+    alert,
   });
-  if (scriptOffset < script.length) scriptNodes.push(script.slice(scriptOffset));
+  const desk = (withRefs: boolean, layoutClass?: string) => (
+    <SessionDeskStudio
+      {...studio(withRefs)}
+      layoutClass={layoutClass}
+      fontSize={deskFontSize}
+      onFontStep={(direction) => setDeskFontSize((size) => Math.min(DESK_TEXT_SIZE.max, Math.max(DESK_TEXT_SIZE.min, size + direction * DESK_TEXT_SIZE.step)))}
+      onScrollMode={setScrollMode}
+      onToggleMirror={() => setMirrorText((mirrored) => !mirrored)}
+    />
+  );
+
+  // The server cannot see the window: it sends both layouts and CSS shows one; the browser keeps that one.
+  if (wide === null) {
+    return (
+      <>
+        <SessionStudio {...studio(false)} layoutClass="only-phone" />
+        {desk(false, "only-desk")}
+      </>
+    );
+  }
+  return wide ? desk(true) : <SessionStudio {...studio(true)} />;
+}
+
+/**
+ * The script inside the teleprompter. While the voice is followed, the part already said is dimmed
+ * (`.said`) and the current word marked (`.now`), as the artboards draw them; otherwise the text is plain.
+ */
+function renderPrompter(
+  script: string,
+  tokens: ScriptToken[],
+  cursor: number | null,
+  refs: ((element: HTMLSpanElement | null) => void)[] | null,
+): ReactNode {
+  const word = (index: number, className?: string) => (
+    <span key={`w${index}`} ref={refs?.[index]} className={className}>{tokens[index].text}</span>
+  );
+  const gapBefore = (index: number) => script.slice(index === 0 ? 0 : tokens[index - 1].end, tokens[index].start);
+  const range = (from: number, to: number) => {
+    const nodes: ReactNode[] = [];
+    for (let index = from; index < to; index += 1) {
+      if (index > from) nodes.push(gapBefore(index));
+      nodes.push(word(index));
+    }
+    return nodes;
+  };
+  if (!tokens.length) return script;
+  const tail = script.slice(tokens[tokens.length - 1].end);
+  if (cursor === null) return <>{gapBefore(0)}{range(0, tokens.length)}{tail}</>;
+  const now = Math.max(0, Math.min(cursor, tokens.length));
+  const said = now > 0 ? <span className="said">{gapBefore(0)}{range(0, now)}</span> : gapBefore(0);
+  if (now >= tokens.length) return <>{said}{tail}</>;
   return (
-    <main className="recorder-page">
-      <div className="recorder-top">
-        <Link
-          href={`/day/${day}`}
-          className="recorder-back"
-          onClick={async (event) => {
-            if (phase !== "countdown" && phase !== "recording" && phase !== "review" && phase !== "uploading") return;
-            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
-            event.preventDefault();
-            const shouldLeave = await confirm({
-              title: vi ? "Rời khỏi trang ghi?" : "Leave the recorder?",
-              message: vi
-                ? "Bạn sẽ mất bản ghi chưa lưu nếu rời trang. Tiếp tục?"
-                : "You'll lose this unsaved recording if you leave. Continue?",
-              confirmLabel: vi ? "Rời đi" : "Leave",
-              cancelLabel: vi ? "Ở lại" : "Stay",
-              tone: "danger",
-            });
-            if (shouldLeave) {
-              navigatingRef.current = true;
-              router.push(`/day/${day}`);
-            }
-          }}
-        >← {vi ? `Ngày ${day}` : `Day ${day}`}</Link>
-        <span className="recorder-title">{dayTitle}</span>
-        <span className="recorder-kind">{kind === "video" ? (vi ? "Video" : "Video") : (vi ? "Âm thanh" : "Audio")}</span>
-      </div>
-      {error && <p className="error recorder-error" role="alert">{recorderErrorMessage(error, vi)}</p>}
-      <div className="recorder-layout">
-        <section className="camera-stage">
-          {phase === "review" && blob && (kind === "video"
-            ? <video className="camera-preview" controls playsInline src={source} />
-            : <div className="audio-stage" style={{ width: "100%", height: "100%" }}><audio controls src={source} /></div>)}
-          {phase !== "review" && kind === "video" && <video ref={attachVideo} autoPlay muted playsInline className="camera-preview mirror" />}
-          {phase !== "review" && kind === "audio" && <div className="audio-stage" style={{ width: "100%", height: "100%" }} />}
-          {phase !== "review" && script && <>
-            <div ref={teleprompterRef} data-testid="teleprompter" className={`teleprompter ${kind === "audio" ? "audio" : ""} ${mirrorText ? "mirror-text" : ""}`} style={{ fontSize }}>
-              <p>{scriptNodes}</p>
-            </div>
-          </>}
-          {phase === "countdown" && <div style={{ position: "absolute", zIndex: 3, fontSize: 100, fontWeight: 800, textShadow: "0 3px 20px #000" }}>{countdown}</div>}
-          {liveStream && liveStream.getAudioTracks().length > 0 && (phase === "preview" || phase === "countdown" || phase === "recording") && <VoiceWaveform stream={liveStream} active={phase === "recording"} label={phase === "recording" ? (vi ? "Đang ghi giọng nói của bạn" : "Recording your voice") : (vi ? "Micro đang lắng nghe" : "Microphone is listening")} />}
-          {phase === "recording" && <span style={{ position: "absolute", zIndex: 4, left: 18, bottom: 18, background: "#b63131", padding: "8px 12px", borderRadius: 99, fontSize: 12 }}>● REC</span>}
-        </section>
-        <aside className="recorder-controls">
-          <span className="eyebrow" style={{ color: "#a2d3a8" }}>{vi ? "BÀI LUYỆN TẬP" : "PRACTICE SESSION"}</span>
-          <h1 style={{ margin: "9px 0 20px", fontSize: 21 }}>{vi ? "Đọc tự nhiên, từng câu một." : "Speak naturally, one line at a time."}</h1>
-          <div className="timer">{timeLabel}</div>
-          {phase === "recording" && scrollMode === "voice" && <div className="teleprompter-status" aria-live="polite" data-testid="voice-follow-status">
-            {voiceFollow.following === "voice"
-              ? (vi ? "Theo giọng nói" : "Following your voice")
-              : (vi ? "Theo âm lượng" : "Following your volume")}
-          </div>}
-          {phase === "recording" && elapsedSeconds >= MAX_RECORDING_SECONDS - 30 && <p className="recording-limit-note">{vi ? `Còn ${Math.max(0, MAX_RECORDING_SECONDS - elapsedSeconds)} giây (tối đa 5 phút)` : `${Math.max(0, MAX_RECORDING_SECONDS - elapsedSeconds)}s left (5 minutes max)`}</p>}
-          <div className={`progress-track ${elapsedSeconds >= TARGET_SECONDS ? "over-target" : ""}`} style={{ margin: "8px 0 18px" }}><span style={{ width: `${percent}%` }} /></div>
-          {phase === "preview" && <button className="button button-primary" style={{ width: "100%" }} disabled={!script || !streamReady} onClick={beginRecording}>{vi ? "Bắt đầu · đếm ngược 3 giây" : "Start · 3-second countdown"}</button>}
-          {phase === "countdown" && <button className="button button-secondary" style={{ width: "100%" }} onClick={() => { if (countdownTimerRef.current) clearInterval(countdownTimerRef.current); setPhase("preview"); }}>{vi ? "Hủy" : "Cancel"}</button>}
-          {phase === "recording" && <button className="button button-secondary" style={{ width: "100%" }} onClick={stopRecording}>{vi ? "Dừng ghi" : "Stop recording"}</button>}
-          {phase === "review" && <div style={{ display: "grid", gap: 9 }}>
-            <button className="button button-primary" onClick={upload}>{vi ? "Lưu bản ghi" : "Save recording"}　→</button>
-            <button className="button button-secondary" onClick={retake}>{vi ? "Ghi lại" : "Retake"}</button>
-          </div>}
-          {phase === "uploading" && <div><p>{vi ? `Đang tải lên… ${progress}%` : `Uploading… ${progress}%`}</p><div className="progress-track"><span style={{ width: `${progress}%` }} /></div></div>}
-          <details className="recorder-settings" open={phase === "preview" ? undefined : false}>
-            <summary>{vi ? "Cài đặt teleprompter" : "Teleprompter settings"}</summary>
-          <div className="control-line scroll-mode-control">
-            <span>{vi ? "Cuộn theo" : "Scroll by"}</span>
-            <div className="scroll-mode-buttons">
-              <button className="button button-secondary" aria-pressed={scrollMode === "voice"} onClick={() => setScrollMode("voice")}>{vi ? "Giọng nói" : "Voice"}</button>
-              <button className="button button-secondary" aria-pressed={scrollMode === "time"} onClick={() => setScrollMode("time")}>{vi ? "Thời gian" : "Time"}</button>
-            </div>
-          </div>
-          <div className="control-line"><span>{vi ? "Tốc độ cuộn" : "Scroll speed"}</span><div><button className="button button-secondary" onClick={() => setSpeed(Math.max(.5, speed - .25))}>−</button>　{speed.toFixed(2)}x　<button className="button button-secondary" onClick={() => setSpeed(Math.min(2, speed + .25))}>+</button></div></div>
-          <div className="control-line"><span>{vi ? "Cỡ chữ" : "Text size"}</span><div><button className="button button-secondary" onClick={() => setFontSize(Math.max(15, fontSize - 2))}>−</button>　{fontSize}px　<button className="button button-secondary" onClick={() => setFontSize(Math.min(42, fontSize + 2))}>+</button></div></div>
-          <div className="control-line"><span>{vi ? "Phản chiếu chữ" : "Mirror text"}</span><button className="button button-secondary" aria-pressed={mirrorText} onClick={() => setMirrorText(!mirrorText)}>{mirrorText ? (vi ? "Bật" : "On") : (vi ? "Tắt" : "Off")}</button></div>
-          <div className="control-line"><span>{vi ? "Cuộn tự động" : "Auto-scroll"}</span><button className="button button-secondary" aria-pressed={!pausedScroll} onClick={() => setPausedScroll(!pausedScroll)}>{pausedScroll ? (vi ? "Tiếp tục" : "Resume") : (vi ? "Tạm dừng" : "Pause")}</button></div>
-          </details>
-          <p className="recorder-message">{scrollMode === "voice"
-            ? vi
-              ? "Kịch bản cuộn theo lời bạn đọc; ngừng nói thì chữ dừng. Nói xong thì bấm Dừng (tối đa 5 phút)."
-              : "The script follows your voice and holds when you pause. Press Stop when you're done (5 minutes max)."
-            : vi
-              ? "Đặt mắt gần camera. Kịch bản cuộn theo nhịp 90 giây; nói xong thì bấm Dừng (tối đa 5 phút)."
-              : "Keep your eyes near the lens. The script scrolls at a 90-second pace; press Stop when you're done (5 minutes max)."}</p>
-        </aside>
-      </div>
-    </main>
+    <>
+      {said}
+      {now > 0 && gapBefore(now)}
+      {word(now, "now")}
+      {now + 1 < tokens.length && <>{gapBefore(now + 1)}{range(now + 1, tokens.length)}</>}
+      {tail}
+    </>
   );
 }
