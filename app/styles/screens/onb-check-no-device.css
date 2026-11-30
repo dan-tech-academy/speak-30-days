@@ -1,0 +1,5 @@
+/* Rules of the OnbCheckNoDevice.dc.html artboard. */
+.s30 .chk-off{display:flex;flex-direction:column;gap:14px;padding:18px;border-radius:20px;background:rgb(0 0 0 / .5);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);color:#FFFFFF}
+.s30 .chk-off .title{font-size:15px}
+.s30 .cam-off{left:50%;top:34%;display:grid;place-items:center;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;background:rgb(255 255 255 / .1);color:var(--ink-2)}
+.s30 .cam-off .ic{width:34px;height:34px;stroke-width:1.6}

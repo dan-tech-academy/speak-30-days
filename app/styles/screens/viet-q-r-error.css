@@ -1,0 +1,6 @@
+/* Rules of the VietQRError.dc.html artboard. */
+/* App only: this board shares selectors with a board of the other size, and both markups load on the same page, so its rules are scoped to its own root (.s30.phone or .s30:not(.phone)). */
+.s30.phone .vq-code{display:grid;place-items:center;width:256px;height:256px;border-radius:var(--r-xl);background:var(--surface);box-shadow:var(--shadow-1)}
+.s30.phone .vq-none{width:44px;height:44px;color:var(--ink-3);stroke-width:1.6}
+.s30.phone .lg-alert{align-items:flex-start}
+.s30.phone .lg-alert .ic{margin-top:1px;color:var(--ink)}

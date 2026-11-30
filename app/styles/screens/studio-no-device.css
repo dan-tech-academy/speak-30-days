@@ -1,0 +1,4 @@
+/* Rules of the StudioNoDevice.dc.html artboard. */
+.s30 .st-glass,.s30 .btn.st-glass{background:rgb(0 0 0 / .46);color:#FFFFFF;-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4)}
+.s30 .st-deck{border-radius:32px;background:rgb(0 0 0 / .54);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4)}
+.s30 .sb-off{left:50%;top:38%;width:56px;height:56px;margin:-28px 0 0 -28px;color:var(--ink-3);stroke-width:1.6}

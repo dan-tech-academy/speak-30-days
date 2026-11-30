@@ -1,0 +1,7 @@
+/* Rules of the LoginEmailError.dc.html artboard. */
+.s30 .login-step{flex:1 1 auto;display:flex;flex-direction:column;gap:20px}
+.s30 .login-facts li{display:flex;align-items:flex-start;gap:12px;font-size:14.5px;line-height:1.45;color:var(--ink-2)}
+.s30 .login-facts .ic{margin-top:1px;color:var(--accent-text)}
+.s30 .login-code input{width:100%;padding:0;text-align:center;color:var(--ink)}
+.s30 .lg-alert{align-items:flex-start}
+.s30 .lg-alert .ic{margin-top:1px;color:var(--ink)}
