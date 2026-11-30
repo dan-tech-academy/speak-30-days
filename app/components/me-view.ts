@@ -5,6 +5,14 @@ import { formatBytes, formatLongDate } from "@/lib/format";
 /** The speaker profile as Me shows it and its dialog edits it; a field the profile lacks is empty. */
 export type MeProfile = { name: string; work: string; audience: string; goal: string };
 
+/** The fields of the profile dialog, in the order it shows them, with their labels. */
+export const PROFILE_FIELDS: ReadonlyArray<{ key: keyof MeProfile; label: string }> = [
+  { key: "name", label: "Name" },
+  { key: "work", label: "Work" },
+  { key: "audience", label: "Audience" },
+  { key: "goal", label: "Goal" },
+];
+
 /** What the Me screen prints, formatted on the server in the account's time zone. */
 export type MeScreenView = {
   email: string;
@@ -68,6 +76,20 @@ export function trimProfile(profile: MeProfile): MeProfile {
     audience: profile.audience.trim(),
     goal: profile.goal.trim(),
   };
+}
+
+/**
+ * The fields the person cleared, in the dialog's order: those Save would send empty, which the server
+ * refuses. A field that was already empty and stays so is not sent, so it is not one of them.
+ */
+export function clearedProfileFields(saved: MeProfile, edited: MeProfile): Array<keyof MeProfile> {
+  const next = trimProfile(edited);
+  return PROFILE_FIELDS.map(({ key }) => key).filter((key) => next[key] === "" && saved[key] !== "");
+}
+
+/** The line under a cleared field, as MeEditProfileError words it: "Work is empty. Fill it in, then save." */
+export function emptyFieldMessage(label: string): string {
+  return `${label} is empty. Fill it in, then save.`;
 }
 
 /**

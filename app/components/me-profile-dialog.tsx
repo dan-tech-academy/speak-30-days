@@ -2,22 +2,21 @@
 
 import { useRef, useState } from "react";
 import { Dialog } from "./ui/dialog";
-import { profileChanges, trimProfile, type MeProfile } from "./me-view";
+import { ErrorLine } from "./ui/error-line";
+import { clearedProfileFields, emptyFieldMessage, PROFILE_FIELDS, profileChanges, trimProfile, type MeProfile } from "./me-view";
 
 const TITLE_STYLE = { fontSize: "19px", lineHeight: "1.3" } as const;
 
-const FIELDS: ReadonlyArray<{ key: keyof MeProfile; label: string; autoComplete?: string }> = [
-  { key: "name", label: "Name", autoComplete: "nickname" },
-  { key: "work", label: "Work" },
-  { key: "audience", label: "Audience" },
-  { key: "goal", label: "Goal" },
-];
+// MeEditProfileError's line above Save; the no-break spaces keep "try again" on one line.
+const NOT_SAVED = "Your profile didn’t save. Check your connection, then try again.";
 
 /**
  * The speaker profile dialog of MeEditProfile and DeskMeEditProfile: Name, Work, Audience and Goal of the
  * profile all journeys share. Save sends only the fields that changed (PATCH /api/persona) and then calls
- * `onSaved` with the values as stored; with nothing changed it calls `onSaved` at once. A save that fails
- * leaves the dialog open with no message, as the design draws none. Render it only while it is open.
+ * `onSaved` with the values as stored; with nothing changed it calls `onSaved` at once. A cleared field
+ * is not sent: the line under it asks for it until the person types in it (MeEditProfileError, empty).
+ * A save that fails keeps the dialog open with the line above Save (MeEditProfileError, failed). Render
+ * it only while it is open.
  */
 export function MeProfileDialog({
   profile,
@@ -35,10 +34,22 @@ export function MeProfileDialog({
   onSaved: (profile: MeProfile) => void;
 }) {
   const [values, setValues] = useState(profile);
+  const [cleared, setCleared] = useState<ReadonlyArray<keyof MeProfile>>([]);
+  const [failed, setFailed] = useState(false);
+  // Counts the Saves that ended with a line. The lines are keyed by it, so a Save that ends with the
+  // same line draws it afresh and a screen reader announces it again.
+  const [attempt, setAttempt] = useState(0);
   const saving = useRef(false);
 
   async function save() {
     if (saving.current) return;
+    const empty = clearedProfileFields(profile, values);
+    if (empty.length > 0) {
+      setCleared(empty);
+      setFailed(false);
+      setAttempt((count) => count + 1);
+      return;
+    }
     const changes = profileChanges(profile, values);
     if (!changes) {
       onSaved(profile);
@@ -55,6 +66,8 @@ export function MeProfileDialog({
       onSaved(trimProfile(values));
     } catch (error) {
       console.error("Saving the speaker profile failed", error);
+      setFailed(true);
+      setAttempt((count) => count + 1);
     } finally {
       saving.current = false;
     }
@@ -64,24 +77,34 @@ export function MeProfileDialog({
     <Dialog onClose={onClose} labelledBy="pf-title" center={center}>
       <h2 id="pf-title" className="display" style={TITLE_STYLE}>Speaker profile</h2>
       <div className="stack" style={{ "--gap": "14px" }}>
-        {FIELDS.map(({ key, label, autoComplete }) => (
-          <div key={key} className="field">
-            <label className="field-label" htmlFor={`pf-${key}`}>{label}</label>
-            <input
-              className="input"
-              id={`pf-${key}`}
-              name={key}
-              type="text"
-              autoComplete={autoComplete}
-              value={values[key]}
-              onChange={(event) => {
-                const value = event.target.value;
-                setValues((current) => ({ ...current, [key]: value }));
-              }}
-            />
-          </div>
-        ))}
+        {PROFILE_FIELDS.map(({ key, label }) => {
+          const id = `pf-${key}`;
+          const errorId = `${id}-error`;
+          const empty = cleared.includes(key);
+          return (
+            <div key={key} className="field">
+              <label className="field-label" htmlFor={id}>{label}</label>
+              <input
+                className="input"
+                id={id}
+                name={key}
+                type="text"
+                autoComplete={key === "name" ? "nickname" : undefined}
+                value={values[key]}
+                aria-invalid={empty || undefined}
+                aria-describedby={empty ? errorId : undefined}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  setValues((current) => ({ ...current, [key]: value }));
+                  if (empty) setCleared((current) => current.filter((field) => field !== key));
+                }}
+              />
+              {empty && <ErrorLine key={attempt} id={errorId}>{emptyFieldMessage(label)}</ErrorLine>}
+            </div>
+          );
+        })}
       </div>
+      {failed && <ErrorLine key={attempt}>{NOT_SAVED}</ErrorLine>}
       <div className="stack" style={{ "--gap": "10px" }}>
         <button className="btn btn-air btn-lg btn-block" type="button" onClick={() => void save()}>Save</button>
         <button className="btn btn-line btn-lg btn-block" type="button" onClick={onClose}>Cancel</button>
