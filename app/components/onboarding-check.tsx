@@ -1,12 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import {
-  composeProfileText, journeyRequestBody, missingStep, pathAfterFailure, stepPath, type JourneyFlow,
+  composeProfileText, failureRedirect, journeyRequestBody, missingStep, stepPath, type JourneyFlow,
 } from "@/lib/onboarding-flow";
 import { tokenizeScript } from "@/lib/script-align";
 import { useJourneyDraft } from "./onboarding-draft";
+import { byWidth, SetupTop, useWideLayout } from "./onboarding-layout";
 import { useVoiceFollow } from "./use-voice-follow";
 import { AppBar } from "./ui/app-bar";
 import { CheckIcon, MicIcon, VideoIcon } from "./ui/icons";
@@ -15,6 +16,9 @@ import { Rundown, SETUP_STEPS } from "./ui/rundown";
 import { Seg, type SegOption } from "./ui/seg";
 
 type Mode = "video" | "audio";
+
+/** Writing the journey: under way, done (Ready opens), or failed (its answers kept, "Try again"). */
+type Writing = "writing" | "written" | "failed";
 
 const MODES: ReadonlyArray<SegOption<Mode>> = [
   { value: "video", label: <><VideoIcon className="is-s" />Video</> },
@@ -29,9 +33,12 @@ const WORD_MS = 400;
 const POLL_MS = 100;
 /** The line is written in English, so it is followed in English. */
 const LINE_LANGUAGE = "en";
-/** The live camera fills the frame where the artboard draws the figure, mirrored like a mirror. */
+/** The live camera fills the frame where the board draws the figure, mirrored like a mirror. */
 const LIVE_VIDEO = { objectFit: "cover", transform: "scaleX(-1)" } as const;
 const PROMPTER_STYLE = { left: "10px", right: "10px", top: "10px", padding: "12px 16px 14px", fontSize: "19px" };
+const CHECKS_STYLE = { left: "10px", right: "10px", bottom: "10px" };
+/** Errors of a camera or microphone request that mean the person or the browser refused it. */
+const REFUSALS = new Set(["NotAllowedError", "SecurityError", "PermissionDeniedError"]);
 
 type ApiResult = { ok: boolean; status: number; data: Record<string, unknown> };
 
@@ -61,64 +68,91 @@ function Mark({ done }: { done: boolean }) {
   return done ? <span className="mark"><CheckIcon /></span> : <span className="mark is-wait"></span>;
 }
 
+/** The crossed-out camera drawn where the picture would be while the devices are blocked. */
+function CameraOffIcon() {
+  return (
+    <svg className="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6.5" width="13" height="11" rx="3"></rect><path d="M16 10.5l5-3v9l-5-3z"></path><path d="M3.5 3.5l17 17"></path></svg>
+  );
+}
+
+const FIGURE = <><ellipse cx="50" cy="38" rx="12.5" ry="15"></ellipse><rect x="45" y="50" width="10" height="13"></rect><path d="M10 100C10 77 27 62 50 62s40 15 40 38z"></path></>;
+
 /**
- * OnbCheck: the camera, microphone and voice-following check that runs while the AI writes the
- * journey. From the choices made in the earlier steps it sends the profile answers (first journey)
- * and the journey request, the same calls as the earlier onboarding, and moves on to Ready once the
- * journey is written.
+ * OnbCheck, OnbCheckBlocked, OnbCheckFailed and their large-screen boards: the camera, microphone and
+ * voice-following check that runs while the AI writes the journey. From the choices made in the
+ * earlier steps it sends the profile answers (first journey) and the journey request, and moves on to
+ * Ready once the journey is written. A refused camera or microphone shows the blocked state, whose
+ * "Try again" asks the browser again; a journey that could not be written shows the failure, whose
+ * "Try again" sends the same request again while the device check goes on.
  */
 export function OnbCheckScreen({ flow, profile }: { flow: JourneyFlow; profile: { text: string; name: string | null } | null }) {
+  const wide = useWideLayout();
   const router = useRouter();
   const { draft, loaded, update, clear, latest } = useJourneyDraft();
   const [mode, setMode] = useState<Mode>("video");
   const [stream, setStream] = useState<MediaStream | null>(null);
+  const [blocked, setBlocked] = useState(false);
+  // Each "Try again" of the blocked state asks the browser for the devices again.
+  const [asks, setAsks] = useState(0);
   const [audioContext, setAudioContext] = useState<AudioContext | null>(null);
   const [cameraOn, setCameraOn] = useState(false);
   const [micClear, setMicClear] = useState(false);
   const [spoken, setSpoken] = useState(0);
   const [elapsed, setElapsed] = useState(0);
-  const [written, setWritten] = useState(false);
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
+  const [writing, setWriting] = useState<Writing>("writing");
   const started = useRef(false);
   const mounted = useRef(false);
+  const inFlight = useRef(false);
+  // The profile text the server holds, so that a retry does not send unchanged answers to the AI again.
+  const savedProfile = useRef(profile?.text ?? null);
 
   // ------------------------------------------------ The journey being written
 
   useEffect(() => {
     mounted.current = true;
-    const timer = window.setInterval(() => setElapsed((seconds) => seconds + 1), 1000);
     return () => {
       mounted.current = false;
-      window.clearInterval(timer);
     };
   }, []);
 
+  useEffect(() => {
+    if (writing !== "writing") return;
+    const timer = window.setInterval(() => setElapsed((seconds) => seconds + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, [writing]);
+
   const writeJourney = useCallback(async () => {
-    // The request's key is stored with the draft before it is sent, so a reload or Back while the AI
-    // writes sends the same key and gets the journey already written instead of a second one.
+    if (inFlight.current) return;
+    inFlight.current = true;
+    // The request's key is stored with the draft before it is sent, so a retry, a reload or Back while
+    // the AI writes sends the same key and gets the journey already written instead of a second one.
     const current = latest.current.request_id ? latest.current : update({ request_id: crypto.randomUUID() });
-    // Writing failed: back to the step that fixes or retries it, every answer kept. The failure
-    // state of this screen is not drawn yet.
-    const leave = (path: string) => {
-      if (mounted.current) router.replace(path);
+    // A failure that another step must fix leads there; any other failure stays here, answers kept.
+    const fail = (path: string | null) => {
+      if (!mounted.current) return;
+      if (path) router.replace(path);
+      else setWriting("failed");
     };
-    if (!current.choices) return leave(stepPath(flow, "setup"));
     try {
+      if (!current.choices) {
+        if (mounted.current) router.replace(stepPath(flow, "setup"));
+        return;
+      }
       if (flow === "first" && current.about) {
         const text = composeProfileText(current.goals, current.about);
-        if (text !== profile?.text) {
+        if (text !== savedProfile.current) {
           const normalized = await send("/api/persona/normalize", "POST", { raw_text: text });
-          if (!normalized.ok) return leave(pathAfterFailure(flow, "profile", normalized.status, errorCode(normalized)));
+          if (!normalized.ok) return fail(failureRedirect(flow, "profile", normalized.status, errorCode(normalized)));
           const saved = await send("/api/persona", "PUT", { raw_text: text, persona: normalized.data.persona });
-          if (!saved.ok) return leave(pathAfterFailure(flow, "profile", saved.status, errorCode(saved)));
+          if (!saved.ok) return fail(failureRedirect(flow, "profile", saved.status, errorCode(saved)));
+          savedProfile.current = text;
         }
       }
       // Only the first journey sets the account's time zone (owner, 2026-11-30): a later journey started
       // while travelling must not move the days and reminder of the journeys already running.
       const timezone = flow === "first" ? browserTimezone() : null;
       const created = await send("/api/journeys", "POST", journeyRequestBody(current, current.choices, timezone));
-      if (!created.ok) return leave(pathAfterFailure(flow, "journey", created.status, errorCode(created)));
+      if (!created.ok) return fail(failureRedirect(flow, "journey", created.status, errorCode(created)));
       const journey = created.data.journey as { id?: unknown } | undefined;
       // Day 1's script is written ahead, so Prep can show it at once (as the earlier onboarding did).
       if (typeof journey?.id === "string") {
@@ -126,12 +160,16 @@ export function OnbCheckScreen({ flow, profile }: { flow: JourneyFlow; profile: 
           .catch(() => undefined);
       }
       clear();
-      setWritten(true);
-      if (mounted.current) router.replace(stepPath(flow, "ready"));
+      if (!mounted.current) return;
+      setWriting("written");
+      router.replace(stepPath(flow, "ready"));
     } catch {
-      leave(stepPath(flow, "setup"));
+      // No connection: the answers are still in this tab, so the failure offers to try again.
+      fail(null);
+    } finally {
+      inFlight.current = false;
     }
-  }, [clear, flow, latest, profile, router, update]);
+  }, [clear, flow, latest, router, update]);
 
   useEffect(() => {
     if (!loaded || started.current) return;
@@ -148,7 +186,13 @@ export function OnbCheckScreen({ flow, profile }: { flow: JourneyFlow; profile: 
     // With no setup in this tab at all (the address opened on its own) the device check runs alone.
   }, [flow, latest, loaded, profile, router, writeJourney]);
 
-  const progress = written ? 100 : Math.min(WRITING_CAP, Math.round((elapsed * 100) / WRITING_SECONDS));
+  function writeAgain() {
+    setElapsed(0);
+    setWriting("writing");
+    void writeJourney();
+  }
+
+  const progress = writing === "written" ? 100 : Math.min(WRITING_CAP, Math.round((elapsed * 100) / WRITING_SECONDS));
   const minutes = String(Math.floor(elapsed / 60) % 100).padStart(2, "0");
   const seconds = String(elapsed % 60).padStart(2, "0");
 
@@ -166,10 +210,12 @@ export function OnbCheckScreen({ flow, profile }: { flow: JourneyFlow; profile: 
           return;
         }
         opened = media;
+        setBlocked(false);
         setStream(media);
       })
-      .catch(() => {
-        // Blocked or missing devices leave their checks waiting; that state is not drawn yet.
+      .catch((cause: unknown) => {
+        // A refusal shows the blocked state. A missing or busy device has no board, so its checks wait.
+        if (!disposed && cause instanceof DOMException && REFUSALS.has(cause.name)) setBlocked(true);
       });
     return () => {
       disposed = true;
@@ -177,17 +223,7 @@ export function OnbCheckScreen({ flow, profile }: { flow: JourneyFlow; profile: 
       setStream(null);
       setCameraOn(false);
     };
-  }, [mode]);
-
-  useEffect(() => {
-    streamRef.current = stream;
-    if (videoRef.current) videoRef.current.srcObject = stream;
-  }, [stream]);
-
-  const attachVideo = useCallback((element: HTMLVideoElement | null) => {
-    videoRef.current = element;
-    if (element) element.srcObject = streamRef.current;
-  }, []);
+  }, [mode, asks]);
 
   useEffect(() => {
     if (!stream || typeof window.AudioContext !== "function") return;
@@ -241,57 +277,162 @@ export function OnbCheckScreen({ flow, profile }: { flow: JourneyFlow; profile: 
   const now = words[wordsRead];
   const ahead = words.slice(wordsRead + 1).join(" ");
 
-  return (
-    <div className="s30 phone is-studio phone-column">
+  // ------------------------------------------------ The two layouts
+
+  const prompter = (
+    <>
+      {said && <span className="said">{said}</span>}
+      {said && now ? " " : null}
+      {now && <span className="now">{now}</span>}
+      {ahead ? ` ${ahead}` : null}
+    </>
+  );
+
+  // Only one layout is shown once the page runs, so the stream goes to one picture at a time.
+  const video = mode === "video" && !blocked && (
+    <video
+      ref={(element) => {
+        if (element && element.srcObject !== stream) element.srcObject = stream;
+      }}
+      className="cam-fig"
+      style={LIVE_VIDEO}
+      autoPlay
+      muted
+      playsInline
+      aria-hidden="true"
+      onPlaying={() => setCameraOn(true)}
+    />
+  );
+
+  const checks = (
+    <>
+      <li><Mark done={cameraOn} />Camera is on</li>
+      <li><Mark done={micClear} />Mic is clear<svg className="wave" viewBox="0 0 240 28" preserveAspectRatio="none" aria-hidden="true"><path d="M4 12v4M20 6v16M36 4v20M52 11v6M68 3v22M84 12v4M100 10v8M116 8v12M132 4v20M148 7v14M164 6v16M180 3v22M196 11v6M212 10v8M228 9v10"></path></svg></li>
+      <li><Mark done={followed} />Text follows your voice</li>
+    </>
+  );
+
+  // The progress line, or once writing failed, the failure and that the answers are kept.
+  const status = (gaps: { writing: string; failed: string }): ReactNode => writing === "failed" ? (
+    <section className="stack" style={{ "--gap": gaps.failed }}>
+      <h1 className="title">The AI couldn’t write your journey.</h1>
+      <p className="small muted">Your answers are saved.</p>
+    </section>
+  ) : (
+    <section className="stack" style={{ "--gap": gaps.writing }}>
+      <div className="row between">
+        <h1 className="title">The AI is writing your journey</h1>
+        <span className="timecode digits" role="timer" aria-label={`${minutes}:${seconds}`}>
+          <b>{minutes[0]}</b><b>{minutes[1]}</b>:<b>{seconds[0]}</b><b>{seconds[1]}</b>
+        </span>
+      </div>
+      <Meter
+        value={progress}
+        label="Journey writing progress"
+        progress={{ now: progress, max: 100 }}
+        fillStyle={{ background: "var(--accent-text)" }}
+      />
+    </section>
+  );
+
+  const blockedLine = (id: string, gap: string) => (
+    <div className="stack" style={{ "--gap": gap }}>
+      <h2 id={id} className="title">Camera and mic are blocked.</h2>
+      <p className="small muted">Allow them in your browser settings.</p>
+    </div>
+  );
+  const askAgain = <button className="btn btn-line btn-block" type="button" onClick={() => setAsks((count) => count + 1)}>Try again</button>;
+
+  const modes = <Seg options={MODES} value={mode} onChange={setMode} label="Recording mode" />;
+
+  // While writing, the action shows its progress and moves on by itself; after a failure it retries.
+  const action = writing === "failed" ? (
+    <button className="btn btn-air btn-lg btn-block" type="button" onClick={writeAgain}>Try again</button>
+  ) : (
+    <a
+      className="btn btn-line btn-block"
+      href={stepPath(flow, "ready")}
+      aria-disabled="true"
+      style={{ color: "var(--ink-3)", cursor: "default" }}
+      onClick={(event: MouseEvent<HTMLAnchorElement>) => event.preventDefault()}
+    >
+      {`Writing your journey ${progress}%`}
+    </a>
+  );
+
+  const phone = (
+    <div className="s30 phone is-studio only-phone">
       <AppBar />
       <Rundown steps={SETUP_STEPS} current={SETUP_STEPS.length} label="All 3 setup steps done" />
 
       <main className="screen" style={{ "--gap": "14px", padding: "20px 20px 20px" }}>
-        <section className="stack" style={{ "--gap": "10px" }}>
-          <div className="row between">
-            <h1 className="title">The AI is writing your journey</h1>
-            <span className="timecode digits" role="timer" aria-label={`${minutes}:${seconds}`}>
-              <b>{minutes[0]}</b><b>{minutes[1]}</b>:<b>{seconds[0]}</b><b>{seconds[1]}</b>
-            </span>
-          </div>
-          <Meter
-            value={progress}
-            label="Journey writing progress"
-            progress={{ now: progress, max: 100 }}
-            fillStyle={{ background: "var(--accent-text)" }}
-          />
-        </section>
+        {status({ writing: "10px", failed: "4px" })}
 
         <div className="cam grow" style={{ minHeight: "0" }}>
-          <svg className="cam-fig" viewBox="0 0 100 100" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><ellipse cx="50" cy="38" rx="12.5" ry="15"></ellipse><rect x="45" y="50" width="10" height="13"></rect><path d="M10 100C10 77 27 62 50 62s40 15 40 38z"></path></svg>
-          {mode === "video" && (
-            <video ref={attachVideo} className="cam-fig" style={LIVE_VIDEO} autoPlay muted playsInline aria-hidden="true" onPlaying={() => setCameraOn(true)} />
+          {blocked ? (
+            <>
+              <span className="over cam-off" role="img" aria-label="No camera picture"><CameraOffIcon /></span>
+              <section className="over chk-off" style={CHECKS_STYLE} aria-labelledby="chk-blocked">
+                {blockedLine("chk-blocked", "4px")}
+                {askAgain}
+              </section>
+            </>
+          ) : (
+            <>
+              <svg className="cam-fig" viewBox="0 0 100 100" preserveAspectRatio="xMidYMax slice" aria-hidden="true">{FIGURE}</svg>
+              {video}
+              <p className="over prompter" style={PROMPTER_STYLE}>{prompter}</p>
+              <ul className="over chk" style={CHECKS_STYLE} aria-label="Device check">{checks}</ul>
+            </>
           )}
-          <p className="over prompter" style={PROMPTER_STYLE}>
-            {said && <span className="said">{said}</span>}
-            {said && now ? " " : null}
-            {now && <span className="now">{now}</span>}
-            {ahead ? ` ${ahead}` : null}
-          </p>
-          <ul className="over chk" style={{ left: "10px", right: "10px", bottom: "10px" }} aria-label="Device check">
-            <li><Mark done={cameraOn} />Camera is on</li>
-            <li><Mark done={micClear} />Mic is clear<svg className="wave" viewBox="0 0 240 28" preserveAspectRatio="none" aria-hidden="true"><path d="M4 12v4M20 6v16M36 4v20M52 11v6M68 3v22M84 12v4M100 10v8M116 8v12M132 4v20M148 7v14M164 6v16M180 3v22M196 11v6M212 10v8M228 9v10"></path></svg></li>
-            <li><Mark done={followed} />Text follows your voice</li>
-          </ul>
         </div>
 
-        <Seg options={MODES} value={mode} onChange={setMode} label="Recording mode" />
-
-        <a
-          className="btn btn-line btn-block"
-          href={stepPath(flow, "ready")}
-          aria-disabled="true"
-          style={{ color: "var(--ink-3)", cursor: "default" }}
-          onClick={(event) => event.preventDefault()}
-        >
-          {`Writing your journey ${progress}%`}
-        </a>
+        {modes}
+        {action}
       </main>
     </div>
   );
+
+  // The large screen: the studio's camera stage, with the checklist in the side panel.
+  const desk = (
+    <div className="s30 is-studio only-desk">
+      <div className="oc-shell">
+        <SetupTop current={SETUP_STEPS.length} label="All 3 setup steps done" />
+
+        <main className="oc-body">
+          <section className="cam oc-stage" aria-label="Your camera">
+            {blocked ? (
+              <span className="over oc-off" role="img" aria-label="No camera picture"><CameraOffIcon /></span>
+            ) : (
+              <>
+                <svg className="cam-fig" style={{ inset: "auto 0 0 0", height: "70%" }} viewBox="0 0 100 100" preserveAspectRatio="xMidYMax meet" aria-hidden="true">{FIGURE}</svg>
+                {video}
+                <p className="over prompter oc-prompter">{prompter}</p>
+              </>
+            )}
+          </section>
+
+          <aside className="oc-rail" aria-label="Device check">
+            {status({ writing: "12px", failed: "6px" })}
+
+            {blocked ? (
+              <section className="stack oc-mid" style={{ "--gap": "18px" }} aria-labelledby="oc-blocked">
+                {blockedLine("oc-blocked", "6px")}
+                {askAgain}
+              </section>
+            ) : (
+              <ul className="oc-list oc-mid" aria-label="Device check">{checks}</ul>
+            )}
+
+            <div className="stack oc-controls" style={{ "--gap": "14px" }}>
+              {modes}
+              {action}
+            </div>
+          </aside>
+        </main>
+      </div>
+    </div>
+  );
+
+  return byWidth(wide, phone, desk);
 }

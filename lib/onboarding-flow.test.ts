@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  ABOUT_QUESTIONS, CODE_LENGTH, EMPTY_ANSWERS, EMPTY_DRAFT, SCRIPT_LANGUAGES, composeProfileText, defaultChoices,
-  enterDigits, firstMissingAnswer, journeyRequestBody, missingStep, parseDraft, parseProfileText, pathAfterFailure,
-  pathAfterSignIn, profileTextFits, safeNextPath, stepPath, type AboutAnswers, type JourneyDraft,
+  ABOUT_QUESTIONS, CODE_LENGTH, CODE_TRIES, EMPTY_ANSWERS, EMPTY_DRAFT, RESEND_SECONDS, SCRIPT_LANGUAGES,
+  composeProfileText, defaultChoices, enterDigits, failureRedirect, firstMissingAnswer, journeyRequestBody, missingStep,
+  parseDraft, parseProfileText, pathAfterSignIn, profileTextFits, refusedCode, retryAfterSeconds, safeNextPath,
+  sendsAtOnce, stepPath, type AboutAnswers, type JourneyDraft,
 } from "./onboarding-flow";
 import { journeyCreateSchema } from "./schemas";
 
@@ -144,21 +145,28 @@ describe("journeyRequestBody", () => {
   });
 });
 
-describe("pathAfterFailure", () => {
+describe("failureRedirect", () => {
   it("opens the upgrade screen when Free has no free slot", () => {
-    expect(pathAfterFailure("new", "journey", 402, "journey_limit")).toBe("/pro");
+    expect(failureRedirect("new", "journey", 402, "journey_limit")).toBe("/pro");
   });
 
   it("returns refused profile answers to About", () => {
-    expect(pathAfterFailure("first", "profile", 400, "invalid_persona_length")).toBe("/onboarding/about");
-    expect(pathAfterFailure("new", "journey", 400, "persona_required")).toBe("/onboarding/about");
+    expect(failureRedirect("first", "profile", 400, "invalid_persona_length")).toBe("/onboarding/about");
+    expect(failureRedirect("new", "journey", 400, "persona_required")).toBe("/onboarding/about");
   });
 
-  it("returns everything else to the setup screen of the same flow", () => {
-    expect(pathAfterFailure("first", "profile", 503, "ai_unavailable")).toBe("/onboarding/setup");
-    expect(pathAfterFailure("first", "journey", 503, "ai_unavailable")).toBe("/onboarding/setup");
-    expect(pathAfterFailure("new", "journey", 429, "ai_rate_limited")).toBe("/journeys/new/setup");
-    expect(pathAfterFailure("new", "journey", 0, null)).toBe("/journeys/new/setup");
+  it("returns a lost session to the setup step, which asks to sign in", () => {
+    expect(failureRedirect("first", "journey", 401, "unauthorized")).toBe("/onboarding/setup");
+    expect(failureRedirect("new", "profile", 401, "unauthorized")).toBe("/journeys/new/setup");
+  });
+
+  it("keeps the device check, with its failure and Try again, for everything else", () => {
+    expect(failureRedirect("first", "profile", 503, "ai_unavailable")).toBeNull();
+    expect(failureRedirect("first", "profile", 429, "ai_rate_limited")).toBeNull();
+    expect(failureRedirect("first", "journey", 503, "ai_unavailable")).toBeNull();
+    expect(failureRedirect("new", "journey", 502, "ai_request_failed")).toBeNull();
+    expect(failureRedirect("new", "journey", 429, "ai_rate_limited")).toBeNull();
+    expect(failureRedirect("new", "journey", 500, null)).toBeNull();
   });
 });
 
@@ -233,6 +241,62 @@ describe("enterDigits", () => {
   it("clears the box when nothing usable was typed", () => {
     expect(enterDigits(["4", "8", "", "", "", ""], 1, "")).toEqual({ digits: ["4", "", "", "", "", ""], focus: 1 });
     expect(enterDigits(["4", "8", "", "", "", ""], 1, "x")).toEqual({ digits: ["4", "", "", "", "", ""], focus: 1 });
+  });
+});
+
+describe("sendsAtOnce", () => {
+  const empty = Array<string>(CODE_LENGTH).fill("");
+  const full = ["4", "8", "1", "9", "2", "0"];
+
+  it("sends a code once its last empty box is filled", () => {
+    expect(sendsAtOnce(["4", "8", "1", "9", "2", ""], full, "0")).toBe(true);
+    expect(sendsAtOnce(["4", "8", "", "9", "2", "0"], full, "1")).toBe(true);
+    expect(sendsAtOnce(empty, ["4", "", "", "", "", ""], "4")).toBe(false);
+  });
+
+  it("sends a whole code pasted or filled in at once, even over a full code", () => {
+    expect(sendsAtOnce(empty, full, "481 920")).toBe(true);
+    expect(sendsAtOnce(full, ["4", "8", "1", "9", "0", "2"], "481902")).toBe(true);
+  });
+
+  it("waits for Confirm when a digit of a full code changes", () => {
+    expect(sendsAtOnce(full, ["4", "8", "1", "9", "0", "0"], "0")).toBe(false);
+    expect(sendsAtOnce(full, ["7", "8", "1", "9", "2", "0"], "7")).toBe(false);
+  });
+});
+
+describe("refusedCode", () => {
+  it("keeps a wrong code to be fixed while tries are left", () => {
+    expect(refusedCode("invalid_code", 1)).toBe("wrong");
+    expect(refusedCode("invalid_code", CODE_TRIES - 1)).toBe("wrong");
+  });
+
+  it("asks for a new code once the code expired or its five tries are spent", () => {
+    expect(CODE_TRIES).toBe(5);
+    expect(refusedCode("code_expired", 0)).toBe("expired");
+    expect(refusedCode("code_expired", 2)).toBe("expired");
+    expect(refusedCode("invalid_code", CODE_TRIES)).toBe("expired");
+  });
+
+  it("says nothing about the code for other refusals", () => {
+    expect(refusedCode(null, 1)).toBeNull();
+    expect(refusedCode("unauthorized", 1)).toBeNull();
+  });
+});
+
+describe("retryAfterSeconds", () => {
+  it("waits as long as the request route says", () => {
+    expect(retryAfterSeconds({ error: "rate_limited", retry_after: 24 })).toBe(24);
+    expect(retryAfterSeconds({ error: "rate_limited", retry_after: 1 })).toBe(1);
+  });
+
+  it("waits the whole interval without a usable value", () => {
+    expect(RESEND_SECONDS).toBe(30);
+    expect(retryAfterSeconds({ error: "rate_limited" })).toBe(30);
+    expect(retryAfterSeconds({ retry_after: 0 })).toBe(30);
+    expect(retryAfterSeconds({ retry_after: 2.5 })).toBe(30);
+    expect(retryAfterSeconds({ retry_after: "24" })).toBe(30);
+    expect(retryAfterSeconds(null)).toBe(30);
   });
 });
 
