@@ -17,6 +17,8 @@ export type JourneyOptions = {
   reminder_hour?: number;
   /** The browser's time zone; the account's is kept when absent. */
   timezone?: string;
+  /** The browser's key for this request: sent again, it returns the journey already written. */
+  request_id?: string;
 };
 
 export type CreatedJourney = {
@@ -50,6 +52,20 @@ function isTimezone(value: string): boolean {
   }
 }
 
+/** The journey a request with this key already wrote, as the request returned it then. */
+async function journeyForRequest(db: D1Database, userId: string, requestId: string): Promise<CreatedJourney | null> {
+  const plan = await db.prepare(
+    "SELECT id, name, start_date, days, take_seconds, language FROM plans WHERE user_id = ? AND request_id = ?",
+  ).bind(userId, requestId).first<Omit<CreatedJourney, "weeks">>();
+  if (!plan) return null;
+  const titles = await db.prepare(
+    "SELECT week_number, MIN(week_title) AS title FROM plan_days WHERE plan_id = ? GROUP BY week_number",
+  ).bind(plan.id).all<{ week_number: number; title: string }>();
+  const titleOf = new Map(titles.results.map((row) => [row.week_number, row.title]));
+  const weeks = weekRanges(plan.days as JourneyDays).map((range) => ({ ...range, title: titleOf.get(range.week_number) ?? "" }));
+  return { ...plan, weeks };
+}
+
 /**
  * Writes a new journey with the AI (its name, week titles, and a title and skill for every day) and
  * stores it, starting today in the person's time zone. Free accounts run one journey at a time; the
@@ -59,6 +75,11 @@ export async function createJourney(user: AppUser, options: JourneyOptions): Pro
   const timezone = options.timezone?.trim() || user.timezone;
   if (!isTimezone(timezone)) return { ok: false, status: 400, error: "invalid_timezone" };
   const db = appEnv().DB;
+  const requestId = options.request_id ?? null;
+  if (requestId) {
+    const written = await journeyForRequest(db, user.id, requestId);
+    if (written) return { ok: true, journey: written };
+  }
   const personaRow = await db.prepare("SELECT profile_json FROM personas WHERE user_id = ?")
     .bind(user.id).first<{ profile_json: string }>();
   let persona: unknown;
@@ -101,12 +122,14 @@ export async function createJourney(user: AppUser, options: JourneyOptions): Pro
   const unlimited = isPro(user, at.getTime()) ? 1 : 0;
   const results = await db.batch([
     db.prepare(
-      `INSERT INTO plans(id, user_id, name, goals, days, take_seconds, language, focus, start_date, status, created_at)
-       SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?
-       WHERE ? = 1 OR (SELECT COUNT(*) FROM plans WHERE user_id = ? AND status = 'active') < ?`,
+      `INSERT INTO plans(id, user_id, name, goals, days, take_seconds, language, focus, start_date, status, created_at, request_id)
+       SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?
+       WHERE (? = 1 OR (SELECT COUNT(*) FROM plans WHERE user_id = ? AND status = 'active') < ?)
+         AND (? IS NULL OR NOT EXISTS (SELECT 1 FROM plans WHERE user_id = ? AND request_id = ?))`,
     ).bind(
       id, user.id, outline.name, JSON.stringify(options.goals), options.days, options.take_seconds,
-      options.language, options.focus, startDate, at.getTime(), unlimited, user.id, FREE_ACTIVE_JOURNEYS,
+      options.language, options.focus, startDate, at.getTime(), requestId, unlimited, user.id, FREE_ACTIVE_JOURNEYS,
+      requestId, user.id, requestId,
     ),
     db.prepare(
       `INSERT INTO plan_days(plan_id, day_number, week_number, week_title, title, goal)
@@ -127,7 +150,11 @@ export async function createJourney(user: AppUser, options: JourneyOptions): Pro
       id,
     ),
   ]);
-  if (!results[0]?.meta.changes) return { ok: false, status: 402, error: "journey_limit" };
+  if (!results[0]?.meta.changes) {
+    // Either the same request finished first (a reload while this one was writing), or Free's limit.
+    const written = requestId ? await journeyForRequest(db, user.id, requestId) : null;
+    return written ? { ok: true, journey: written } : { ok: false, status: 402, error: "journey_limit" };
+  }
   return {
     ok: true,
     journey: {

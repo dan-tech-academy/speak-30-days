@@ -69,6 +69,7 @@ export const journeyCreateSchema = z.object({
   reminder_enabled: z.boolean().optional(),
   reminder_hour: z.number().int().min(0).max(23).optional(),
   timezone: z.string().trim().min(1).max(80).optional(),
+  request_id: z.string().uuid().optional(),
 }).strict();
 export type JourneyCreateInput = z.infer<typeof journeyCreateSchema>;
 
