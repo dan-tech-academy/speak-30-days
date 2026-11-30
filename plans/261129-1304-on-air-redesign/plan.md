@@ -1,6 +1,6 @@
 # Speak 30 Days — redesign
 
-Status: owner decisions of 2026-11-30 drawn on 33 artboards (persona Dan, plan options, VietQR for Vietnam IPs only, shorter landing headlines, wordmark 30speaks.app, no price inside buttons; canvas version 26); waiting for the owner's review · Branch: `claude/friendly-einstein-y2swef` · Started 2026-11-29
+Status: owner decisions of 2026-11-30 drawn on 33 artboards (persona Dan, plan options, VietQR for Vietnam IPs only, shorter landing headlines, wordmark 30speaks.app, no price inside buttons, animated switches; canvas version 27); waiting for the owner's review · Branch: `claude/friendly-einstein-y2swef` · Started 2026-11-29
 Canvas: https://claude.ai/artifact/UEr6Hr8uNeLaxPmEvbQRsn (private to the owner)
 
 ## Outcome
@@ -18,6 +18,7 @@ A completely new UI, UX and content design for Speak 30 Days, presented on a des
 - **Confirmed on 2026-11-30**: the plan options (days, take length) are open to Free and Pro alike, because Pro only adds the AI features and a larger quota; the time zone is detected, not asked during setup; the landing page headlines are short and go straight to the point.
 - **Brand (comment on the canvas, 2026-11-30)**: the wordmark is "30speaks.app" in place of "Speak 30 Days" on every artboard: app bars, navigation, footers, mail sender and subject, the share card. The red dot before it stays. The share card no longer repeats the domain in its corner, since the wordmark is the domain. The repository, the plan folder and this plan keep the working name Speak 30 Days.
 - **Buttons (comment on the canvas, 2026-11-30)**: an action button never repeats a price; the price is stated once, above it.
+- **Motion (comment on the canvas, 2026-11-30)**: a switch animates. The thumb of a segmented control slides to the new choice, and content that depends on it swaps in place: the outgoing value slides away and fades while the new one slides in. Drawn on the period switch of `Pricing` and `Pro` (price, period, VietQR line, terms) and on the two switches of `OnbSetup`. The kit classes are `seg is-slide` with a `seg-thumb`, and `swap`; both stand still under `prefers-reduced-motion`.
 - Kept without asking: the prices and Free/Pro packaging decided on 2026-11-29 (`docs/business-model.md`), phone first. The earlier "Vietnamese first" is superseded by the English-only decision.
 
 ## Constraints
