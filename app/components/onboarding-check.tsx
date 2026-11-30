@@ -3,16 +3,14 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import {
-  composeProfileText, failureRedirect, journeyRequestBody, missingStep, stepPath, type JourneyFlow,
+  checkLine, composeProfileText, failureRedirect, journeyRequestBody, missingStep, setupBar, stepPath, type JourneyFlow,
 } from "@/lib/onboarding-flow";
 import { tokenizeScript } from "@/lib/script-align";
 import { useJourneyDraft } from "./onboarding-draft";
-import { byWidth, SetupTop, useWideLayout } from "./onboarding-layout";
+import { byWidth, SetupPhoneTop, SetupTop, useWideLayout } from "./onboarding-layout";
 import { useVoiceFollow } from "./use-voice-follow";
-import { AppBar } from "./ui/app-bar";
 import { CheckIcon, MicIcon, VideoIcon } from "./ui/icons";
 import { Meter } from "./ui/meter";
-import { Rundown, SETUP_STEPS } from "./ui/rundown";
 import { Seg, type SegOption } from "./ui/seg";
 
 type Mode = "video" | "audio";
@@ -83,7 +81,8 @@ const FIGURE = <><ellipse cx="50" cy="38" rx="12.5" ry="15"></ellipse><rect x="4
  * earlier steps it sends the profile answers (first journey) and the journey request, and moves on to
  * Ready once the journey is written. A refused camera or microphone shows the blocked state, whose
  * "Try again" asks the browser again; a journey that could not be written shows the failure, whose
- * "Try again" sends the same request again while the device check goes on.
+ * "Try again" sends the same request again while the device check goes on. A later journey's bar has
+ * two steps, and its line starts a new journey.
  */
 export function OnbCheckScreen({ flow, profile }: { flow: JourneyFlow; profile: { text: string; name: string | null } | null }) {
   const wide = useWideLayout();
@@ -245,7 +244,7 @@ export function OnbCheckScreen({ flow, profile }: { flow: JourneyFlow; profile: 
   // ------------------------------------------------ The line read to the camera
 
   const speaker = (flow === "first" ? draft.about?.name.trim() : "") || profile?.name || "";
-  const line = speaker ? `Hello, I'm ${speaker}. This is my first day on camera.` : "Hello. This is my first day on camera.";
+  const line = checkLine(flow, speaker);
   const tokens = useMemo(() => tokenizeScript(line, LINE_LANGUAGE), [line]);
   const norms = useMemo(() => tokens.map((token) => token.norm), [tokens]);
   const follow = useVoiceFollow({ active: Boolean(stream && audioContext), audioContext, language: LINE_LANGUAGE, scriptNorms: norms, stream });
@@ -342,6 +341,7 @@ export function OnbCheckScreen({ flow, profile }: { flow: JourneyFlow; profile: 
     </div>
   );
   const askAgain = <button className="btn btn-line btn-block" type="button" onClick={() => setAsks((count) => count + 1)}>Try again</button>;
+  const bar = setupBar(flow, "check");
 
   const modes = <Seg options={MODES} value={mode} onChange={setMode} label="Recording mode" />;
 
@@ -362,8 +362,7 @@ export function OnbCheckScreen({ flow, profile }: { flow: JourneyFlow; profile: 
 
   const phone = (
     <div className="s30 phone is-studio only-phone">
-      <AppBar />
-      <Rundown steps={SETUP_STEPS} current={SETUP_STEPS.length} label="All 3 setup steps done" />
+      <SetupPhoneTop bar={bar} />
 
       <main className="screen" style={{ "--gap": "14px", padding: "20px 20px 20px" }}>
         {status({ writing: "10px", failed: "4px" })}
@@ -397,7 +396,7 @@ export function OnbCheckScreen({ flow, profile }: { flow: JourneyFlow; profile: 
   const desk = (
     <div className="s30 is-studio only-desk">
       <div className="oc-shell">
-        <SetupTop current={SETUP_STEPS.length} label="All 3 setup steps done" />
+        <SetupTop bar={bar} />
 
         <main className="oc-body">
           <section className="cam oc-stage" aria-label="Your camera">

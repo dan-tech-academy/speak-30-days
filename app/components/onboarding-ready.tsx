@@ -1,18 +1,19 @@
 import Link from "next/link";
+import { setupBar, type JourneyFlow } from "@/lib/onboarding-flow";
 import { JourneyRenameButton } from "./journey-rename-button";
-import { PhoneOrDesk, SetupTop } from "./onboarding-layout";
+import { PhoneOrDesk, SetupPhoneTop, SetupTop } from "./onboarding-layout";
 import type { ReadyView } from "./onboarding-steps";
-import { AppBar } from "./ui/app-bar";
 import { Chip } from "./ui/chip";
 import { LockIcon } from "./ui/icons";
-import { Rundown, SETUP_STEPS } from "./ui/rundown";
 
 /**
  * OnbReady and DeskOnbReady: the journey just written, its weeks, its first three days and what the AI
- * knows about the speaker. "Rename" opens the journey's rename dialog (MainRename).
+ * knows about the speaker. "Rename" opens the journey's rename dialog (MainRename). A later journey's
+ * bar has its two steps done ("Done 2 of 2").
  */
-export function OnbReadyScreen({ view }: { view: ReadyView }) {
+export function OnbReadyScreen({ flow, view }: { flow: JourneyFlow; view: ReadyView }) {
   const { journey, weeks, profile } = view;
+  const bar = setupBar(flow, "ready");
   // A journey just written has no take, which only the delete confirmation would read
   const renamed = { id: journey.id, name: journey.name, takes: 0 };
   const days = weeks.flatMap((week) => week.days);
@@ -80,8 +81,7 @@ export function OnbReadyScreen({ view }: { view: ReadyView }) {
 
   const phone = (
     <div className="s30 phone only-phone">
-      <AppBar><span className="label">Done 3 of 3</span></AppBar>
-      <Rundown steps={SETUP_STEPS} current={SETUP_STEPS.length} label="All 3 setup steps done" />
+      <SetupPhoneTop bar={bar} />
 
       <main className="screen" style={{ "--gap": "26px", paddingTop: "18px" }}>
         <section className="slate is-studio stack" style={{ "--gap": "20px", padding: "24px 22px" }} aria-labelledby="ready-title">
@@ -105,7 +105,7 @@ export function OnbReadyScreen({ view }: { view: ReadyView }) {
   const desk = (
     <div className="s30 only-desk">
       <div className="ob-page">
-        <SetupTop current={SETUP_STEPS.length} label="All 3 setup steps done" step="Done 3 of 3" />
+        <SetupTop bar={bar} />
 
         <main className="a-main ob-main">
           <div className="a-cols">

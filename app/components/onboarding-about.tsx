@@ -3,14 +3,12 @@
 import Link from "next/link";
 import { useRef, type ChangeEvent, type MouseEvent } from "react";
 import {
-  ABOUT_QUESTIONS, EMPTY_ANSWERS, composeProfileText, firstMissingAnswer, profileTextFits, stepPath,
+  ABOUT_QUESTIONS, EMPTY_ANSWERS, composeProfileText, firstMissingAnswer, profileTextFits, setupBar, stepPath,
   type AboutAnswers, type AboutKey,
 } from "@/lib/onboarding-flow";
 import { useJourneyDraft } from "./onboarding-draft";
-import { byWidth, SetupTop, useWideLayout } from "./onboarding-layout";
-import { AppBar } from "./ui/app-bar";
+import { byWidth, SetupPhoneTop, SetupTop, useWideLayout } from "./onboarding-layout";
 import { Fold } from "./ui/fold";
-import { Rundown, SETUP_STEPS } from "./ui/rundown";
 import { Seg } from "./ui/seg";
 
 type Field = HTMLInputElement | HTMLTextAreaElement;
@@ -99,11 +97,11 @@ export function OnbAboutScreen({ stored }: { stored: { text: string; answers: Ab
   );
 
   const next = stepPath("first", "setup");
+  const bar = setupBar("first", "about");
 
   const phone = (
     <div className="s30 phone only-phone">
-      <AppBar><span className="label">Step 2 of 3</span></AppBar>
-      <Rundown steps={SETUP_STEPS} current={1} label="Step 2 of 3" />
+      <SetupPhoneTop bar={bar} />
 
       <main className="screen" style={{ "--gap": "24px", paddingTop: "30px" }}>
         <h1 className="display d-l">Tell the AI about you.</h1>
@@ -121,7 +119,7 @@ export function OnbAboutScreen({ stored }: { stored: { text: string; answers: Ab
   const desk = (
     <div className="s30 only-desk">
       <div className="ob-page">
-        <SetupTop current={1} label="Step 2 of 3" step="Step 2 of 3" />
+        <SetupTop bar={bar} />
 
         <main className="a-main ob-main">
           <div className="a-cols ob-cols">
