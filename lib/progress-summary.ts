@@ -41,6 +41,15 @@ function isNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
 }
 
+/**
+ * Fillers per minute of actual speech, to one decimal. Analyses without speaking time fall back to the
+ * length of the take, and anything under a second counts as one second.
+ */
+export function fillersPerMinute(fillerCount: number, speakingMs: number | null, durationMs: number | null): number {
+  const speechMs = speakingMs && speakingMs > 0 ? speakingMs : durationMs ?? 0;
+  return Math.round(fillerCount / Math.max(speechMs, 1000) * 60_000 * 10) / 10;
+}
+
 function nextFocusFrom(value: string | null) {
   if (!value) return null;
   try {
@@ -78,8 +87,6 @@ export function buildPoints(rows: ProgressRow[]): ProgressPoint[] {
 
     seenDays.add(row.day_number);
     const durationMs = isNumber(metrics.duration_ms) ? metrics.duration_ms : row.duration_ms ?? 0;
-    // Fillers per minute of actual speech; older rows without speaking time fall back to the recording length.
-    const speechMs = isNumber(metrics.speaking_ms) && metrics.speaking_ms > 0 ? metrics.speaking_ms : durationMs;
     points.push({
       day_number: row.day_number,
       recording_id: row.id,
@@ -89,7 +96,7 @@ export function buildPoints(rows: ProgressRow[]): ProgressPoint[] {
       rate_unit: metrics.rate_unit,
       target_rate: metrics.target_rate,
       filler_count: metrics.filler_count,
-      fillers_per_min: Math.round(metrics.filler_count / Math.max(speechMs, 1000) * 60_000 * 10) / 10,
+      fillers_per_min: fillersPerMinute(metrics.filler_count, isNumber(metrics.speaking_ms) ? metrics.speaking_ms : null, durationMs),
       long_pauses: metrics.long_pauses,
       script_coverage: metrics.script_coverage,
       duration_ms: durationMs,

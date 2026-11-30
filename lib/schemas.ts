@@ -1,6 +1,9 @@
 import { z } from "zod";
+import { JOURNEY_DAYS, JOURNEY_GOAL_KEYS, MAX_FOCUS_LENGTH, MAX_JOURNEY_NAME_LENGTH, TAKE_SECONDS, weekLengths } from "./journey-rules";
 
 export const MAX_RECORDING_BYTES = 100 * 1024 * 1024;
+/** The longest journey has 90 days. */
+export const MAX_JOURNEY_DAYS = 90;
 
 export const personaSchema = z.object({
   display_name: z.string(),
@@ -17,16 +20,28 @@ export const personaSchema = z.object({
   speaking_improvements: z.array(z.string()),
 });
 
-export const planOutlineSchema = z.object({
-  days: z.array(z.object({
-    day_number: z.number().int().min(1).max(30),
-    title: z.string().min(1),
-    goal: z.string().min(1),
-  })).length(30).refine(
-    (days) => days.every((day, index) => day.day_number === index + 1),
-    "Days must be numbered 1 to 30 in order",
-  ),
-});
+const trimmedText = (max: number) => z.string().trim().min(1).max(max);
+
+/**
+ * What the AI returns for a new journey: its name, a title for each week and a title and skill for each
+ * day, sized to the journey's length.
+ */
+export function journeyOutlineSchema(days: number) {
+  const weeks = weekLengths(days).length;
+  return z.object({
+    name: trimmedText(MAX_JOURNEY_NAME_LENGTH),
+    weeks: z.array(z.object({ title: trimmedText(80) })).length(weeks),
+    days: z.array(z.object({
+      day_number: z.number().int().min(1).max(days),
+      title: trimmedText(160),
+      goal: trimmedText(300),
+    })).length(days).refine(
+      (items) => items.every((day, index) => day.day_number === index + 1),
+      `Days must be numbered 1 to ${days} in order`,
+    ),
+  });
+}
+export type JourneyOutline = z.infer<ReturnType<typeof journeyOutlineSchema>>;
 
 export const scriptSchema = z.object({ script: z.string().min(1) });
 
@@ -39,16 +54,42 @@ export const feedbackSchema = z.object({
     drill: z.string(),
   })).length(3),
   next_focus: z.string(),
+  /** One label per marked filler and long pause, in timeline order. */
+  moments: z.array(z.string()),
 });
 
-export const requestPlanSchema = z.object({
-  language: z.string().trim().min(2).max(35),
-  timezone: z.string().trim().min(1).max(80),
-  days: planOutlineSchema.shape.days,
-});
+/** Body of POST /api/journeys. The time zone is the one the browser detected; it is optional. */
+export const journeyCreateSchema = z.object({
+  goals: z.array(z.enum(JOURNEY_GOAL_KEYS)).min(1).max(JOURNEY_GOAL_KEYS.length)
+    .refine((goals) => new Set(goals).size === goals.length, "Goals must not repeat"),
+  days: z.literal(JOURNEY_DAYS),
+  take_seconds: z.literal(TAKE_SECONDS),
+  language: z.string().trim().min(2).max(35).default("en"),
+  focus: z.string().trim().max(MAX_FOCUS_LENGTH).default(""),
+  reminder_enabled: z.boolean().optional(),
+  reminder_hour: z.number().int().min(0).max(23).optional(),
+  timezone: z.string().trim().min(1).max(80).optional(),
+}).strict();
+export type JourneyCreateInput = z.infer<typeof journeyCreateSchema>;
 
+/** Body of PATCH /api/journeys/[id]. */
+export const journeyRenameSchema = z.object({ name: trimmedText(MAX_JOURNEY_NAME_LENGTH) }).strict();
+
+/** Body of POST /api/recordings/[id]/self-rating. */
+export const selfRatingSchema = z.object({
+  confidence: z.number().int().min(1).max(5),
+  fluency: z.number().int().min(1).max(3),
+  eye_contact: z.number().int().min(1).max(3),
+}).strict();
+export type SelfRatingInput = z.infer<typeof selfRatingSchema>;
+
+/**
+ * Body of POST /api/recordings. `plan_id` names the journey; without it the take goes to the person's
+ * most recent running journey, which keeps the one-journey recorder working.
+ */
 export const recordingCreateSchema = z.object({
-  day_number: z.number().int().min(1).max(30),
+  plan_id: z.string().trim().min(1).max(64).optional(),
+  day_number: z.number().int().min(1).max(MAX_JOURNEY_DAYS),
   kind: z.enum(["audio", "video"]),
   mime_type: z.string().max(160).regex(/^(audio|video)\/(mp4|webm|ogg)(\s*;.*)?$/i),
   size_bytes: z.number().int().positive().max(MAX_RECORDING_BYTES),

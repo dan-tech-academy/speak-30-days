@@ -116,7 +116,7 @@ export function Account({
         </div>
         <div className="storage-row">
           <span>{t("Dung lượng", "Storage")}</span>
-          <span className="muted">{formatBytes(viewer.storage_used_bytes, locale)} / {formatBytes(viewer.storage_quota_bytes, locale)}</span>
+          <span className="muted">{formatBytes(viewer.storage_used_bytes)} / {formatBytes(viewer.storage_quota_bytes)}</span>
         </div>
         <div className={`meter${usage >= 0.8 ? " is-warn" : ""}`}><span style={{ width: `${usage * 100}%` }} /></div>
       </section>
@@ -198,7 +198,7 @@ export function Account({
           <div>
             <h2 id="plan-title" className="card-title">{t("Lộ trình", "Plan")}</h2>
             <p className="muted">{plan
-              ? t(`${languageName(plan.language, locale)} · bắt đầu ${plan.start_date} · đã xong ${plan.completed}/${plan.total} ngày`, `${languageName(plan.language, locale)} · started ${plan.start_date} · ${plan.completed}/${plan.total} days done`)
+              ? t(`${languageName(plan.language)} · bắt đầu ${plan.start_date} · đã xong ${plan.completed}/${plan.total} ngày`, `${languageName(plan.language)} · started ${plan.start_date} · ${plan.completed}/${plan.total} days done`)
               : t("Bạn chưa có lộ trình đang hoạt động.", "You don't have an active plan.")}</p>
           </div>
           <Link className="button button-sm button-secondary" href={plan ? "/onboarding?new=1" : "/onboarding"}>{plan ? t("Lộ trình mới", "New plan") : t("Tạo lộ trình", "Create plan")}</Link>

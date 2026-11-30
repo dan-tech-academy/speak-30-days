@@ -7,6 +7,8 @@ export const FREE_QUOTA_BYTES = 1_073_741_824;
 export const PRO_QUOTA_BYTES = 53_687_091_200;
 /** Free accounts get AI feedback (transcription, metrics and coaching) on this many recordings, lifetime. */
 export const FREE_AI_RECORDINGS = 1;
+/** Free accounts run this many journeys at a time; Pro runs any number. */
+export const FREE_ACTIVE_JOURNEYS = 1;
 
 export type BillingPlan = keyof typeof PLANS;
 
@@ -27,6 +29,7 @@ export function formatUsd(amount: number): string {
   }).format(amount);
 }
 
-export function formatVnd(amount: number, locale: "vi" | "en"): string {
-  return `${amount.toLocaleString(locale === "vi" ? "vi-VN" : "en-US")}₫`;
+/** "2,499,000₫". */
+export function formatVnd(amount: number): string {
+  return `${amount.toLocaleString("en-US")}₫`;
 }

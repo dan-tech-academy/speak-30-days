@@ -1,72 +1,59 @@
-export type ReminderEmailKind = "daily" | "streak_risk";
+/** A journey listed in the reminder: its name and the day that waits ("Day 9: <title>"). */
+export type ReminderEmailJourney = { name: string; day_number: number; day_title: string };
 
+export type ReminderEmail = { subject: string; text: string; html: string };
+
+/** "2 takes are waiting today"; "1 take is waiting today" when one journey waits. */
+export function reminderSubject(waiting: number): string {
+  return waiting === 1 ? "1 take is waiting today" : `${waiting} takes are waiting today`;
+}
+
+/**
+ * The daily reminder: one block per waiting journey, the action "Open today" and the link
+ * "Turn off reminders". The HTML follows the order of the Emails artboard.
+ */
 export function buildReminderEmail({
-  locale,
-  kind,
-  dayNumber,
-  dayTitle,
-  streak,
+  journeys,
   appUrl,
   unsubscribeUrl,
 }: {
-  locale: "vi" | "en";
-  kind: ReminderEmailKind;
-  dayNumber: number;
-  dayTitle: string;
-  streak: number;
+  journeys: ReminderEmailJourney[];
   appUrl: string;
   unsubscribeUrl: string;
-}): { subject: string; text: string; html: string } {
-  const baseUrl = appUrl.replace(/\/+$/, "");
-  const ctaUrl = `${baseUrl}/day/${dayNumber}`;
-  const copy = locale === "vi"
-    ? {
-        subject: kind === "daily"
-          ? `Ngày ${dayNumber}: ${dayTitle} — 90 giây hôm nay nhé`
-          : `Đừng để mất chuỗi ${streak} ngày 🔥`,
-        message: kind === "daily"
-          ? `Ngày ${dayNumber}: ${dayTitle} đã sẵn sàng. Dành 90 giây hôm nay để tiếp tục lộ trình.`
-          : `Ngày ${dayNumber}: ${dayTitle}. Bạn đang có chuỗi ${streak} ngày. Luyện tập hôm nay để giữ nhịp.`,
-        cta: "Bắt đầu luyện tập",
-        footer: "Đổi giờ nhắc trong trang Tài khoản.",
-        unsubscribe: "Tắt email nhắc tập",
-      }
-    : {
-        subject: kind === "daily"
-          ? `Day ${dayNumber}: ${dayTitle} — your 90 seconds today`
-          : `Keep your ${streak}-day streak alive 🔥`,
-        message: kind === "daily"
-          ? `Day ${dayNumber}: ${dayTitle} is ready. Spend 90 seconds today to keep your plan moving.`
-          : `Day ${dayNumber}: ${dayTitle}. You have a ${streak}-day streak. Practice today to keep it going.`,
-        cta: "Start practicing",
-        footer: "Change the reminder time on your account page.",
-        unsubscribe: "Turn off practice reminders",
-      };
+}): ReminderEmail {
+  if (journeys.length === 0) throw new RangeError("A reminder lists at least one waiting journey");
+  const todayUrl = `${appUrl.replace(/\/+$/, "")}/today`;
+  const dayLine = (journey: ReminderEmailJourney) => `Day ${journey.day_number}: ${journey.day_title}`;
   const text = [
-    copy.message,
-    `${copy.cta}: ${ctaUrl}`,
-    copy.footer,
-    `${copy.unsubscribe}: ${unsubscribeUrl}`,
+    ...journeys.map((journey) => `${journey.name}\n${dayLine(journey)}`),
+    `Open today: ${todayUrl}`,
+    `Turn off reminders: ${unsubscribeUrl}`,
   ].join("\n\n");
-  const html = `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f5f7f2;font-family:Arial,sans-serif;color:#17231f;">
+  const tiles = journeys.map((journey) => `
+        <tr><td style="padding:0 0 12px;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#000000;border-radius:24px;">
+            <tr><td style="padding:20px 22px;">
+              <p style="margin:0 0 6px;color:#f5f5f7;font-size:21px;line-height:1.2;font-weight:700;">${escapeHtml(journey.name)}</p>
+              <p style="margin:0;color:#a1a1a6;font-size:14px;line-height:1.4;">${escapeHtml(dayLine(journey))}</p>
+            </td></tr>
+          </table>
+        </td></tr>`).join("");
+  const html = `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#f5f5f7;font-family:'Be Vietnam Pro',Arial,sans-serif;color:#1d1d1f;">
   <tr><td align="center" style="padding:32px 16px;">
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;background-color:#ffffff;border-radius:16px;">
-      <tr><td style="padding:32px;">
-        <h1 style="margin:0 0 16px;color:#26774b;font-size:24px;line-height:1.3;">Speak 30 Days</h1>
-        <p style="margin:0 0 24px;font-size:16px;line-height:1.6;">${escapeHtml(copy.message)}</p>
-        <table role="presentation" cellspacing="0" cellpadding="0" border="0">
-          <tr><td align="center" bgcolor="#26774b" style="border-radius:10px;">
-            <a href="${escapeHtml(ctaUrl)}" style="display:inline-block;padding:14px 22px;color:#ffffff;text-decoration:none;font-weight:bold;">${escapeHtml(copy.cta)}</a>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;background-color:#ffffff;border-radius:28px;">
+      <tr><td style="padding:28px;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+          <tr><td style="padding:0 0 20px;font-size:16px;font-weight:700;color:#1d1d1f;">30speaks.app</td></tr>${tiles}
+          <tr><td style="padding:8px 0 20px;">
+            <a href="${escapeHtml(todayUrl)}" style="display:block;padding:15px 22px;border-radius:999px;background-color:#0071e3;color:#ffffff;text-align:center;text-decoration:none;font-size:16px;font-weight:600;">Open today</a>
           </td></tr>
+          <tr><td style="font-size:12.5px;line-height:1.5;"><a href="${escapeHtml(unsubscribeUrl)}" style="color:#0066cc;text-decoration:none;">Turn off reminders</a></td></tr>
         </table>
-        <p style="margin:28px 0 8px;color:#526257;font-size:13px;line-height:1.5;">${escapeHtml(copy.footer)}</p>
-        <p style="margin:0;color:#526257;font-size:13px;line-height:1.5;"><a href="${escapeHtml(unsubscribeUrl)}" style="color:#26774b;">${escapeHtml(copy.unsubscribe)}</a></p>
       </td></tr>
     </table>
   </td></tr>
 </table>`;
-
-  return { subject: copy.subject, text, html };
+  return { subject: reminderSubject(journeys.length), text, html };
 }
 
 function escapeHtml(value: string): string {

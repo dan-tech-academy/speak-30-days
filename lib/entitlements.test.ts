@@ -1,5 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { isPro, polarProUntilFromStatus, proSource, proUntil } from "./entitlements";
+import { activeJourneyLimit, canStartJourney, isPro, polarProUntilFromStatus, proSource, proUntil } from "./entitlements";
+
+describe("journey limit", () => {
+  const free = { polar_pro_until: null, sepay_pro_until: null };
+  const pro = { polar_pro_until: 5_000, sepay_pro_until: null };
+
+  it("lets Free run one journey at a time", () => {
+    expect(activeJourneyLimit(free, 1_000)).toBe(1);
+    expect(canStartJourney(free, 0, 1_000)).toBe(true);
+    expect(canStartJourney(free, 1, 1_000)).toBe(false);
+  });
+
+  it("lets Pro run any number of journeys", () => {
+    expect(activeJourneyLimit(pro, 1_000)).toBe(Number.POSITIVE_INFINITY);
+    expect(canStartJourney(pro, 1, 1_000)).toBe(true);
+    expect(canStartJourney(pro, 25, 1_000)).toBe(true);
+  });
+
+  it("falls back to the Free limit when Pro has ended", () => {
+    expect(canStartJourney(pro, 1, 5_000)).toBe(false);
+    expect(canStartJourney(pro, 0, 5_000)).toBe(true);
+  });
+});
 
 describe("Pro entitlements", () => {
   it("uses the later of the Polar and SePay periods", () => {

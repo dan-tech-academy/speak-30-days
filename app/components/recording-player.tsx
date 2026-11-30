@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { RecordingSummary } from "@/lib/practice-data";
 import { formatClock, formatDateTime } from "@/lib/format";
 import { useConfirm } from "./confirm-dialog";
-import { useLocale, useT } from "./app-providers";
+import { useT } from "./app-providers";
 import { FeedbackPanel } from "./feedback-panel";
 import { CameraIcon, DownloadIcon, MicrophoneIcon, SparkleIcon } from "./icons";
 
@@ -42,7 +42,6 @@ export function RecordingPlayer({
   onDeleted?: () => void;
 }) {
   const t = useT();
-  const locale = useLocale();
   const confirm = useConfirm();
   const [deleting, setDeleting] = useState(false);
   const [cleaned, setCleaned] = useState<CleanVersion | null>(null);
@@ -166,7 +165,7 @@ export function RecordingPlayer({
       <div className="take-body">
         <div className="take-meta">
           <span className="take-kind">{recording.kind === "video" ? <CameraIcon size={16} /> : <MicrophoneIcon size={16} />}{title ?? (recording.kind === "video" ? t("Bản ghi video", "Video take") : t("Bản ghi âm", "Audio take"))}</span>
-          <span className="muted" suppressHydrationWarning>{formatDateTime(recording.created_at, locale, { timeZone: timezone })}</span>
+          <span className="muted" suppressHydrationWarning>{formatDateTime(recording.created_at, timezone)}</span>
           {recording.duration_ms != null && <span className="muted">{formatClock(recording.duration_ms)}</span>}
         </div>
         <div className="take-actions">

@@ -1,5 +1,6 @@
 import { sepayConfig } from "@/lib/billing/config";
 import { isBillingPlan, PLANS } from "@/lib/billing/plans";
+import { requestCountry, vietQrAvailable } from "@/lib/country";
 import { generateVietQRUrl } from "@/lib/orders/vietqr";
 import { appEnv, getUserFromRequest, json } from "@/lib/server";
 
@@ -28,9 +29,14 @@ function orderResponse(order: OrderRow, config: NonNullable<ReturnType<typeof se
   };
 }
 
+/**
+ * Creates (or reuses) a VietQR order for Pro. Only visitors in Vietnam may pay by VietQR; everyone else
+ * gets 403 vietqr_unavailable and pays by card.
+ */
 export async function POST(request: Request) {
   const user = await getUserFromRequest(request);
   if (!user) return json({ error: "unauthorized" }, 401);
+  if (!vietQrAvailable(requestCountry(request.headers, appEnv()))) return json({ error: "vietqr_unavailable" }, 403);
 
   const body = await request.json().catch(() => null) as { plan?: unknown } | null;
   const plan = body?.plan;
