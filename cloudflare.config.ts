@@ -10,6 +10,9 @@ export default defineConfig({
     entrypoint: "vinext/server/fetch-handler",
     compatibilityDate: "2026-11-24",
     compatibilityFlags: ["nodejs_compat"],
+    // The production address. workers.dev stays on: the Polar and SePay webhooks are set to it.
+    domains: ["30s.dantech.app"],
+    workersDev: true,
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",
