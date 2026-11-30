@@ -1,6 +1,6 @@
 # Speak 30 Days — redesign
 
-Status: owner decisions of 2026-11-30 drawn on 33 artboards (persona Dan, plan options, VietQR for Vietnam IPs only, shorter landing headlines, wordmark 30speaks.app, no price inside buttons, animated switches; canvas version 27); waiting for the owner's review · Branch: `claude/friendly-einstein-y2swef` · Started 2026-11-29
+Status: being redrawn for several journeys at once (owner, 2026-11-30), together with smooth chart lines and a user-flow board; canvas version 27 is the last published state · Branch: `claude/friendly-einstein-y2swef` · Started 2026-11-29
 Canvas: https://claude.ai/artifact/UEr6Hr8uNeLaxPmEvbQRsn (private to the owner)
 
 ## Outcome
@@ -216,6 +216,42 @@ Phone artboards are 390 wide; the height is the viewport (844) or the content. `
 - **`System`** (1440). The owner's rules, the three surface sets, colours with roles, the single typeface and its scale, radii and shadows, components, the black room, data marks. Short labels only.
 - **`Emails`** (1280). Three mails, each an inbox tile and a body, under the headings "Daily reminder", "Streak reminder" and "Sign-in code". Subjects: "Your turn. Day 9: The demo that broke in front of 40 developers"; "Your 8-day streak is safe until 11:59 PM"; "481 902 is your 30speaks.app sign-in code". Bodies: a black tile with the day 9 title and its skill line, "Record Day 9", footer link "Turn off reminders"; a black tile with a large 8, "day streak" and "Safe until 11:59 PM.", "Record Day 9", one tonal tile "Busy today? A rest day keeps your streak. You have 2 left.", the same footer link; "Your sign-in code", the code "481 902" and "Valid for 10 minutes."
 
+## Several journeys at once (owner, 2026-11-30)
+
+The product lets a person run several journeys at the same time; the first three passes drew one plan at a time, as the code does today (one `active` row in `plans` per user). The owner's answers:
+
+- **Today lists every running journey.** One card per journey with its name, today's day and title, and its own record action. A journey recorded today shows its done state.
+- **Streak and rest days belong to a journey.** Each journey has its own streak and its own two rest days. There is no account-wide streak.
+- **Free runs one journey at a time, Pro any number.** On Free, "New journey" while one is running opens the upgrade screen.
+- **The speaker profile is shared.** It is asked once. A new journey asks only for its goal, days, take length, language and focus. The AI names the journey when it writes it; the person can rename it.
+
+What follows from that: the word in the interface is "journey" where it was "plan"; the tab is "Journeys"; the reminder stays one a day for the account and lists the journeys still waiting; a journey can be ended from its own screen, which frees the slot on Free.
+
+**Sample journeys (Dan is on Pro).**
+1. "Explain code on camera". Goal: build a personal brand. 30 days, 90-second takes, English. Started Nov 21: day 9 of 30, 8 days recorded, an 8-day streak, 2 of 2 rest days left, 12 takes, 17 minutes. Day 9 is "The demo that broke in front of 40 developers". All sample content above belongs to this journey.
+2. "Pitch my side project". Goal: speak up in meetings. 60 days, 60-second takes, English. Started Nov 26: day 4 of 60, 3 days recorded, a 3-day streak, 2 of 2 rest days left, 3 takes, 3 minutes. Day 4 is "The problem, in one sentence"; its skill is "Say the problem before the product."
+
+**Screens that change** (these entries replace the ones under "Screens" where they differ; board numbers after 16 move up by one):
+
+- **07 `Main`**. "Hi, Dan" with no streak beside it. One black tile per journey that still waits today, in the order above: the journey name as the headline, one line "Day 9: The demo that broke in front of 40 developers", chips "Day 9 of 30" and "8-day streak", action "Record Day 9"; the second tile reads "Pitch my side project", "Day 4: The problem, in one sentence", "Day 4 of 60", "3-day streak", "Record Day 4". Under them a tonal action "New journey" with a plus icon, linking to `OnbGoal`. No coach note and no week strip. Tab bar: Today, Journeys, Me.
+- **12 `Done`** (390×844). Title "Cut. Nice work, Dan." The first journey as a white tile in its done state: its name, "Day 9 done", chips "9-day streak" and "Day 10 opens in 5 h 12 min", link "Watch today's take". The second journey as a black tile that still waits, as on `Main`. The switch row "Remind me at 8:00 PM". Tab bar.
+- **14 `RestDay`** (390×844). Title "You missed yesterday." The tile is headed by the journey name "Explain code on camera" and holds the weekday row, the day tiles and "Rest days left" with "2 of 2". The two actions and the black tile stay; the black tile's headline is the journey name with the line "Day 9: The demo that broke in front of 40 developers".
+- **15 `Complete`**. Under "30/30": "You finished Explain code on camera." The two thumbnails stay and "Watch side by side" is gone. "Start a new journey" links to `OnbGoal`.
+- **17 `Journeys`** (new, 390 wide). App bar, title "Journeys". One white tile per running journey, linking to `Journey`: the name, "8 of 30 days" over a track, chips "8-day streak" and "2 rest days left"; then "3 of 60 days", "3-day streak", "2 rest days left". A tonal action "New journey" linking to `OnbGoal`. Tab bar with Journeys active.
+- **18 `Journey`** (was 17). A bar with the back link "Journeys". The title is the journey name. Switch "Plan" (on) and "Progress". The summary tile, the four week tiles and the day list as before. At the end two quiet actions, "Rename" and "End journey". Tab bar.
+- **19 `Progress`** (was 18). The same bar, title and switch with Progress on. No "Watch side by side". Chart lines are smooth curves that pass through every point without overshooting.
+- **20 `DayDetail`** (was 19). Back link "Journey".
+- **21 `Me`** (was 20). No plan group: journeys are managed under Journeys.
+- **22 `Pro`, 23 `ProVietnam`, 24 `VietQR`**. The comparison gains a row "Journeys at the same time" with "1" and "Unlimited".
+- **04 `OnbSetup`**. Title "Set up your journey."; the third step is named "Journey"; the action reads "Create my 30-day journey". A second journey starts at `OnbGoal` and skips `OnbAbout`.
+- **05 `OnbCheck`**. "The AI is writing your journey"; the disabled button "Writing your journey 40%".
+- **06 `OnbReady`**. The black tile's title is the journey name "Explain code on camera", with a quiet action "Rename".
+- **`Login`**. The first fact reads "A journey written for you".
+- **`Emails`**. Daily reminder: subject "2 takes are waiting today"; the body holds one black tile per waiting journey (name as headline, the line "Day 9: …") and the action "Open today". Streak reminder: subject "Your 8-day streak in Explain code on camera is safe until 11:59 PM".
+- **`Landing`, `Pricing`**. Free lists "1 journey at a time"; Pro lists "Unlimited journeys"; the comparison gains the same row.
+- **`DeskToday`**. The journey tiles sit side by side. **`DeskJourney`**. A row of pills switches the journey ("Explain code on camera" on, "Pitch my side project", "New journey"); the selected journey shows its plan and all six charts at once, with smooth lines, no "All 6 charts" link and no "Watch side by side".
+- **`Flow`** (new, its own canvas page). Live miniatures of every screen in the order a person goes through them: first time, every day, any time, new journey, upgrade, last day.
+
 ## What changes in the product
 
 | Change | Needs |
@@ -231,6 +267,7 @@ Phone artboards are 390 wide; the height is the viewport (844) or the content. `
 | Web fonts | One family, Be Vietnam Pro in weights 400 to 700, self-hosted or from Google Fonts |
 | Plan options at the start of a streak | New plan fields for the number of days (30, 60, 90), the take length in seconds (60, 90, 120) and the focus text; the script length, the pace target and the week structure follow them (`lib/speaking-rate.ts` already scales by seconds) |
 | VietQR for Vietnam IPs only | Read the visitor's country from the Cloudflare request (`request.cf.country`) on the pricing and upgrade routes; show the VietQR action only for `VN`; cards go through Polar for everyone |
+| Several journeys at once | Drop the one-active-plan index on `plans`; give a plan a name, a goal, days, take seconds and a focus; compute streak and rest days per plan; list running plans on Today and under Journeys; let a plan be renamed and ended; allow one running plan on Free and any number on Pro in `lib/entitlements.ts`; send one reminder a day that lists the plans still waiting |
 | English only | Remove the `vi` locale (`lib/locale.ts`, the locale cookie and the switch), the Vietnamese strings and the Vietnamese reminder mails; the English copy comes from the canvas |
 
 ## Canvas authoring rules
@@ -260,6 +297,7 @@ The entries under "Screens" are the copy. An artboard may carry a few strings th
 | 2b | Look redone under the owner's three rules on all 31 artboards | done (canvas version 17) |
 | 2c | English only, no eyebrows, no over-explaining, no dot separators, one path, on all 31 artboards | done (canvas version 21) |
 | 2d | Persona Dan, plan options, VietQR for Vietnam IPs only, share-card domain, proof mock | done (canvas version 22, 33 artboards) |
+| 2e | Several journeys at once, the Journeys list, smooth charts, the user-flow board | in progress |
 | 3 | Owner review and revisions | pending |
 | 4 | Apply to the web app (tokens, shell, screens, new features with migrations), in the order the owner accepts | pending |
 
