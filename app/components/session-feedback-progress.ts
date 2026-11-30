@@ -84,6 +84,8 @@ export function useFeedbackProgress(takeId: string, serverStatus: ServerStatus, 
   }, [url, router]);
 
   const request = useCallback(async () => {
+    // One request at a time: a quick second press of "Try again" sends nothing more.
+    if (postingRef.current) return;
     postingRef.current = true;
     setPhase("writing");
     setStartedAt(Date.now());
