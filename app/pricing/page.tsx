@@ -1,16 +1,12 @@
+import { headers } from "next/headers";
 import { Pricing } from "@/app/components/pricing";
-import { polarCheckoutConfig, sepayConfig } from "@/lib/billing/config";
-import { appEnv } from "@/lib/server";
+import { loadPro } from "@/lib/journeys";
+import { getCurrentUser } from "@/lib/server";
 
+// The page depends on the visitor's country (VietQR for Vietnam only) and on the session.
 export const dynamic = "force-dynamic";
 
-export default function PricingPage() {
-  const env = appEnv();
-  return (
-    <Pricing
-      polarEnabled={Boolean(polarCheckoutConfig(env))}
-      sepayEnabled={Boolean(sepayConfig(env))}
-      mediaAvailable={Boolean(env.MEDIA_WORKFLOW)}
-    />
-  );
+export default async function PricingPage() {
+  const user = await getCurrentUser();
+  return <Pricing view={loadPro(user, await headers())} />;
 }
