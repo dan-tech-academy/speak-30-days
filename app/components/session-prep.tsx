@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { formatDuration, withLabel } from "@/lib/format";
 import { scriptUnitsLabel } from "@/lib/session-format";
 import { countSpokenUnits } from "@/lib/speaking-rate";
 import { useConfirm } from "./confirm-dialog";
-import { MicIcon, RefreshIcon, VideoIcon } from "./ui/icons";
+import { ChevronLeftIcon, MicIcon, RefreshIcon, VideoIcon } from "./ui/icons";
 import { Rundown, SESSION_STEPS } from "./ui/rundown";
 import { Seg } from "./ui/seg";
 import { SessionBar } from "./ui/session-bar";
@@ -23,9 +23,9 @@ const MODES = [
 ];
 
 /**
- * Prep (drawn for the phone only): today's skill, the coach's note from the day before, the script,
- * and the choice of video or audio before "Record". On a large screen it sits in the centred phone
- * column until its large-screen board is approved.
+ * Prep: today's skill, the coach's note from the day before, the script, and the choice of video or
+ * audio before "Record". The phone markup (Prep) shows below 900px and the large-screen one (DeskPrep)
+ * from 900px; both read the same state, so the script is asked for once.
  */
 export function SessionPrep({
   journeyId,
@@ -113,70 +113,114 @@ export function SessionPrep({
     if (confirmed) void requestScript(true);
   };
 
-  const paragraphs = script.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
+  // While the script is written or rewritten, a take would be scored against a script the speaker
+  // never saw, so Record waits for it (the kit draws no disabled look, so nothing changes visually).
+  const waiting = busy || !script;
+  const record = {
+    href: `/journeys/${journeyId}/day/${dayNumber}/record?kind=${mode}`,
+    "aria-disabled": waiting ? true : undefined,
+    onClick: (event: MouseEvent<HTMLAnchorElement>) => { if (waiting) event.preventDefault(); },
+  };
+  const dayLabel = `Day ${dayNumber} of ${days}`;
+  const paragraphs = script.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((paragraph, index) => <p key={index}>{paragraph}</p>);
+  const chips = script && (
+    <span className="row" style={{ "--gap": "6px" }}>
+      <span className="chip">{scriptUnitsLabel(countSpokenUnits(script, language), unit)}</span>
+      <span className="chip">{formatDuration(takeSeconds * 1000)}</span>
+    </span>
+  );
+  const rewriteButton = script && !hasTakes && (
+    <button
+      className="btn btn-quiet btn-sm"
+      type="button"
+      style={{ alignSelf: "flex-start", marginLeft: "-12px" }}
+      disabled={busy}
+      onClick={() => void rewrite()}
+    >
+      <RefreshIcon className="is-s" />Rewrite
+    </button>
+  );
+  const modes = <Seg options={MODES} value={mode} onChange={chooseMode} label="Recording mode" />;
+  const tiles = (padding: string): ReactNode => (
+    <>
+      <div className="card" style={{ padding }}>
+        <p className="title">{withLabel("Today's skill", skill)}</p>
+      </div>
+      {coachNote && (
+        <div className="card" style={{ padding }}>
+          <p className="title">{withLabel("Coach", coachNote)}</p>
+        </div>
+      )}
+    </>
+  );
 
   return (
-    <div className="s30 phone phone-column">
-      <SessionBar backHref="/today" backLabel="Today" label={`Day ${dayNumber} of ${days}`} />
-      <Rundown steps={SESSION_STEPS} current={0} label="Session steps" />
+    <>
+      <div className="s30 phone only-phone">
+        <SessionBar backHref="/today" backLabel="Today" label={dayLabel} />
+        <Rundown steps={SESSION_STEPS} current={0} label="Session steps" />
 
-      <main className="screen" style={{ "--gap": "28px", paddingTop: "26px" }}>
-        <h1 className="display d-l">{title}</h1>
+        <main className="screen" style={{ "--gap": "28px", paddingTop: "26px" }}>
+          <h1 className="display d-l">{title}</h1>
 
-        <section className="stack pp-pair" style={{ "--gap": "2px" }}>
-          <div className="card" style={{ padding: "16px 20px" }}>
-            <p className="title">{withLabel("Today's skill", skill)}</p>
-          </div>
-          {coachNote && (
-            <div className="card" style={{ padding: "16px 20px" }}>
-              <p className="title">{withLabel("Coach", coachNote)}</p>
+          <section className="stack pp-pair" style={{ "--gap": "2px" }}>
+            {tiles("16px 20px")}
+          </section>
+
+          <section className="stack" style={{ "--gap": "12px" }} aria-labelledby="script-title">
+            <div className="row between">
+              <h2 id="script-title" className="display d-s">Your script</h2>
+              {chips}
             </div>
-          )}
-        </section>
-
-        <section className="stack" style={{ "--gap": "12px" }} aria-labelledby="script-title">
-          <div className="row between">
-            <h2 id="script-title" className="display d-s">Your script</h2>
-            {script && (
-              <span className="row" style={{ "--gap": "6px" }}>
-                <span className="chip">{scriptUnitsLabel(countSpokenUnits(script, language), unit)}</span>
-                <span className="chip">{formatDuration(takeSeconds * 1000)}</span>
-              </span>
-            )}
-          </div>
-          <div className="card" style={{ padding: "24px 22px 26px" }}>
-            <div className="script" lang={language}>
-              {paragraphs.map((paragraph, index) => <p key={index}>{paragraph}</p>)}
+            <div className="card" style={{ padding: "24px 22px 26px" }}>
+              <div className="script" lang={language}>{paragraphs}</div>
             </div>
-          </div>
-          {script && !hasTakes && (
-            <button
-              className="btn btn-quiet btn-sm"
-              type="button"
-              style={{ alignSelf: "flex-start", marginLeft: "-12px" }}
-              disabled={busy}
-              onClick={() => void rewrite()}
-            >
-              <RefreshIcon className="is-s" />Rewrite
-            </button>
-          )}
-        </section>
-      </main>
+            {rewriteButton}
+          </section>
+        </main>
 
-      <div className="dock is-sticky">
-        <Seg options={MODES} value={mode} onChange={chooseMode} label="Recording mode" />
-        {/* While the script is written or rewritten, a take would be scored against a script the speaker
-            never saw, so Record waits for it (the kit draws no disabled look, so nothing changes visually). */}
-        <Link
-          className="btn btn-air btn-lg btn-block"
-          href={`/journeys/${journeyId}/day/${dayNumber}/record?kind=${mode}`}
-          aria-disabled={busy || !script ? true : undefined}
-          onClick={(event) => { if (busy || !script) event.preventDefault(); }}
-        >
-          Record
-        </Link>
+        <div className="dock is-sticky">
+          {modes}
+          <Link className="btn btn-air btn-lg btn-block" {...record}>Record</Link>
+        </div>
+        <SessionAlert code={error} />
       </div>
-      <SessionAlert code={error} />
-    </div>
+
+      <div className="s30 only-desk">
+        <header className="dp-top">
+          <Link className="btn btn-quiet btn-sm" href="/today"><ChevronLeftIcon className="is-s" />Today</Link>
+          <Rundown steps={SESSION_STEPS} current={0} label="Session steps" />
+          <span className="label">{dayLabel}</span>
+        </header>
+
+        <main className="a-main stack" style={{ "--gap": "28px" }}>
+          <h1 className="display dp-title">{title}</h1>
+
+          <div className="a-cols dp-cols">
+            <section className="stack" style={{ "--gap": "12px" }} aria-labelledby="dp-script-title">
+              <div className="row between">
+                <h2 id="dp-script-title" className="display d-s">Your script</h2>
+                {chips}
+              </div>
+              <div className="card dp-script">
+                <div className="script" lang={language}>{paragraphs}</div>
+              </div>
+              {rewriteButton}
+            </section>
+
+            <div className="dp-side">
+              <section className="stack dp-pair" style={{ "--gap": "2px" }}>
+                {tiles("18px 22px")}
+              </section>
+              <div className="stack" style={{ "--gap": "10px" }}>
+                {modes}
+                <Link className="btn btn-air btn-lg btn-block" {...record}>Record</Link>
+              </div>
+            </div>
+          </div>
+        </main>
+        <SessionAlert code={error} />
+      </div>
+    </>
   );
 }

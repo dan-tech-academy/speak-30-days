@@ -5,7 +5,7 @@ import { Recorder } from "@/app/components/recorder";
 
 export const dynamic = "force-dynamic";
 
-/** Record (Studio or DeskStudio) and Review: one take of a day of a journey. */
+/** Record (Studio or DeskStudio) and Review (Review or DeskReview): one take of a day of a journey. */
 export default async function RecordPage({
   params,
   searchParams,
@@ -19,8 +19,8 @@ export default async function RecordPage({
   const dayNumber = Number(n);
   const view = await loadDay(user, id, dayNumber);
   if (!view) notFound();
-  // A day that has not opened cannot be recorded; its locked state is not drawn yet, so the plan shows it.
-  if (view.day.availability === "locked") redirect(`/journeys/${id}`);
+  // A day that has not opened cannot be recorded; its Prep shows when it opens (PrepLocked).
+  if (view.day.availability === "locked") redirect(`/journeys/${id}/day/${view.day.day_number}/prep`);
   return (
     <Recorder
       key={`${id}-${dayNumber}-${kind}`}
@@ -31,6 +31,7 @@ export default async function RecordPage({
       language={view.journey.language}
       initialScript={view.day.script}
       kind={kind}
+      isPro={view.is_pro}
     />
   );
 }
