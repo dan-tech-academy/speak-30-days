@@ -1,7 +1,6 @@
 import type { MeView } from "@/lib/journeys";
 import type { PersonaUpdate } from "@/lib/schemas";
-// A relative path: the unit tests run under vitest, which does not resolve the "@/" alias.
-import { formatBytes, formatLongDate } from "../../lib/format";
+import { formatBytes, formatLongDate } from "@/lib/format";
 
 /** The speaker profile as Me shows it and its dialog edits it; a field the profile lacks is empty. */
 export type MeProfile = { name: string; work: string; audience: string; goal: string };
