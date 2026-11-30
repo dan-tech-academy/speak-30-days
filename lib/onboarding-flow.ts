@@ -271,6 +271,49 @@ export function pathAfterSignIn(next: string | null, hasRunningJourney: boolean)
 /** Boxes of the sign-in code. */
 export const CODE_LENGTH = 6;
 
+/** A new sign-in code can be asked for this many seconds after the last one (POST /api/auth/request). */
+export const RESEND_SECONDS = 30;
+
+/** POST /api/auth/verify takes five tries of a code; after the fifth wrong one the code no longer works. */
+export const CODE_TRIES = 5;
+
+/** The code step after a refused code: "wrong" keeps it to be fixed, "expired" asks for a new one. */
+export type CodeRefusal = "wrong" | "expired";
+
+/**
+ * How the code step answers a code POST /api/auth/verify refused, from the route's error and the wrong
+ * tries of this code so far, this one included. `code_expired` covers a code past its 10 minutes, one
+ * that a newer code replaced and one whose tries are spent; the fifth wrong try spends them too. Null
+ * for a refusal that says nothing about the code (a server failure), which may be sent again.
+ */
+export function refusedCode(error: string | null, wrongTries: number): CodeRefusal | null {
+  if (error === "code_expired") return "expired";
+  if (error === "invalid_code") return wrongTries >= CODE_TRIES ? "expired" : "wrong";
+  return null;
+}
+
+/**
+ * Seconds before a new code may be asked for, from the `retry_after` of the request route's
+ * `rate_limited` answer; without a usable value, the whole interval.
+ */
+export function retryAfterSeconds(body: unknown): number {
+  const value = asRecord(body)?.retry_after;
+  return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : RESEND_SECONDS;
+}
+
+function isFullCode(digits: readonly string[]): boolean {
+  return digits.length === CODE_LENGTH && digits.every((digit) => digit !== "");
+}
+
+/**
+ * Whether a code just entered goes to the server at once: when it fills the last empty box, or when a
+ * whole code arrives at once (pasted, or filled in from the mail). A digit changed in a full code
+ * waits for "Confirm and continue", so fixing a refused code does not spend a try on every keystroke.
+ */
+export function sendsAtOnce(before: readonly string[], after: readonly string[], typed: string): boolean {
+  return isFullCode(after) && (!isFullCode(before) || typed.replace(/\D/g, "").length >= CODE_LENGTH);
+}
+
 /**
  * Digits typed or pasted into box `index`. Anything that is not a digit is dropped first, so the code
  * as the mail writes it ("481 902") keeps all six digits; a whole code fills every box from the first,
