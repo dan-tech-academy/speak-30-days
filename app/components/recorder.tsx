@@ -15,7 +15,7 @@ import {
   type StudioProps,
   type TeleprompterControls,
 } from "./session-studio";
-import { SessionDeskReview, SessionReview, type ReviewProps, type SaveProblem } from "./session-review";
+import { SessionDeskReview, SessionReview, saveProblem, type ReviewProps } from "./session-review";
 import { putWithProgress, savingPercent } from "./session-upload";
 import {
   DEFAULT_SETTINGS,
@@ -40,8 +40,6 @@ const SHORT_TAKE_MS = 10_000;
 const WIDE_QUERY = "(min-width: 900px)";
 /** A camera or microphone request that failed in a way no board draws: a line for screen readers only. */
 const CAMERA_FAILED = "camera_unavailable";
-/** Save errors the Review boards draw as a tile; any other error only reaches assistive technology. */
-const SAVE_FAILURES = new Set(["recording_prepare_error", "recording_save_error", "upload_failed"]);
 
 function subscribeToWidth(onChange: () => void) {
   const query = window.matchMedia(WIDE_QUERY);
@@ -99,13 +97,14 @@ export function Recorder({
   language: string;
   initialScript: string | null;
   kind: "audio" | "video";
-  /** Storage full is drawn for a Free member, whose way out is Pro. */
+  /** A full storage's tile offers Pro to a Free member, and the journey's takes to a Pro member. */
   isPro: boolean;
 }) {
   const router = useRouter();
   const confirm = useConfirm();
   const wide = useWideLayout();
   const prepHref = `/journeys/${journeyId}/day/${dayNumber}/prep`;
+  const takesHref = `/journeys/${journeyId}/takes`;
   const takeLabel = `Day ${dayNumber}, take ${takeNumber}`;
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -594,12 +593,10 @@ export function Recorder({
     return wide ? <SessionDeskStudioDeviceProblem {...board} /> : <SessionStudioDeviceProblem {...board} />;
   }
 
-  // A failed save shows its tile instead of the length; a full storage does for a Free member, whose
-  // way out the tile names. Every other error reaches assistive technology only, as before.
-  const problem: SaveProblem | null = error === null
-    ? null
-    : SAVE_FAILURES.has(error) ? "failed" : error === "quota_exceeded" && !isPro ? "full" : null;
-  const alert = <SessionAlert code={problem ? null : error} />;
+  // A failed save and a full storage show their tile instead of the length; the storage tile names the
+  // way out of the member's plan. Every other error reaches assistive technology only, as before.
+  const problem = saveProblem(error, isPro);
+  const alert = <SessionAlert code={problem ? null : error} pro={isPro} />;
 
   if ((phase === "review" || phase === "uploading") && blob) {
     const review: ReviewProps = {
@@ -611,6 +608,7 @@ export function Recorder({
       saving: phase === "uploading",
       savingPercent: sentPercent,
       problem: phase === "uploading" ? null : problem,
+      takesHref,
       onSave: () => void upload(),
       onRetake: retake,
       alert,
