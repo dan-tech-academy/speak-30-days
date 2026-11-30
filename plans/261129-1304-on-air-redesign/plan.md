@@ -339,8 +339,8 @@ The entries under "Screens" are the copy. An artboard may carry a few strings th
 | 2g | Empty state with no journey; a journey deleted from the list behind one confirmation | done (canvas version 30, 40 artboards) |
 | 2h | Journey actions behind a three-dot button and a dialog of choices; no visible delete | done (canvas version 31, 42 artboards) |
 | 2i | A view of every take of a journey; the two thumbnails leave the progress | done (canvas version 32, 44 artboards) |
-| 3 | Owner review and revisions | pending |
-| 4 | Apply to the web app (tokens, shell, screens, new features with migrations), in the order the owner accepts | pending |
+| 3 | Owner review and revisions | in progress: 63 large-screen versions and undrawn states on the canvas page "To approve" (version 35) |
+| 4 | Apply to the web app (tokens, shell, screens, new features with migrations), in the order the owner accepts | done for the approved artboards (plan `261130-0605-port-redesign-to-web`); the boards waiting for approval follow |
 
 **Verification on 2026-11-29 (canvas version 17).** All 31 artboards were rendered at their indexed size: no script error, no horizontal overflow, and every frame matches the height of its content. Each file carries one font link, and only Be Vietnam Pro appears in computed styles. A computed-style audit of every element found no border, outline, underline, inset ring, dashed stroke, text-transform or emoji. A rendered-contrast audit found no text below 4.5:1. The interactive boards respond to clicks: the landing page's audience tabs, the period switches on `Pricing` and `Pro`, the sign-in code step and the goal options.
 
