@@ -281,3 +281,24 @@ export function ShieldIcon(props: IconProps) {
     </Icon>
   );
 }
+
+/** A camera crossed out: StudioBlocked and DeskStudioBlocked. */
+export function CameraOffIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="3" y="6.5" width="13" height="11" rx="3"></rect>
+      <path d="M16 10.5l5-3v9l-5-3z"></path>
+      <path d="M3 3.5l18 17"></path>
+    </Icon>
+  );
+}
+
+/** The alert of the neutral notice tile, drawn in ink, never red: ReviewSaveFailed and ReviewStorageFull. */
+export function AlertIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="12" cy="12" r="8.5"></circle>
+      <path d="M12 7.5v5.5M12 16.3v.2"></path>
+    </Icon>
+  );
+}
