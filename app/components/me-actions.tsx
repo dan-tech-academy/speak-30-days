@@ -2,36 +2,15 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState, type MouseEvent } from "react";
+import { useRef, type MouseEvent } from "react";
 import { SignOutIcon } from "./ui/icons";
 import { Switch } from "./ui/switch";
 import { openPolarPortal } from "./pro-billing";
+import { useReminderSetting } from "./use-reminder-setting";
 
 /** The reminder switch. It turns the daily email on or off at once; a save that fails turns it back. */
 export function MeReminderSwitch({ initialOn }: { initialOn: boolean }) {
-  const [on, setOn] = useState(initialOn);
-  // One save at a time, so the server always ends with the switch's last position.
-  const saving = useRef(false);
-
-  async function toggle() {
-    if (saving.current) return;
-    saving.current = true;
-    const next = !on;
-    setOn(next);
-    try {
-      const response = await fetch("/api/preferences", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ reminder_enabled: next }),
-      });
-      if (!response.ok) throw new Error(`The preferences route answered ${response.status}`);
-    } catch (error) {
-      console.error("Could not save the reminder setting", error);
-      setOn(!next);
-    } finally {
-      saving.current = false;
-    }
-  }
+  const [on, toggle] = useReminderSetting(initialOn);
 
   return (
     <button

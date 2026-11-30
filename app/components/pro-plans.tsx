@@ -47,7 +47,11 @@ export function ProPlans({
       attempts += 1;
       try {
         const response = await fetch("/api/me", { cache: "no-store" });
-        if (!response.ok) throw new Error(`The account route answered ${response.status}`);
+        if (!response.ok) {
+          // An unread body keeps the connection open between checks
+          await response.body?.cancel();
+          throw new Error(`The account route answered ${response.status}`);
+        }
         const data = (await response.json()) as { user?: PolarStatus };
         if (active && data.user && polarCheckoutConfirmed(data.user, Date.now())) {
           router.replace("/me");

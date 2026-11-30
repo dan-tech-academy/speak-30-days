@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { usePathname } from "next/navigation";
 import { Dialog } from "./ui/dialog";
 
 export type ConfirmOptions = {
@@ -55,6 +56,12 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
     pendingRef.current?.resolve(false);
     pendingRef.current = null;
   }, []);
+
+  // A question belongs to the screen that asked it: leaving that screen (Back, a link) answers "no".
+  const pathname = usePathname();
+  useEffect(() => {
+    settle(false);
+  }, [pathname, settle]);
 
   const danger = request?.tone === "danger";
 
