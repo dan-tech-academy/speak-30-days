@@ -9,6 +9,7 @@ import { clearJourneyDraft } from "./onboarding-draft";
 import { byWidth, useWideLayout } from "./onboarding-layout";
 import { Brand } from "./ui/app-bar";
 import { CheckIcon, ChevronLeftIcon } from "./ui/icons";
+import { ErrorLine } from "./ui/error-line";
 
 const NO_DIGITS: readonly string[] = Array<string>(CODE_LENGTH).fill("");
 
@@ -29,13 +30,6 @@ function seconds(count: number, space = " "): string {
 function errorOf(body: unknown): string | null {
   const error = body && typeof body === "object" ? (body as { error?: unknown }).error : undefined;
   return typeof error === "string" ? error : null;
-}
-
-/** The alert circle of the notices: errors are drawn in ink on the neutral notice tile, never red. */
-function AlertIcon() {
-  return (
-    <svg className="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5v5.5M12 16.5v.01"></path></svg>
-  );
 }
 
 /**
@@ -259,9 +253,7 @@ export function LoginForm() {
   );
 
   const limitNotice = limitLeft > 0 && (
-    <p className="notice lg-alert" role="alert">
-      <AlertIcon /><span className="strong">{`Too many requests. Try again in ${seconds(limitSeconds, " ")}.`}</span>
-    </p>
+    <ErrorLine>{`Too many requests. Try again in ${seconds(limitSeconds, " ")}.`}</ErrorLine>
   );
 
   const sendButton = (
@@ -310,7 +302,7 @@ export function LoginForm() {
   );
 
   const refusalNotice = refusal && (
-    <p className="notice lg-alert" role="alert"><AlertIcon /><span className="strong">{REFUSAL_NOTES[refusal]}</span></p>
+    <ErrorLine>{REFUSAL_NOTES[refusal]}</ErrorLine>
   );
 
   const codeActions = refusal === "expired" ? (
