@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { SelfRating, TakeView } from "@/lib/journeys";
 import { PLANS, formatUsd } from "@/lib/billing/plans";
 import { formatDuration } from "@/lib/format";
@@ -11,18 +11,10 @@ import { Rundown, SESSION_STEPS } from "./ui/rundown";
 import { SessionBar } from "./ui/session-bar";
 import { SessionAlert } from "./session-parts";
 import { usePrefetchNextScript } from "./session-prefetch";
+import { SelfRatingQuestions, useSelfRating, type Answers } from "./session-self-rating";
 
-type Answers = Partial<SelfRating>;
-
-const CONFIDENCE = [1, 2, 3, 4, 5] as const;
-const FLUENCY = ["Stumbled a lot", "A few slips", "Fluent"] as const;
-const EYES = ["Rarely", "Sometimes", "Mostly"] as const;
 /** The fluency answer the upgrade tile's title speaks to ("You felt a few slips."). */
 const A_FEW_SLIPS = 2;
-
-function complete(answers: Answers): answers is SelfRating {
-  return answers.confidence !== undefined && answers.fluency !== undefined && answers.eye_contact !== undefined;
-}
 
 /** What both markups show: the answers given so far, and where the actions lead. */
 type ResultProps = {
@@ -44,34 +36,9 @@ type ResultProps = {
  * answers. The answers are saved as soon as all three are given, and again on every change.
  */
 export function SessionFreeResult({ view }: { view: TakeView }) {
-  const [answers, setAnswers] = useState<Answers>(view.self_rating ?? {});
-  const [error, setError] = useState<string | null>(null);
-  // Saves run one after another, so the last answer given is the one stored.
-  const savingRef = useRef<Promise<void>>(Promise.resolve());
+  const { answers, answer, error } = useSelfRating(view);
 
   usePrefetchNextScript(view.journey.id, view.day.day_number < view.journey.days ? view.day.day_number + 1 : null);
-
-  const save = (rating: SelfRating) => {
-    savingRef.current = savingRef.current.then(async () => {
-      try {
-        const response = await fetch(`/api/recordings/${view.take.id}/self-rating`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(rating),
-        });
-        await response.body?.cancel();
-        setError(response.ok ? null : "self_rating_failed");
-      } catch {
-        setError("self_rating_failed");
-      }
-    });
-  };
-
-  const answer = (field: keyof SelfRating, value: number) => {
-    const next = { ...answers, [field]: value };
-    setAnswers(next);
-    if (complete(next)) save(next);
-  };
 
   const freeTake = view.free_feedback_take;
   const props: ResultProps = {
@@ -161,40 +128,11 @@ function upgradeTitle(answers: Answers): string {
     : "The AI coach shows the exact second.";
 }
 
-/** The three questions; `ids` prefixes their label ids, so the two markups keep theirs apart. */
+/** The three questions, in the section FreeResult draws around them. */
 function Questions({ answers, answer, ids }: { answers: Answers; answer: ResultProps["answer"]; ids: string }) {
   return (
     <section className="stack" style={{ "--gap": "22px" }} aria-label="Three self-rating questions">
-      <div className="stack" style={{ "--gap": "10px" }} role="group" aria-labelledby={`${ids}-confidence`}>
-        <p id={`${ids}-confidence`} className="field-label">How confident were you?</p>
-        <div className="scale">
-          {CONFIDENCE.map((value) => (
-            <Choice key={value} on={answers.confidence === value} onClick={() => answer("confidence", value)}>{value}</Choice>
-          ))}
-        </div>
-        <div className="row between">
-          <span className="caption">Very nervous</span>
-          <span className="caption">Very confident</span>
-        </div>
-      </div>
-
-      <div className="stack" style={{ "--gap": "10px" }} role="group" aria-labelledby={`${ids}-fluency`}>
-        <p id={`${ids}-fluency`} className="field-label">How fluent was it?</p>
-        <div className="scale fr-choice" style={{ gridTemplateColumns: "5fr 4fr 3fr" }}>
-          {FLUENCY.map((text, index) => (
-            <Choice key={text} on={answers.fluency === index + 1} onClick={() => answer("fluency", index + 1)}>{text}</Choice>
-          ))}
-        </div>
-      </div>
-
-      <div className="stack" style={{ "--gap": "10px" }} role="group" aria-labelledby={`${ids}-eyes`}>
-        <p id={`${ids}-eyes`} className="field-label">Eyes on the lens?</p>
-        <div className="scale fr-choice">
-          {EYES.map((text, index) => (
-            <Choice key={text} on={answers.eye_contact === index + 1} onClick={() => answer("eye_contact", index + 1)}>{text}</Choice>
-          ))}
-        </div>
-      </div>
+      <SelfRatingQuestions answers={answers} answer={answer} ids={ids} />
     </section>
   );
 }
@@ -246,13 +184,5 @@ function UpgradeActions({ freeFeedback }: { freeFeedback: ResultProps["links"]["
         </p>
       )}
     </>
-  );
-}
-
-function Choice({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
-  return (
-    <button type="button" className={on ? "is-on" : undefined} aria-pressed={on} onClick={onClick}>
-      {children}
-    </button>
   );
 }

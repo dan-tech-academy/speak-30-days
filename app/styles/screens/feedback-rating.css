@@ -1,0 +1,14 @@
+/* Rules of the FeedbackRating.dc.html artboard. */
+.s30 .fb-moments .moment{border-radius:6px}
+.s30 .fb-moments li:first-child .moment{border-top-left-radius:18px;border-top-right-radius:18px}
+.s30 .fb-moments li:last-child .moment{border-bottom-left-radius:18px;border-bottom-right-radius:18px}
+.s30 .fb-moments .moment .ic{color:var(--accent-text)}
+.s30 .fb-chev{color:var(--ink-3);transition:transform .15s ease}
+.s30 .fb-viz{display:flex;align-items:center;gap:5px;height:22px}
+.s30 .fb-tick{display:block;width:6px;height:16px;border-radius:3px;background:var(--data-1)}
+.s30 .fb-block{display:block;width:12px;height:10px;border-radius:4px;background:var(--data-2)}
+.s30 .fb-drill{padding:12px 14px;border-radius:12px;background:var(--accent-soft)}
+.s30 .fb-said{padding:1px 5px;border-radius:5px;background:color-mix(in srgb,var(--data-1) 22%,transparent);color:inherit}
+.s30 .fr-choice{grid-template-columns:repeat(3,minmax(0,1fr))}
+.s30 .fr-choice > *{font-size:14.5px}
+.s30 .fb-gap{padding:1px 5px;border-radius:5px;background:color-mix(in srgb,var(--data-2) 20%,transparent);color:inherit}

@@ -15,6 +15,7 @@ import { Meter } from "./ui/meter";
 import { Rundown, SESSION_STEPS } from "./ui/rundown";
 import { SessionBar } from "./ui/session-bar";
 import { CamFigure, SessionAlert } from "./session-parts";
+import { SelfRatingQuestions, useSelfRating } from "./session-self-rating";
 import { useTakePlayer } from "./session-player";
 import { usePrefetchNextScript } from "./session-prefetch";
 import { PlayButton, TakeMedia, Ticks, Timeline, type Player } from "./session-feedback-player";
@@ -36,6 +37,8 @@ export function SessionFeedback({ view }: { view: TakeView }) {
   // Whether the take plays while its analysis is written: the redraw waits for it.
   const [watching, setWatching] = useState(false);
   const progress = useFeedbackProgress(view.take.id, view.feedback.status, watching);
+  // "Rate it in 20 seconds" closes the feedback once it is ready (FeedbackRating, DeskFeedbackRating).
+  const rating = useSelfRating(view);
 
   usePrefetchNextScript(view.journey.id, view.day.day_number < view.journey.days ? view.day.day_number + 1 : null);
 
@@ -53,12 +56,18 @@ export function SessionFeedback({ view }: { view: TakeView }) {
     );
   }
   const ready = view.feedback;
-  // Measurements without the coach's text: no board draws that, so the reason is announced only.
-  const alert = <SessionAlert code={ready.coach ? null : ready.error} />;
+  // Measurements without the coach's text, or a rating that did not save: no board draws either, so
+  // the reason is announced only.
+  const alert = (
+    <>
+      <SessionAlert code={ready.coach ? null : ready.error} />
+      <SessionAlert code={rating.error} />
+    </>
+  );
   return (
     <>
-      <PhoneFeedback view={view} ready={ready} label={label} links={links} alert={alert} />
-      <DeskFeedback view={view} ready={ready} label={label} links={links} alert={alert} />
+      <PhoneFeedback view={view} ready={ready} rating={rating} label={label} links={links} alert={alert} />
+      <DeskFeedback view={view} ready={ready} rating={rating} label={label} links={links} alert={alert} />
     </>
   );
 }
@@ -66,13 +75,14 @@ export function SessionFeedback({ view }: { view: TakeView }) {
 type LayoutProps = {
   view: TakeView;
   ready: ReadyFeedback;
+  rating: ReturnType<typeof useSelfRating>;
   /** "Day 9, take 1". */
   label: string;
   links: { done: string; prep: string };
   alert: ReactNode;
 };
 
-function PhoneFeedback({ view, ready, label, links, alert }: LayoutProps) {
+function PhoneFeedback({ view, ready, rating, label, links, alert }: LayoutProps) {
   const coach = ready.coach;
   return (
     <div className="s30 phone only-phone">
@@ -111,6 +121,13 @@ function PhoneFeedback({ view, ready, label, links, alert }: LayoutProps) {
             </div>
           </Fold>
         )}
+
+        <section className="stack" style={{ "--gap": "14px" }} aria-labelledby="rate-title">
+          <h2 id="rate-title" className="display d-s">Rate it in 20 seconds</h2>
+          <div className="stack" style={{ "--gap": "22px" }}>
+            <SelfRatingQuestions answers={rating.answers} answer={rating.answer} ids="q" />
+          </div>
+        </section>
       </main>
 
       <div className="dock is-sticky">
@@ -122,7 +139,7 @@ function PhoneFeedback({ view, ready, label, links, alert }: LayoutProps) {
   );
 }
 
-function DeskFeedback({ view, ready, label, links, alert }: LayoutProps) {
+function DeskFeedback({ view, ready, rating, label, links, alert }: LayoutProps) {
   const coach = ready.coach;
   return (
     <div className="s30 only-desk">
@@ -163,6 +180,12 @@ function DeskFeedback({ view, ready, label, links, alert }: LayoutProps) {
                 <Improvements improvements={coach.improvements} />
               </section>
             )}
+            <section className="stack" style={{ "--gap": "14px" }} aria-labelledby="df-rate">
+              <h2 id="df-rate" className="display d-s">Rate it in 20 seconds</h2>
+              <div className="stack" style={{ "--gap": "22px" }}>
+                <SelfRatingQuestions answers={rating.answers} answer={rating.answer} ids="dfq" />
+              </div>
+            </section>
           </div>
         </div>
       </main>

@@ -12,6 +12,7 @@
 @import "./styles/screens/desk-day-detail.css";
 @import "./styles/screens/desk-done.css";
 @import "./styles/screens/desk-feedback-processing.css";
+@import "./styles/screens/desk-feedback-rating.css";
 @import "./styles/screens/desk-feedback.css";
 @import "./styles/screens/desk-free-result.css";
 @import "./styles/screens/desk-journey-finished.css";
@@ -38,6 +39,7 @@
 @import "./styles/screens/desk-viet-q-r.css";
 @import "./styles/screens/done.css";
 @import "./styles/screens/emails.css";
+@import "./styles/screens/feedback-rating.css";
 @import "./styles/screens/feedback.css";
 @import "./styles/screens/flow.css";
 @import "./styles/screens/free-result.css";
