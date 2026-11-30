@@ -1,15 +1,17 @@
 "use client";
 
 /* The interactive parts of the Today screen; the rest of its markup renders on the server. */
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import { BellIcon, MoreIcon } from "./ui/icons";
+import { BellIcon, ChevronDownIcon, MoreIcon } from "./ui/icons";
 import { Switch } from "./ui/switch";
 import { JourneyDialogs, type DialogJourney, type JourneyDialogStep } from "./journey-dialogs";
+import { ReminderTimeDialog } from "./reminder-time-dialog";
 import { useReminderSetting } from "./use-reminder-setting";
-import { opensLine, type ScriptPrefetch } from "./today-view";
+import { opensLine, reminderTime, reminderTimeLabel, type ScriptPrefetch } from "./today-view";
 
-/** What the options and the delete confirmation say about a journey. */
+/** What the options, the rename dialog and the delete confirmation say about a journey. */
 export type OptionsJourney = DialogJourney;
 
 type Step = { dialog: JourneyDialogStep; journeyId: string };
@@ -17,9 +19,10 @@ type Step = { dialog: JourneyDialogStep; journeyId: string };
 const OpenOptions = createContext<((journeyId: string) => void) | null>(null);
 
 /**
- * Holds the dialog of choices behind a journey's three dots and the delete confirmation it leads to
- * (MainMenu and MainDelete, or DeskTodayMenu and DeskTodayDelete with `center`). It adds no element:
- * the dialogs follow its children, inside the screen root, where the artboards place them.
+ * Holds the dialog of choices behind a journey's three dots and the rename and delete dialogs it leads
+ * to (MainMenu, MainRename and MainDelete, or DeskTodayMenu, DeskTodayRename and DeskTodayDelete with
+ * `center`). It adds no element: the dialogs follow its children, inside the screen root, where the
+ * artboards place them.
  */
 export function JourneyOptions({
   journeys,
@@ -70,7 +73,9 @@ export function MoreButton({ journeyId, name, className }: { journeyId: string; 
 
 const COUNTDOWN_TICK_MS = 30_000;
 
-function Countdown({ dayNumber, opensInMs }: { dayNumber: number; opensInMs: number }) {
+type OpensLineClass = "muted" | "lead";
+
+function Countdown({ className, dayNumber, opensInMs }: { className: OpensLineClass; dayNumber: number; opensInMs: number }) {
   const router = useRouter();
   const [left, setLeft] = useState(opensInMs);
   useEffect(() => {
@@ -86,24 +91,79 @@ function Countdown({ dayNumber, opensInMs }: { dayNumber: number; opensInMs: num
     }, COUNTDOWN_TICK_MS);
     return () => window.clearInterval(timer);
   }, [opensInMs, router]);
-  return <p className="muted">{opensLine(dayNumber, left)}</p>;
+  return <p className={className}>{opensLine(dayNumber, left)}</p>;
 }
 
-/** "Day 10 opens in 5 h 12 min", counting down from the time the server measured to the account's midnight. */
-export function OpensIn({ dayNumber, opensInMs }: { dayNumber: number; opensInMs: number }) {
+/**
+ * "Day 10 opens in 5 h 12 min", counting down from the time the server measured to the account's
+ * midnight. The line is "muted" on the phone tiles and "lead" on the large-screen tiles.
+ */
+export function OpensIn({ className, dayNumber, opensInMs }: { className: OpensLineClass; dayNumber: number; opensInMs: number }) {
   // A new measurement from the server starts a new count.
-  return <Countdown key={opensInMs} dayNumber={dayNumber} opensInMs={opensInMs} />;
+  return <Countdown key={opensInMs} className={className} dayNumber={dayNumber} opensInMs={opensInMs} />;
 }
 
-/** The "Remind me at 8:00 PM" switch of Done. It flips at once and flips back when the setting does not save. */
-export function ReminderSwitch({ enabled, label }: { enabled: boolean; label: string }) {
+type Reminder = { on: boolean; toggle: () => Promise<void>; hour: number; setHour: (hour: number) => void };
+
+const ReminderContext = createContext<Reminder | null>(null);
+
+/**
+ * The account's email reminder as Done and DeskDone show it. Both drawings render and the window shows
+ * one of them, so they share one switch position and one hour: turning a tablet keeps what was changed.
+ */
+export function ReminderSettings({ enabled, hour, children }: { enabled: boolean; hour: number; children: ReactNode }) {
   const [on, toggle] = useReminderSetting(enabled);
+  const [savedHour, setSavedHour] = useState(hour);
+  return (
+    <ReminderContext.Provider value={{ on, toggle, hour: savedHour, setHour: setSavedHour }}>
+      {children}
+    </ReminderContext.Provider>
+  );
+}
+
+/**
+ * The reminder row of Done and DeskDone: "Remind me at" with the time button, which opens the reminder
+ * time dialog, and the switch, which flips at once and flips back when the setting does not save. The
+ * dialog is rendered at the end of the screen root, where the artboards place their dialogs.
+ */
+export function ReminderRow({ className, center }: { className: string; center: boolean }) {
+  const reminder = useContext(ReminderContext);
+  const [dialogRoot, setDialogRoot] = useState<Element | null>(null);
+  if (!reminder) throw new Error("ReminderRow must be used within ReminderSettings");
+  const { on, toggle, hour, setHour } = reminder;
 
   return (
-    <button className="dn-toggle" type="button" role="switch" aria-checked={on} onClick={() => void toggle()}>
-      <span className="row" style={{ "--gap": "10px" }}><BellIcon />{label}</span>
-      <Switch on={on} />
-    </button>
+    <div className={className}>
+      <p className="row" style={{ "--gap": "10px" }}>
+        <BellIcon />
+        {"Remind me at "}
+        <button
+          className="btn btn-line btn-sm dn-time"
+          type="button"
+          aria-haspopup="dialog"
+          aria-label={reminderTimeLabel(hour)}
+          onClick={(event) => setDialogRoot(event.currentTarget.closest(".s30"))}
+        >
+          {reminderTime(hour)}
+          <ChevronDownIcon className="is-s" />
+        </button>
+      </p>
+      <button className="dn-switch" type="button" role="switch" aria-checked={on} aria-label="Email reminder" onClick={() => void toggle()}>
+        <Switch on={on} />
+      </button>
+      {dialogRoot && createPortal(
+        <ReminderTimeDialog
+          hour={hour}
+          center={center}
+          onClose={() => setDialogRoot(null)}
+          onSaved={(saved) => {
+            setHour(saved);
+            setDialogRoot(null);
+          }}
+        />,
+        dialogRoot,
+      )}
+    </div>
   );
 }
 

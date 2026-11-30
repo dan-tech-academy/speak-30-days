@@ -1,25 +1,21 @@
-/* The strings, links and layout choice of the Today screen (Main, DeskToday, Done), built from the
-   Today loader. Pure, so the server markup and the client islands share them. Imports are relative
-   because vitest, which tests this file, does not resolve the "@/" path alias. */
-import { formatCountdown } from "../../lib/format";
+/* The strings, links and layout choice of the Today screen (Main, DeskToday, Done, DeskDone), built
+   from the Today loader. Pure, so the server markup and the client islands share them. Imports are
+   relative because vitest, which tests this file, does not resolve the "@/" path alias. */
+import { formatCountdown, formatHour } from "../../lib/format";
 import type { TodayJourney, TodayView } from "../../lib/journeys";
 import { dayHref, takeHref } from "./journeys-text";
 
 /**
- * Which drawing /today renders.
- * - "main-and-desk": Main below 900px and DeskToday from 900px. Both draw only journeys that wait, and
- *   the state with no journey.
- * - "main-column": Main in the centred phone column. A journey recorded today, or one that opens later,
- *   has a tile only on the phone artboards (Done), so large screens show the phone layout.
- * - "done-column": Done in the centred phone column, after "Done for today" on that journey.
+ * Which drawings /today renders; each pair is the phone markup below 900px and the large-screen markup
+ * from 900px.
+ * - "today": Main and DeskToday, with every running journey, or the state with none.
+ * - "done": Done and DeskDone, after "Done for today" on a journey recorded today.
  */
-export type TodayLayout = "main-and-desk" | "main-column" | "done-column";
+export type TodayLayout = "today" | "done";
 
 export function todayLayout(journeys: TodayView["journeys"], doneJourneyId: string | undefined): TodayLayout {
-  if (doneJourneyId && journeys.some((journey) => journey.id === doneJourneyId && journey.state === "done")) {
-    return "done-column";
-  }
-  return journeys.every((journey) => journey.state === "waiting") ? "main-and-desk" : "main-column";
+  const recorded = journeys.some((journey) => journey.id === doneJourneyId && journey.state === "done");
+  return recorded ? "done" : "today";
 }
 
 /** "Hi, Dan"; without a name in the speaker profile only the greeting stays. */
@@ -50,6 +46,16 @@ export function doneLine(dayNumber: number): string {
 /** "Day 10 opens in 5 h 12 min". */
 export function opensLine(dayNumber: number, opensInMs: number): string {
   return `Day ${dayNumber} opens in ${formatCountdown(opensInMs)}`;
+}
+
+/** "8:00 PM": the reminder hour on the time button of Done and DeskDone. */
+export function reminderTime(hour: number): string {
+  return formatHour(hour);
+}
+
+/** "Change reminder time, now 8:00 PM": the name of that time button. */
+export function reminderTimeLabel(hour: number): string {
+  return `Change reminder time, now ${reminderTime(hour)}`;
 }
 
 /** "Watch today's take" opens the take; without one (it was deleted since) it opens the day, as the artboard links it. */
