@@ -7,6 +7,8 @@ import {
   greeting,
   opensLine,
   recordLabel,
+  reminderTime,
+  reminderTimeLabel,
   scriptPrefetches,
   todayLayout,
   todayTakeHref,
@@ -56,24 +58,27 @@ const pitchOpens: TodayJourney = {
 
 describe("todayLayout", () => {
   it("renders Main and DeskToday when every journey waits, or none runs", () => {
-    expect(todayLayout([explainWaiting, pitchWaiting], undefined)).toBe("main-and-desk");
-    expect(todayLayout([], undefined)).toBe("main-and-desk");
+    expect(todayLayout([explainWaiting, pitchWaiting], undefined)).toBe("today");
+    expect(todayLayout([], undefined)).toBe("today");
   });
 
-  it("keeps Main in the phone column when a journey is done or opens later", () => {
-    expect(todayLayout([explainDone, pitchWaiting], undefined)).toBe("main-column");
-    expect(todayLayout([explainWaiting, pitchOpens], undefined)).toBe("main-column");
+  it("keeps Main and DeskToday when a journey is done or opens later, without Done for today", () => {
+    expect(todayLayout([explainDone, pitchWaiting], undefined)).toBe("today");
+    expect(todayLayout([explainWaiting, pitchOpens], undefined)).toBe("today");
   });
 
-  it("renders Done for the journey that was just recorded", () => {
-    expect(todayLayout([explainDone, pitchWaiting], "explain")).toBe("done-column");
+  it("renders Done and DeskDone for the journey that was just recorded", () => {
+    expect(todayLayout([explainDone, pitchWaiting], "explain")).toBe("done");
+    expect(todayLayout([pitchWaiting, explainDone], "explain")).toBe("done");
   });
 
   it("ignores a done parameter that names no journey recorded today", () => {
-    expect(todayLayout([explainDone, pitchWaiting], "pitch")).toBe("main-column");
-    expect(todayLayout([explainWaiting, pitchWaiting], "explain")).toBe("main-and-desk");
-    expect(todayLayout([explainDone], "someone-else")).toBe("main-column");
-    expect(todayLayout([], "explain")).toBe("main-and-desk");
+    expect(todayLayout([explainDone, pitchWaiting], "pitch")).toBe("today");
+    expect(todayLayout([explainWaiting, pitchWaiting], "explain")).toBe("today");
+    expect(todayLayout([explainDone, pitchOpens], "pitch")).toBe("today");
+    expect(todayLayout([explainDone], "someone-else")).toBe("today");
+    expect(todayLayout([explainDone], "")).toBe("today");
+    expect(todayLayout([], "explain")).toBe("today");
   });
 });
 
@@ -92,6 +97,14 @@ describe("Today copy", () => {
     expect(doneLine(9)).toBe("Day 9 done");
     expect(opensLine(10, FIVE_H_TWELVE_MIN)).toBe("Day 10 opens in 5 h 12 min");
     expect(opensLine(1, 12 * 60_000)).toBe("Day 1 opens in 12 min");
+  });
+
+  it("shows the reminder hour on the time button and names the button with it", () => {
+    expect(reminderTime(20)).toBe("8:00 PM");
+    expect(reminderTimeLabel(20)).toBe("Change reminder time, now 8:00 PM");
+    expect(reminderTime(0)).toBe("12:00 AM");
+    expect(reminderTime(12)).toBe("12:00 PM");
+    expect(reminderTimeLabel(7)).toBe("Change reminder time, now 7:00 AM");
   });
 
   it("states what the delete confirmation removes, in three parts", () => {
