@@ -1,13 +1,12 @@
 import { redirect } from "next/navigation";
-import { coachingStatus, loadProgress } from "@/lib/practice-data";
-import { requireCurrentUser } from "@/lib/server";
-import { Progress } from "../components/progress";
+import { currentJourney, requireCurrentUser } from "@/lib/server";
+import { journeyHref } from "../components/journeys-text";
 
 export const dynamic = "force-dynamic";
 
-export default async function ProgressPage() {
+/** The old progress page: the Progress of the most recently started running journey, or Journeys when none runs. */
+export default async function ProgressRedirect() {
   const user = await requireCurrentUser("/progress");
-  const [data, coaching] = await Promise.all([loadProgress(user), coachingStatus(user)]);
-  if (!data.plan) redirect("/onboarding");
-  return <Progress data={data} aiLocked={!coaching.unlimited && coaching.remaining === 0} />;
+  const journey = await currentJourney(user.id);
+  redirect(journey ? journeyHref(journey.id, "/progress") : "/journeys");
 }
