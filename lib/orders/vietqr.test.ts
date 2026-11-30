@@ -7,6 +7,6 @@ describe("VietQR URL generation", () => {
       bankId: "970436",
       accountNumber: "0123456789",
       accountName: "SPEAK 30 DAYS",
-    })).toBe("https://img.vietqr.io/image/970436-0123456789-compact2.png?amount=299000&addInfo=S30ABCDEFGHJK&accountName=SPEAK+30+DAYS");
+    })).toBe("https://img.vietqr.io/image/970436-0123456789-qr_only.png?amount=299000&addInfo=S30ABCDEFGHJK&accountName=SPEAK+30+DAYS");
   });
 });
