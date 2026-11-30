@@ -37,7 +37,7 @@ Earlier decisions that still hold: English only; one font (Be Vietnam Pro); no b
 
 ## Non-goals
 
-- Deploying, or applying migrations to the production database.
+- Deploying, or applying migrations to the production database, until the owner asked for the deploy on 2026-11-30 (see "Deploy").
 - Desktop layouts and states the canvas does not draw yet (they wait for the owner's approval, phase 6).
 - Changing prices, quotas, payment providers or the AI models.
 
@@ -162,3 +162,25 @@ The 19 boards of canvas version 39 and the six proposals sent with them were app
 4. **VietQR's error on a large screen.** The line and "Try again" sit in the right column, where the transfer note goes. Kept.
 
 The checks of these two changes are in `phase-08-approved-states.md`, "The owner's last answers".
+
+## Deploy (2026-11-30)
+
+The owner asked for the deploy: "làm xong hết deploy lên 30s.dantech.app luôn nhé".
+
+- **Done:**
+  - Migrations 0007 to 0010 are applied to the production D1 (`f8a34a5f-…`). Its one account, journey and 30 days are kept; the days now sit in weeks of 7, 7, 7 and 9.
+  - `cloudflare.config.ts` publishes the app at `30s.dantech.app` and keeps `workers.dev`, where the Polar and SePay webhooks point.
+  - The deploy keeps the production settings, except the mail sender's name: it becomes "30speaks.app", as the code has said since the brand change.
+- **Blocked in the cloud session:** the static asset upload answers 401. The session's proxy rewrites every `Authorization` header to `api.cloudflare.com`, and `/workers/assets/upload` takes only the upload session's token. Nothing was published:
+  - the app still runs the version of 2026-11-25 (`7b24980d-82d8-43c4-b2b7-a535158d9ffa`);
+  - `30s.dantech.app` is not attached yet.
+- **Rollback points:**
+  - the app's version `7b24980d-82d8-43c4-b2b7-a535158d9ffa`;
+  - the reminder worker's version `2710d7d0-4a77-47a3-88e1-98862aab0eba`;
+  - D1 Time Travel bookmark `00000222-00000000-00005133-ea7054e30186630f9c938b605868cdd0`, taken before the migrations.
+- **Next:** deploy from a machine signed in to Cloudflare, on this branch:
+  - `npm run deploy`, without `APP_ENV`, `ENABLE_MEDIA` or `EMAIL_FROM`;
+  - `npx wrangler deploy -c reminders/wrangler.jsonc`.
+
+  Both pass a dry run.
+- **Open:** the reminder worker's `APP_URL` still points at `workers.dev`, so a reminder opens the app there.
