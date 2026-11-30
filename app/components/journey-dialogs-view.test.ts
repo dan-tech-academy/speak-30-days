@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { MAX_JOURNEY_NAME_LENGTH } from "../../lib/journey-rules";
 import { journeyRenameSchema } from "../../lib/schemas";
-import { journeyAnswer, renameStep } from "./journey-dialogs-view";
+import {
+  DELETE_FAILED, RENAME_ERRORS, errorAfterAnswer, errorAfterTyping, errorOnSave, journeyAnswer, renameStep,
+} from "./journey-dialogs-view";
 
 const CURRENT = "Explain code on camera";
 
@@ -16,10 +18,14 @@ describe("renameStep", () => {
     expect(renameStep(`  ${CURRENT}  `, CURRENT)).toEqual({ kind: "unchanged" });
   });
 
-  it("refuses an empty name and one longer than 80 characters", () => {
-    expect(renameStep("", CURRENT)).toEqual({ kind: "invalid" });
-    expect(renameStep("   \t ", CURRENT)).toEqual({ kind: "invalid" });
-    expect(renameStep("a".repeat(MAX_JOURNEY_NAME_LENGTH + 1), CURRENT)).toEqual({ kind: "invalid" });
+  it("finds an empty name, spaces included", () => {
+    expect(renameStep("", CURRENT)).toEqual({ kind: "empty" });
+    expect(renameStep("   \t ", CURRENT)).toEqual({ kind: "empty" });
+  });
+
+  it("refuses a name longer than 80 characters, as the rename route does", () => {
+    expect(renameStep("a".repeat(MAX_JOURNEY_NAME_LENGTH + 1), CURRENT)).toEqual({ kind: "too-long" });
+    expect(journeyRenameSchema.safeParse({ name: "a".repeat(MAX_JOURNEY_NAME_LENGTH + 1) }).success).toBe(false);
   });
 
   it("accepts 1 and 80 characters, as the rename route does", () => {
@@ -48,5 +54,36 @@ describe("journeyAnswer", () => {
     expect(journeyAnswer(500)).toBe("failed");
     expect(journeyAnswer(503)).toBe("failed");
     expect(journeyAnswer(302)).toBe("failed");
+  });
+});
+
+describe("the dialogs' error lines", () => {
+  it("shows the empty line when Save finds no name, and the failed line for a name the route refuses", () => {
+    expect(errorOnSave(renameStep("  ", CURRENT))).toBe("empty");
+    expect(errorOnSave(renameStep("a".repeat(MAX_JOURNEY_NAME_LENGTH + 1), CURRENT))).toBe("failed");
+  });
+
+  it("takes the line away as a new name is sent or the dialog closes on the same name", () => {
+    expect(errorOnSave(renameStep("Pitch on camera", CURRENT))).toBeNull();
+    expect(errorOnSave(renameStep(CURRENT, CURRENT))).toBeNull();
+  });
+
+  it("shows the failed line for a refused name, a server error and no connection, and none otherwise", () => {
+    // No connection reaches the dialog as "failed", like any answer outside 2xx, 401 and 404.
+    for (const status of [400, 500, 502, 503]) expect(errorAfterAnswer(journeyAnswer(status))).toBe("failed");
+    // A save, a journey that is gone and a signed-out person leave the dialog instead.
+    for (const status of [200, 204, 404, 401]) expect(errorAfterAnswer(journeyAnswer(status))).toBeNull();
+  });
+
+  it("lets typing remove the empty line but keeps a failed save's line until the next Save", () => {
+    expect(errorAfterTyping("empty")).toBeNull();
+    expect(errorAfterTyping("failed")).toBe("failed");
+    expect(errorAfterTyping(null)).toBeNull();
+  });
+
+  it("words the lines as MainRenameError and MainDeleteError do, keeping the last words of each together", () => {
+    expect(RENAME_ERRORS.empty).toBe("The name is empty. Type one, then save.");
+    expect(RENAME_ERRORS.failed).toBe("The new name didn’t save. Check your connection, then try again.");
+    expect(DELETE_FAILED).toBe("We couldn’t delete the journey. Check your connection, then try again.");
   });
 });
