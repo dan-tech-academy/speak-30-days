@@ -5,11 +5,15 @@
 import { PACE_TOLERANCE, type PaceVerdict } from "./pace";
 import { formatDuration } from "./format";
 
-/** A share of a whole as a CSS percentage with at most one decimal, as the artboards write it ("73.3%", "75%"). */
+/** A share of a whole in percent, from 0 to 100, rounded to one decimal as the artboards round it (73.3, 75). */
+export function shareOf(part: number, whole: number): number {
+  if (!Number.isFinite(part) || !Number.isFinite(whole) || whole <= 0) return 0;
+  return Number(Math.min(100, Math.max(0, (part / whole) * 100)).toFixed(1));
+}
+
+/** The same share as a CSS percentage ("73.3%", "75%"). */
 export function percentOf(part: number, whole: number): string {
-  if (!Number.isFinite(part) || !Number.isFinite(whole) || whole <= 0) return "0%";
-  const share = Math.min(100, Math.max(0, (part / whole) * 100));
-  return `${Number(share.toFixed(1))}%`;
+  return `${shareOf(part, whole)}%`;
 }
 
 /** A length read aloud: "1 minute 28 seconds", "2 minutes", "45 seconds". */
