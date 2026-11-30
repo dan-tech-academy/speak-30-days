@@ -55,8 +55,8 @@ Earlier decisions that still hold: English only; one font (Be Vietnam Pro); no b
 | 1 | [Foundation: kit styles, font, shell, English only](phase-01-foundation.md) | agent | none | done |
 | 2 | [Data and API for journeys](phase-02-data.md) | agent | none | done |
 | 3 | [Draw the missing desktop screens and states on the canvas](phase-03-design-gaps.md) | agents, orchestrator publishes | none | drawn (canvas version 35, page "To approve"); waiting for the owner |
-| 4 | [Port the designed screens](phase-04-screens.md) | six agents | 1, 2 | in progress |
-| 5 | [Verify against the artboards](phase-05-verify.md) | orchestrator | 4 | pending |
+| 4 | [Port the designed screens](phase-04-screens.md) | six agents | 1, 2 | done |
+| 5 | [Verify against the artboards](phase-05-verify.md) | orchestrator | 4 | in progress |
 | 6 | [Port what the owner approves from phase 3](phase-06-approved-gaps.md) | agents | 3 approved, 4 | blocked on the owner |
 
 ## Shared conventions
@@ -94,3 +94,59 @@ Earlier decisions that still hold: English only; one font (Be Vietnam Pro); no b
 **Phone and large screens.** A screen with both artboards renders the phone markup below 900px and the large-screen markup from 900px (`app/styles/app.css` classes `only-phone` and `only-desk`). The recorder renders one instance and picks the layout with a media query in the client, so the camera opens once. Until phase 6, a screen with a phone artboard only shows the phone layout in a centred 390px column on large screens.
 
 **Verification.** `$S/port/compare.cjs` screenshots each artboard and its route at the artboard's size (`$S/port/screens.json`), and `$S/port/compare_report.py` diffs them (`APP=http://127.0.0.1:<port>`). Each agent runs it for its own screens before reporting.
+
+## Verification on 2026-11-30 (merged branch, fresh seed, the design's moment)
+
+- **Screens.** 50 comparisons, against canvas version 35.
+  - 44 differ by less than 0.1% of pixels; 40 of them by 0.00%. The other four:
+    - OnbAbout 0.09%: a fractional artboard height.
+    - OnbSetup and its second-journey twin 0.02%: the real reminder list is 1 px wider.
+    - Free Progress 0.09%: the seed has no day 2 rating.
+  - Five carry live media:
+    - OnbCheck and its twin 57.54%;
+    - Studio 98.11%;
+    - Review 46.59%;
+    - DeskStudio 61.65%.
+
+    Each differs only inside the camera frame and the live clock, meter, wave and script position.
+  - VietQR differs by 10.03% from the real QR code and transfer note; with those two masked, by 0.00%.
+  - PricingVietnam and ProVietnam match with `DEV_COUNTRY=VN`.
+- **Flows.** The groups' scripts were run on the merged app.
+  - Marketing: 24/24 as a visitor from Vietnam, 23/23 otherwise.
+  - Sign-in and setup: 39/40.
+  - Session with the fake camera: 44/44.
+  - Today: 58/60.
+  - Me and upgrade: every step as expected, from Vietnam and from elsewhere.
+  - Journeys: 60/60.
+  - The three misses are expectations the merge changed:
+    - `/pro/vietqr` correctly sends a visitor outside Vietnam to `/pro`.
+    - Rename now closes its dialog, as the artboards do.
+- **Checks.** `npx tsc --noEmit`, `npx vitest run` (43 files, 336 tests) and `npm run build` pass.
+
+## Waiting for the owner
+
+The phase 3 boards on the canvas page "To approve", with the questions sent with them. These are behaviours the port had to choose because no artboard draws them; each keeps the closest drawn behaviour until the owner decides:
+
+1. **Free members.** Until MainFree and MeFree are approved:
+   - Free still shows the Pro chip.
+   - Me leaves out the "Pro until" row.
+2. **Rename and Edit.** Until their dialogs are approved:
+   - Rename closes its dialog.
+   - Me's "Edit" and reminder time open nothing.
+3. **Teleprompter controls.**
+   - On the phone, the teleprompter settings and "Text size" open nothing until StudioSettings is approved.
+   - Recording starts without a countdown.
+   - Leaving the studio with an unsaved take asks nothing.
+4. **Today.**
+   - A journey recorded today shows Done's white tile without three dots, and large screens then show the phone column.
+   - The "opens" state shows only "Day N opens in …".
+5. **Delete line.** For one take: "Its 1 take is deleted too."; for none: "Its 0 takes are deleted too."
+6. **Undrawn states.** Payment errors, the wait for a card payment and its success, a failed delete or reminder save, and feedback being written or failed show no message.
+7. **Playback.** It uses the browser's own controls. Take tiles show the camera stand-in, because no poster frames exist.
+8. **Free Progress.** The pace target label follows the artboard (below the track), not the written rule (above).
+9. **Long journeys.** On a large screen, a 60- or 90-day plan stretches its day list to the week column, as the artboard's rules do. "Tiles keep their own height" would stop that.
+10. **FreeResult.** Its tile has no line for the other self-ratings.
+11. **Signed-in visitors.** On the landing and pricing pages they keep the artboard's labels, and those links lead to Today.
+12. **Sign-in.** It shows "Resend code" after the countdown, and sign-out asks nothing.
+13. **Canvas sample.** The VietQR board's sample note "S30 8F2K9Q" is shorter than a real reference (S30 and 10 characters).
+14. **Old files.** `app/components/day-view.tsx`, `recording-player.tsx`, `feedback-panel.tsx`, `use-prefetch-script.ts`, the old `icons.tsx` and the loaders only they use are no longer reached by any screen. The session agent's attempt to delete them was refused, so they wait for the owner's go-ahead.
