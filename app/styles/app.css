@@ -67,6 +67,21 @@ textarea {
    tile out of view. */
 .s30 .confirm {
   position: fixed;
+  /* A tile taller than a short window (the share sheet is 656px) scrolls inside the overlay instead of
+     losing its top (owner, 2026-11-30). */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Auto margins keep the drawn place, at the bottom or in the middle, whenever the tile fits; a taller
+   tile then starts at the top, where the overlay can scroll to its end. The kit's flex-end and centre
+   alignment would push the overflow above the top, out of reach. */
+.s30 .confirm > .confirm-tile {
+  margin-top: auto;
+}
+
+.s30 .confirm.is-center > .confirm-tile {
+  margin-bottom: auto;
 }
 
 /* The large-screen studio is drawn as one 900px frame; in a window the black room is as tall as the
