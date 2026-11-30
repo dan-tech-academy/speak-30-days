@@ -154,8 +154,8 @@ export function Recorder({
       const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}") as Record<string, unknown>;
       if (saved.scrollMode === "time") setScrollMode("time");
       setMirrorText(saved.mirrorText === true);
-      const size = Number(saved.deskFontSize);
-      if (Number.isFinite(size)) setDeskFontSize(Math.min(DESK_TEXT_SIZE.max, Math.max(DESK_TEXT_SIZE.min, size)));
+      const size = saved.deskFontSize;
+      if (typeof size === "number" && Number.isFinite(size)) setDeskFontSize(Math.min(DESK_TEXT_SIZE.max, Math.max(DESK_TEXT_SIZE.min, size)));
     } catch { /* keep the defaults */ }
     setSettingsLoaded(true);
     if (!initialScript) {
