@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { BillingPlan } from "@/lib/billing/plans";
 import { Chip } from "./ui/chip";
@@ -50,7 +49,6 @@ export function ProPeriod({
   polarReturn: boolean;
   children: ReactNode;
 }) {
-  const router = useRouter();
   const [plan, setPlan] = useState<BillingPlan>("yearly");
   const checkingOut = useRef(false);
 
@@ -70,7 +68,9 @@ export function ProPeriod({
         }
         const data = (await response.json()) as { user?: PolarStatus };
         if (active && data.user && polarCheckoutConfirmed(data.user, Date.now())) {
-          router.replace("/me");
+          // A full load: the app bar's Pro chip comes from the root layout, which a client-side
+          // navigation keeps as it was before the payment.
+          window.location.replace("/me");
           return;
         }
       } catch (error) {
@@ -83,7 +83,7 @@ export function ProPeriod({
       active = false;
       window.clearTimeout(timer);
     };
-  }, [polarReturn, router]);
+  }, [polarReturn]);
 
   async function goPro() {
     if (checkingOut.current) return;

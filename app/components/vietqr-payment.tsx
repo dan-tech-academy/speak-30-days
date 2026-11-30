@@ -91,7 +91,9 @@ export function VietQrPayment({ plan, children }: { plan: BillingPlan; children:
         }
         const data = (await response.json()) as { status?: unknown };
         if (active && data.status === "paid") {
-          router.replace("/me");
+          // A full load: the app bar's Pro chip comes from the root layout, which a client-side
+          // navigation keeps as it was before the payment.
+          window.location.replace("/me");
           return;
         }
       } catch (error) {
@@ -104,7 +106,7 @@ export function VietQrPayment({ plan, children }: { plan: BillingPlan; children:
       active = false;
       window.clearTimeout(timer);
     };
-  }, [order, router]);
+  }, [order]);
 
   return <OrderContext.Provider value={order}>{children}</OrderContext.Provider>;
 }
