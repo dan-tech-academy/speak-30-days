@@ -20,12 +20,31 @@ html:has(.s30.is-white) body {
   background: #FFFFFF;
 }
 
+/* The black room (the kit's is-studio) fills the window the same way, around a centred phone column
+   and past the end of the screen. Only a screen root matches: black tiles inside a light screen are
+   not .s30 elements. */
+html:has(.s30.is-studio),
+html:has(.s30.is-studio) body {
+  background: #000000;
+}
+
 /* Phone browsers alter what the artboards draw: iOS enlarges text in landscape and mobile
    browsers flash a grey box on tap. Both are turned off so the screen stays as designed. */
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* The code box being typed in shows the kit's tint and drawn caret, "never a ring". As a real input
+   it would also get the focus ring and the browser's own caret; both are turned off on that box,
+   whose tint already shows where typing goes. */
+.s30 .otp > input.is-on {
+  caret-color: transparent;
+}
+
+.s30 .otp > input.is-on:focus-visible {
+  outline: none;
 }
 
 /* Form controls do not take the page's typeface on their own. Inside a screen root the kit's
