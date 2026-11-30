@@ -1,7 +1,7 @@
 ---
 phase: 7
 title: Build the owner's answers to the phase 6 questions
-status: in progress
+status: done
 ---
 
 # Phase 7: The owner's answers
@@ -27,7 +27,7 @@ Days further ahead (7), Back while the AI writes (9), focus in the rename and pr
 
 ## Drawn for approval
 
-The boards below are on the canvas page "To approve" (version 39). The reports are `plans/reports/ui-ux-designer-261130-1228-long-card-pro-storage-step-bar.md` and `plans/reports/ui-ux-designer-261130-1228-device-states-error-line.md`.
+The boards below were drawn on the canvas page "To approve" (version 39) and approved on 2026-11-30; phase 8 builds them. The reports are `plans/reports/ui-ux-designer-261130-1228-long-card-pro-storage-step-bar.md` and `plans/reports/ui-ux-designer-261130-1228-device-states-error-line.md`.
 
 | # | Answer | Boards |
 |---|---|---|

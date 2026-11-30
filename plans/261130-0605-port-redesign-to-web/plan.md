@@ -58,7 +58,8 @@ Earlier decisions that still hold: English only; one font (Be Vietnam Pro); no b
 | 4 | [Port the designed screens](phase-04-screens.md) | six agents | 1, 2 | done |
 | 5 | [Verify against the artboards](phase-05-verify.md) | orchestrator | 4 | done |
 | 6 | [Port what the owner approves from phase 3](phase-06-approved-gaps.md) | six agents | 3 approved, 4 | done |
-| 7 | [Build the owner's answers to the phase 6 questions](phase-07-owner-answers.md) | orchestrator, two designers | 6 | in progress: four answers built; five drawn for approval (canvas version 39) |
+| 7 | [Build the owner's answers to the phase 6 questions](phase-07-owner-answers.md) | orchestrator, two designers | 6 | done; its drawings approved 2026-11-30 |
+| 8 | [Port the states the owner approved in round 13](phase-08-approved-states.md) | four agents | 7 | in progress |
 
 ## Shared conventions
 
@@ -153,13 +154,4 @@ The review of phase 4 is closed: its fourth important finding was question 16, a
 
 ## Waiting for the owner
 
-The 13 questions sent after phase 6 are answered ("làm tiếp cho xong em nhé", 2026-11-30); `phase-07-owner-answers.md` lists what was built, what was kept and what was drawn.
-
-1. **The boards on the canvas page "To approve"** (version 39): the long share card, full storage on Pro, a later journey's steps, a missing or busy camera, and the shared error line. They are built only after approval.
-2. **Six questions the drawings raised**, each with a proposal, in `phase-07-owner-answers.md`:
-   - a "See takes" link for full storage on Pro;
-   - a way back to Today from a later journey's setup;
-   - the device check's sample sentence on a later journey;
-   - a missing or busy microphone;
-   - an empty field;
-   - the error line on Pro when "Manage" cannot open the billing portal.
+Nothing waits for the owner. The 19 boards of canvas version 39 and the six proposals sent with them were approved on 2026-11-30 ("Đồng ý hết, làm tiếp cho xong em nhé"). Phase 8 builds them.
