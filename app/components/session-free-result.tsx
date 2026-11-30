@@ -89,7 +89,7 @@ export function SessionFreeResult({ view }: { view: TakeView }) {
   return (
     <>
       <PhoneFreeResult {...props} alert={<SessionAlert code={error} />} />
-      <DeskFreeResult {...props} />
+      <DeskFreeResult {...props} alert={<SessionAlert code={error} />} />
     </>
   );
 }
@@ -122,7 +122,7 @@ function PhoneFreeResult({ view, answers, answer, label, links, alert }: ResultP
 }
 
 /** DeskFreeResult: the questions and the take's length beside the upgrade tile. */
-function DeskFreeResult({ view, answers, answer, label, links }: ResultProps) {
+function DeskFreeResult({ view, answers, answer, label, links, alert }: ResultProps & { alert: ReactNode }) {
   return (
     <div className="s30 only-desk">
       <div className="dfr-page">
@@ -149,6 +149,7 @@ function DeskFreeResult({ view, answers, answer, label, links }: ResultProps) {
           </div>
         </main>
       </div>
+      {alert}
     </div>
   );
 }
