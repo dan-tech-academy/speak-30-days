@@ -73,3 +73,9 @@
 @import "./styles/screens/system.css";
 @import "./styles/screens/takes.css";
 @import "./styles/screens/viet-q-r.css";
+@import "./styles/adapt/setup.css";
+@import "./styles/adapt/recording.css";
+@import "./styles/adapt/feedback.css";
+@import "./styles/adapt/today.css";
+@import "./styles/adapt/journeys.css";
+@import "./styles/adapt/account.css";

@@ -57,7 +57,7 @@ Earlier decisions that still hold: English only; one font (Be Vietnam Pro); no b
 | 3 | [Draw the missing desktop screens and states on the canvas](phase-03-design-gaps.md) | agents, orchestrator publishes | none | drawn (canvas version 35, page "To approve"); waiting for the owner |
 | 4 | [Port the designed screens](phase-04-screens.md) | six agents | 1, 2 | done |
 | 5 | [Verify against the artboards](phase-05-verify.md) | orchestrator | 4 | done |
-| 6 | [Port what the owner approves from phase 3](phase-06-approved-gaps.md) | agents | 3 approved, 4 | blocked on the owner |
+| 6 | [Port what the owner approves from phase 3](phase-06-approved-gaps.md) | six agents | 3 approved, 4 | in progress (approved 2026-11-30) |
 
 ## Shared conventions
 
