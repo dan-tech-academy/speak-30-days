@@ -48,6 +48,11 @@ export default defineConfig({
       EMAIL: bindings.sendEmail(),
       EMAIL_FROM: bindings.text(process.env.EMAIL_FROM || "Speak 30 Days <noreply@speak.dantech.app>"),
       APP_ENV: bindings.text(environment),
+      // Development only: a fixed clock and a stand-in visitor country (lib/clock.ts, lib/country.ts).
+      ...(environment === "development" ? {
+        DEV_NOW: bindings.text(process.env.DEV_NOW ?? "2026-11-29T18:48:00+07:00"),
+        DEV_COUNTRY: bindings.text(process.env.DEV_COUNTRY ?? ""),
+      } : {}),
     },
   }),
 });
