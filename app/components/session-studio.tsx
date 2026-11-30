@@ -8,7 +8,7 @@ import { CameraOffIcon, ChevronLeftIcon, CloseIcon, MicIcon, PauseIcon, Settings
 import { Dialog } from "./ui/dialog";
 import { Meter } from "./ui/meter";
 import { Rundown, SESSION_STEPS } from "./ui/rundown";
-import { NO_DEVICE_WORDS, type DeviceProblem } from "./media-device-error";
+import { BLOCKED_WORDS, NO_DEVICE_WORDS, type DeviceProblem } from "./media-device-error";
 import { CamFigure, ClockDigits } from "./session-parts";
 import { DESK_TEXT_SIZE, PHONE_TEXT_SIZE, speedLabel, type ScrollMode } from "./teleprompter-settings";
 import { VoiceWaveform } from "./voice-waveform";
@@ -330,7 +330,6 @@ export type DeviceBoardProps = {
 type DeviceBoardText = { title: string; line: string; phoneIds: readonly [string, string]; deskIds: readonly [string, string] };
 
 /** StudioBlocked's words; the no-device boards take theirs from NO_DEVICE_WORDS. */
-const BLOCKED_WORDS = { title: "Camera and mic are blocked.", line: "Allow them in your browser settings." };
 
 function deviceBoard(problem: DeviceProblem): DeviceBoardText {
   if (problem.reason === "blocked") return { ...BLOCKED_WORDS, phoneIds: ["sb-title", "sb-note"], deskIds: ["dsb-title", "dsb-line"] };
