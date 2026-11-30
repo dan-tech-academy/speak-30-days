@@ -1,15 +1,22 @@
-/* The Today screen: Main and its states below 900px, DeskToday and its states from 900px, and Done
-   after "Done for today", with the markup of their artboards. Rendered on the server; the three dots,
-   the dialogs, the countdown and the reminder switch are the client islands of today-actions.tsx. */
+/* The Today screen with the markup of its artboards: Main and its states below 900px and DeskToday and
+   its states from 900px, or Done and DeskDone after "Done for today". Rendered on the server; the three
+   dots, the dialogs, the countdown and the reminder row are the client islands of today-actions.tsx. */
 import Link from "next/link";
-import { formatHour } from "@/lib/format";
 import type { TodayJourney, TodayView } from "@/lib/journeys";
 import { AppBar } from "./ui/app-bar";
 import { ProChip } from "./ui/chip";
 import { CheckIcon, PlayIcon, PlusIcon } from "./ui/icons";
 import { TabBar } from "./ui/tab-bar";
 import { TopNav } from "./ui/top-nav";
-import { JourneyOptions, MoreButton, OpensIn, ReminderSwitch, ScriptPrefetches, type OptionsJourney } from "./today-actions";
+import {
+  JourneyOptions,
+  MoreButton,
+  OpensIn,
+  ReminderRow,
+  ReminderSettings,
+  ScriptPrefetches,
+  type OptionsJourney,
+} from "./today-actions";
 import { newJourneyHref, prepHref } from "./journeys-text";
 import {
   dayLine,
@@ -29,7 +36,7 @@ const isWaiting = (journey: TodayJourney): journey is WaitingJourney => journey.
 
 const SCREEN_STYLE = { "--gap": "14px", paddingTop: "6px", paddingBottom: "16px" } as const;
 
-/** A journey that waits today, as a black tile (Main, and Done without the three dots). */
+/** A journey that waits today, as a phone's black tile (Main; Done draws it without the three dots). */
 function WaitingTile({ journey, labelId, withOptions }: { journey: WaitingJourney; labelId: string; withOptions: boolean }) {
   const title = <h2 id={labelId} className="display d-m">{journey.name}</h2>;
   return (
@@ -51,8 +58,8 @@ function WaitingTile({ journey, labelId, withOptions }: { journey: WaitingJourne
 }
 
 /**
- * A journey with nothing to record until midnight, as the white tile of Done: recorded today ("Day 9
- * done", the countdown and "Watch today's take"), or opening later with the countdown alone.
+ * A journey with nothing to record until midnight, as the phone's white tile of Done: recorded today
+ * ("Day 9 done", the countdown and "Watch today's take"), or opening later with the countdown alone.
  */
 function LaterTile({ journey, labelId }: { journey: LaterJourney; labelId: string }) {
   return (
@@ -65,7 +72,7 @@ function LaterTile({ journey, labelId }: { journey: LaterJourney; labelId: strin
             {doneLine(journey.day_number)}
           </p>
         )}
-        <OpensIn dayNumber={journey.next_day_number} opensInMs={journey.opens_in_ms} />
+        <OpensIn className="muted" dayNumber={journey.next_day_number} opensInMs={journey.opens_in_ms} />
       </div>
       {journey.state === "done" && (
         <Link
@@ -81,11 +88,60 @@ function LaterTile({ journey, labelId }: { journey: LaterJourney; labelId: strin
   );
 }
 
-/** Main, MainEmpty, MainMenu and MainDelete. */
-function MainScreen({ view, rootClassName, options }: { view: TodayView; rootClassName: string; options: OptionsJourney[] }) {
+/** A journey that waits today, as a large screen's black tile (DeskToday; DeskDone draws it without the three dots). */
+function DeskWaitingTile({ journey, labelId, withOptions }: { journey: WaitingJourney; labelId: string; withOptions: boolean }) {
+  return (
+    <section className="slate is-studio a-tile" aria-labelledby={labelId}>
+      {withOptions && <MoreButton journeyId={journey.id} name={journey.name} className="a-tile-more" />}
+      <div className="stack" style={{ "--gap": "16px" }}>
+        <h2 id={labelId} className="display a-tile-title">{journey.name}</h2>
+        <p className="lead dt-day">{dayLine(journey)}</p>
+      </div>
+      <Link className="btn btn-air btn-lg a-tile-go" href={prepHref(journey.id, journey.day_number)}>
+        {recordLabel(journey.day_number)}
+      </Link>
+    </section>
+  );
+}
+
+/**
+ * A journey with nothing to record until midnight, as DeskDone's white tile: recorded today, or opening
+ * later with the countdown alone. DeskToday uses it too, since no other large-screen board draws one.
+ */
+function DeskLaterTile({ journey, labelId }: { journey: LaterJourney; labelId: string }) {
+  return (
+    <section className="card a-tile" aria-labelledby={labelId}>
+      <div className="stack" style={{ "--gap": "16px" }}>
+        <h2 id={labelId} className="display a-tile-title">{journey.name}</h2>
+        <div className="stack" style={{ "--gap": "6px" }}>
+          {journey.state === "done" && (
+            <p className="lead ddn-done">
+              <CheckIcon />
+              {doneLine(journey.day_number)}
+            </p>
+          )}
+          <OpensIn className="lead" dayNumber={journey.next_day_number} opensInMs={journey.opens_in_ms} />
+        </div>
+      </div>
+      {journey.state === "done" && (
+        <Link
+          className="row link dn-more ddn-watch"
+          style={{ "--gap": "6px" }}
+          href={todayTakeHref(journey.id, journey.day_number, journey.take_id)}
+        >
+          <PlayIcon style={{ marginLeft: "-5px" }} />
+          {"Watch today's take"}
+        </Link>
+      )}
+    </section>
+  );
+}
+
+/** Main, MainEmpty, MainMenu, MainRename, MainDelete and MainFree. */
+function MainScreen({ view, options }: { view: TodayView; options: OptionsJourney[] }) {
   const newHref = newJourneyHref(view.can_start_journey);
   return (
-    <div className={rootClassName}>
+    <div className="s30 phone only-phone">
       <JourneyOptions journeys={options}>
         <AppBar brandHref="/today">
           <ProChip />
@@ -121,8 +177,11 @@ function MainScreen({ view, rootClassName, options }: { view: TodayView; rootCla
   );
 }
 
-/** DeskToday, DeskTodayEmpty, DeskTodayMenu and DeskTodayDelete. They draw journeys that wait, or none. */
-function DeskTodayScreen({ view, journeys, options }: { view: TodayView; journeys: WaitingJourney[]; options: OptionsJourney[] }) {
+/**
+ * DeskToday, DeskTodayEmpty, DeskTodayMenu, DeskTodayRename, DeskTodayDelete and DeskTodayFree. A journey
+ * recorded today, or one that opens later, gets DeskDone's white tile.
+ */
+function DeskTodayScreen({ view, options }: { view: TodayView; options: OptionsJourney[] }) {
   const newHref = newJourneyHref(view.can_start_journey);
   return (
     <div className="s30 only-desk">
@@ -135,20 +194,13 @@ function DeskTodayScreen({ view, journeys, options }: { view: TodayView; journey
           <main className="a-main stack dt-main" style={{ "--gap": "24px" }}>
             <h1 className="display" style={{ fontSize: "40px" }}>{greeting(view.name)}</h1>
 
-            {journeys.length > 0 ? (
+            {view.journeys.length > 0 ? (
               <div className="stack" style={{ "--gap": "24px" }}>
                 <div className="dt-tiles">
-                  {journeys.map((journey, index) => (
-                    <section key={journey.id} className="slate is-studio a-tile" aria-labelledby={`dt-${index + 1}`}>
-                      <MoreButton journeyId={journey.id} name={journey.name} className="a-tile-more" />
-                      <div className="stack" style={{ "--gap": "16px" }}>
-                        <h2 id={`dt-${index + 1}`} className="display a-tile-title">{journey.name}</h2>
-                        <p className="lead dt-day">{dayLine(journey)}</p>
-                      </div>
-                      <Link className="btn btn-air btn-lg a-tile-go" href={prepHref(journey.id, journey.day_number)}>
-                        {recordLabel(journey.day_number)}
-                      </Link>
-                    </section>
+                  {view.journeys.map((journey, index) => isWaiting(journey) ? (
+                    <DeskWaitingTile key={journey.id} journey={journey} labelId={`dt-${index + 1}`} withOptions />
+                  ) : (
+                    <DeskLaterTile key={journey.id} journey={journey} labelId={`dt-${index + 1}`} />
                   ))}
                 </div>
 
@@ -172,10 +224,10 @@ function DeskTodayScreen({ view, journeys, options }: { view: TodayView; journey
   );
 }
 
-/** Done: drawn for the phone only, so it sits in the centred phone column on large screens. */
+/** Done, after "Done for today" on a phone. */
 function DoneScreen({ view }: { view: TodayView }) {
   return (
-    <div className="s30 phone phone-column">
+    <div className="s30 phone only-phone">
       <AppBar brandHref="/today">
         <ProChip />
       </AppBar>
@@ -189,7 +241,7 @@ function DoneScreen({ view }: { view: TodayView }) {
           <LaterTile key={journey.id} journey={journey} labelId={`journey-${index + 1}`} />
         ))}
 
-        <ReminderSwitch enabled={view.reminder.enabled} label={`Remind me at ${formatHour(view.reminder.hour)}`} />
+        <ReminderRow className="dn-toggle dn-remind" center={false} />
       </main>
 
       <TabBar active="today" />
@@ -197,19 +249,48 @@ function DoneScreen({ view }: { view: TodayView }) {
   );
 }
 
+/** DeskDone, after "Done for today" on a large screen. */
+function DeskDoneScreen({ view }: { view: TodayView }) {
+  return (
+    <div className="s30 only-desk">
+      <div className="dt-page">
+        <TopNav active="today">
+          <ProChip />
+        </TopNav>
+
+        <main className="a-main stack dt-main" style={{ "--gap": "24px" }}>
+          <h1 className="display" style={{ fontSize: "40px" }}>{doneTitle(view.name)}</h1>
+
+          <div className="dt-tiles">
+            {view.journeys.map((journey, index) => isWaiting(journey) ? (
+              <DeskWaitingTile key={journey.id} journey={journey} labelId={`ddn-${index + 1}`} withOptions={false} />
+            ) : (
+              <DeskLaterTile key={journey.id} journey={journey} labelId={`ddn-${index + 1}`} />
+            ))}
+          </div>
+
+          <ReminderRow className="dn-toggle dn-remind ddn-remind" center />
+        </main>
+      </div>
+    </div>
+  );
+}
+
 /** The /today screen for the loaded view; `doneJourneyId` is the journey that "Done for today" came from. */
 export function Today({ view, doneJourneyId }: { view: TodayView; doneJourneyId: string | undefined }) {
-  const layout = todayLayout(view.journeys, doneJourneyId);
   const options = view.journeys.map(({ id, name, takes }) => ({ id, name, takes }));
   return (
     <>
       <ScriptPrefetches days={scriptPrefetches(view.journeys)} />
-      {layout === "done-column" && <DoneScreen view={view} />}
-      {layout === "main-column" && <MainScreen view={view} rootClassName="s30 phone phone-column" options={options} />}
-      {layout === "main-and-desk" && (
+      {todayLayout(view.journeys, doneJourneyId) === "done" ? (
+        <ReminderSettings enabled={view.reminder.enabled} hour={view.reminder.hour}>
+          <DoneScreen view={view} />
+          <DeskDoneScreen view={view} />
+        </ReminderSettings>
+      ) : (
         <>
-          <MainScreen view={view} rootClassName="s30 phone only-phone" options={options} />
-          <DeskTodayScreen view={view} journeys={view.journeys.filter(isWaiting)} options={options} />
+          <MainScreen view={view} options={options} />
+          <DeskTodayScreen view={view} options={options} />
         </>
       )}
     </>
