@@ -10,5 +10,6 @@ export function generateVietQRUrl(amount: number, reference: string, bank: VietQ
     addInfo: reference,
     accountName: bank.accountName,
   });
-  return `https://img.vietqr.io/image/${encodeURIComponent(bank.bankId)}-${encodeURIComponent(bank.accountNumber)}-compact2.png?${query}`;
+  // The square code alone: the VietQR screen draws it in a square tile and shows the amount and note beside it
+  return `https://img.vietqr.io/image/${encodeURIComponent(bank.bankId)}-${encodeURIComponent(bank.accountNumber)}-qr_only.png?${query}`;
 }
