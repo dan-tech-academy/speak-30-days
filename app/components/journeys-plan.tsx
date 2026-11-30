@@ -103,6 +103,25 @@ function DayRow({ journeyId, day }: { journeyId: string; day: JourneyDay }) {
   );
 }
 
+/**
+ * The weeks of a finished journey on the phone (JourneyFinished): every week complete, its count at the
+ * first line of its title, and no day list.
+ */
+function FinishedWeeks({ view }: { view: JourneyView }) {
+  return view.weeks.map((week) => {
+    const title = weekTitle(week);
+    return (
+      <section key={week.week_number} className="card stack" style={{ "--gap": "12px", padding: "18px 20px" }} aria-label={title}>
+        <div className="row between is-top">
+          <h2 className="title">{title}</h2>
+          <span className="small faint jr-count">{`${week.recorded}/${week.days.length}`}</span>
+        </div>
+        <WeekStrip journeyId={view.journey.id} week={week} />
+      </section>
+    );
+  });
+}
+
 /*
  * On the phone the count beside a week title is centred on the title, and aligned to its first line
  * when the title is long enough to wrap on a narrow phone, as the artboard draws "Week 4: Persuade
@@ -110,7 +129,7 @@ function DayRow({ journeyId, day }: { journeyId: string; day: JourneyDay }) {
  */
 const WRAPPING_TITLE = 28;
 
-/** Journey: the plan of one journey on the phone. */
+/** Journey: the plan of one journey on the phone (JourneyFinished once every day is recorded). */
 export function JourneyPlanScreen({ view }: { view: JourneyView }) {
   const { journey } = view;
   return (
@@ -127,7 +146,7 @@ export function JourneyPlanScreen({ view }: { view: JourneyView }) {
           </div>
         </section>
 
-        {view.weeks.map((week) => {
+        {journey.status === "finished" ? <FinishedWeeks view={view} /> : view.weeks.map((week) => {
           const title = weekTitle(week);
           return (
             <section
