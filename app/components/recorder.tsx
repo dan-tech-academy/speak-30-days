@@ -4,13 +4,14 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { tokenizeScript, type ScriptToken } from "@/lib/script-align";
 import { useConfirm } from "./confirm-dialog";
+import { deviceProblem, type DeviceProblem } from "./media-device-error";
 import { useVoiceFollow } from "./use-voice-follow";
 import { SessionAlert } from "./session-parts";
 import {
   SessionDeskStudio,
-  SessionDeskStudioBlocked,
+  SessionDeskStudioDeviceProblem,
   SessionStudio,
-  SessionStudioBlocked,
+  SessionStudioDeviceProblem,
   type StudioProps,
   type TeleprompterControls,
 } from "./session-studio";
@@ -37,9 +38,8 @@ const MAX_RECORDING_SECONDS = 300;
 const SHORT_TAKE_MS = 10_000;
 /** The large-screen layout (DeskStudio) from this width, as `only-desk` in app.css. */
 const WIDE_QUERY = "(min-width: 900px)";
-/** The browser refused the camera or the microphone: StudioBlocked, where "Try again" asks again. */
-const BLOCKED = "camera_permission_denied";
-const CAMERA_ERRORS = new Set([BLOCKED, "camera_not_found", "camera_unavailable"]);
+/** A camera or microphone request that failed in a way no board draws: a line for screen readers only. */
+const CAMERA_FAILED = "camera_unavailable";
 /** Save errors the Review boards draw as a tile; any other error only reaches assistive technology. */
 const SAVE_FAILURES = new Set(["recording_prepare_error", "recording_save_error", "upload_failed"]);
 
@@ -54,11 +54,22 @@ function useWideLayout(): boolean | null {
   return useSyncExternalStore(subscribeToWidth, () => window.matchMedia(WIDE_QUERY).matches, () => null);
 }
 
-function cameraError(cause: unknown): string {
-  const name = cause instanceof DOMException ? cause.name : "";
-  if (name === "NotAllowedError" || name === "SecurityError") return BLOCKED;
-  if (name === "NotFoundError" || name === "OverconstrainedError") return "camera_not_found";
-  return "camera_unavailable";
+/**
+ * Why a camera or microphone request failed, as the studio's boards draw it: refused (StudioBlocked), or a
+ * device missing or in use (StudioNoDevice); null for a failure no board draws. The kinds of the devices
+ * the browser lists tell a missing camera from a missing microphone; a browser that cannot list them lists
+ * none, and the error alone decides.
+ */
+export async function failedDeviceProblem(
+  cause: unknown,
+  video: boolean,
+  listDevices: () => Promise<readonly { kind: string }[]>,
+): Promise<DeviceProblem | null> {
+  let inputs: string[] = [];
+  try {
+    inputs = (await listDevices()).map((device) => device.kind);
+  } catch { /* no list: the error alone decides */ }
+  return deviceProblem(cause, video, inputs);
 }
 
 const KNOWN_SCRIPT_ERRORS = new Set(["ai_unavailable", "ai_rate_limited", "day_not_found"]);
@@ -132,6 +143,8 @@ export function Recorder({
   const [phase, setPhase] = useState<Phase>("preview");
   const [liveStream, setLiveStream] = useState<MediaStream | null>(null);
   const [cameraAttempt, setCameraAttempt] = useState(0);
+  // The browser gave no camera or microphone: a board with "Try again" replaces the studio.
+  const [device, setDevice] = useState<DeviceProblem | null>(null);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [blob, setBlob] = useState<Blob | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -219,16 +232,19 @@ export function Recorder({
   }, [settingsLoaded, settings]);
 
   // The camera (or the microphone alone) opens once the script is there, and stays open for retakes.
-  // "Try again" on a refused camera asks the browser once more.
+  // "Try again" on a refused, missing or busy device asks the browser once more; its board stays up
+  // until the browser answers.
   useEffect(() => {
     if (!script || streamRef.current) return;
-    if (!navigator.mediaDevices?.getUserMedia) {
+    const media = navigator.mediaDevices;
+    if (!media?.getUserMedia) {
       setError("recording_unsupported");
       return;
     }
     let disposed = false;
+    const video = kind === "video";
     const audio = { echoCancellation: true, noiseSuppression: true };
-    navigator.mediaDevices.getUserMedia(kind === "video"
+    media.getUserMedia(video
       ? { video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: "user" }, audio }
       : { audio })
       .then((stream) => {
@@ -239,9 +255,15 @@ export function Recorder({
         streamRef.current = stream;
         if (videoRef.current) videoRef.current.srcObject = stream;
         setLiveStream(stream);
-        setError((current) => (current && CAMERA_ERRORS.has(current) ? null : current));
+        setDevice(null);
+        setError((current) => (current === CAMERA_FAILED ? null : current));
       })
-      .catch((cause: unknown) => { if (!disposed) setError(cameraError(cause)); });
+      .catch(async (cause: unknown) => {
+        const problem = await failedDeviceProblem(cause, video, () => media.enumerateDevices());
+        if (disposed) return;
+        setDevice(problem);
+        if (!problem) setError(CAMERA_FAILED);
+      });
     return () => { disposed = true; };
   }, [script, kind, cameraAttempt]);
 
@@ -559,17 +581,17 @@ export function Recorder({
   const deskControls = controls(settings.deskFontSize, (direction) =>
     setSettings((current) => ({ ...current, deskFontSize: stepSetting(current.deskFontSize, DESK_TEXT_SIZE, direction) })));
 
-  if (error === BLOCKED) {
-    const blocked = { prepHref, takeLabel, onRetry: () => setCameraAttempt((attempt) => attempt + 1) };
+  if (device) {
+    const board = { prepHref, takeLabel, problem: device, onRetry: () => setCameraAttempt((attempt) => attempt + 1) };
     if (wide === null) {
       return (
         <>
-          <SessionStudioBlocked {...blocked} layoutClass="only-phone" />
-          <SessionDeskStudioBlocked {...blocked} layoutClass="only-desk" />
+          <SessionStudioDeviceProblem {...board} layoutClass="only-phone" />
+          <SessionDeskStudioDeviceProblem {...board} layoutClass="only-desk" />
         </>
       );
     }
-    return wide ? <SessionDeskStudioBlocked {...blocked} /> : <SessionStudioBlocked {...blocked} />;
+    return wide ? <SessionDeskStudioDeviceProblem {...board} /> : <SessionStudioDeviceProblem {...board} />;
   }
 
   // A failed save shows its tile instead of the length; a full storage does for a Free member, whose
