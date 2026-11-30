@@ -534,8 +534,9 @@ export type TakeView = {
   /** "Day 9, take 1". */
   take: { id: string; take_number: number; kind: "audio" | "video"; mime_type: string; duration_ms: number | null; recorded_at: number };
   /**
-   * "feedback": the AI result (or its progress); "self_rating": the three questions, shown on Free once
-   * the one free AI analysis is used elsewhere.
+   * "feedback": the AI result, its progress, or a failure "Try again" can retry; "self_rating": the three
+   * questions, shown on Free once the one free AI analysis is used elsewhere, also for a take whose own
+   * analysis failed before that (it can no longer be asked for again).
    */
   mode: "feedback" | "self_rating";
   feedback: TakeFeedback;
@@ -600,7 +601,7 @@ export async function loadTake(user: AppUser, planId: string, takeId: string): P
       duration_ms: row.duration_ms,
       recorded_at: row.created_at,
     },
-    mode: feedback.status !== "none" || canAnalyse ? "feedback" : "self_rating",
+    mode: feedback.status === "ready" || feedback.status === "processing" || canAnalyse ? "feedback" : "self_rating",
     feedback,
     self_rating: row.confidence !== null && row.fluency !== null && row.eye_contact !== null
       ? { confidence: row.confidence, fluency: row.fluency, eye_contact: row.eye_contact }
