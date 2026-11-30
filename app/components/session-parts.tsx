@@ -34,8 +34,6 @@ const MESSAGES: Record<string, string> = {
   day_not_found: "Practice day not found.",
   has_recordings: "The script can't be rewritten once the day has takes.",
   script_error: "Couldn't write the script right now. Please retry.",
-  camera_permission_denied: "Microphone or camera access was blocked. Allow it in your browser settings and reload.",
-  camera_not_found: "No microphone or camera was found.",
   camera_unavailable: "Couldn't open your microphone or camera. Close other apps using them and reload.",
   recording_unsupported: "This browser can't record. Try the latest Chrome, Edge or Safari.",
   quota_exceeded: "Storage is full. Delete older takes or upgrade to Pro.",
@@ -59,8 +57,8 @@ export function sessionErrorMessage(code: string): string {
 }
 
 /**
- * Announces a session error to assistive technology without drawing anything: the artboards draw no
- * error state yet (the owner reviews those states on the canvas), so the message is not shown on screen.
+ * Announces a session error to assistive technology without drawing anything, for the errors no board
+ * draws, so the message is not shown on screen.
  */
 export function SessionAlert({ code }: { code: string | null }) {
   if (!code) return null;
