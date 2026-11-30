@@ -10,7 +10,10 @@ export async function POST(request: Request) {
   const now = Date.now();
   const previous = await bindings.DB.prepare("SELECT created_at FROM otp_codes WHERE email = ?")
     .bind(email).first<{ created_at: number }>();
-  if (previous && now - previous.created_at < 30_000) return json({ error: "rate_limited" }, 429);
+  if (previous && now - previous.created_at < 30_000) {
+    // The seconds until a new code may be asked for, for the sign-in screen's "Try again in N seconds".
+    return json({ error: "rate_limited", retry_after: Math.ceil((30_000 - (now - previous.created_at)) / 1000) }, 429);
+  }
 
   const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000).padStart(6, "0");
   await bindings.DB.prepare(
