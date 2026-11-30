@@ -1,0 +1,51 @@
+"use client";
+
+import { useState } from "react";
+import { JOURNEY_GOAL_KEYS, JOURNEY_GOALS, type JourneyGoal } from "@/lib/journey-rules";
+
+/** The sample day each goal shows on the landing page: its title and the start of its script. */
+const SAMPLES: Record<JourneyGoal, { title: string; script: string }> = {
+  personal_brand: {
+    title: "The tool I'm building, in 90 seconds",
+    script: "I'm Dan, a software engineer. For eight months I have built one tool after work: it turns a messy pull request into a two-minute walkthrough. Not for my team. For anyone learning to read code…",
+  },
+  create_content: {
+    title: "The hello I'll use in every video",
+    script: "Hi, I'm Khoa. Every week I try one street food stall and tell you the truth about it, even when it's bad. If you have ever stood at a noodle cart with no idea what to order, this channel is for you…",
+  },
+  spoken_english: {
+    title: "Why I left engineering for design",
+    script: "Three years ago I was a civil engineer who drew bridges. Today I draw buttons, and I have never been happier. People ask me if I miss the big projects. I tell them a button is a bridge too…",
+  },
+  speak_up_in_meetings: {
+    title: "My weekly update in 90 seconds",
+    script: "This week my team finished two things and is late on one. I'll start with the late one, because that is where I need your decision. The payment design is three days behind, and here are two ways to catch up…",
+  },
+};
+
+/** "Pick your goal.": one tab per goal and the sample script of the chosen one. */
+export function LandingGoals() {
+  const [goal, setGoal] = useState<JourneyGoal>(JOURNEY_GOAL_KEYS[0]);
+  const sample = SAMPLES[goal];
+  return (
+    <>
+      <div className="w-tabs" role="group" aria-label="Goal">
+        {JOURNEY_GOAL_KEYS.map((key) => (
+          <button
+            key={key}
+            className={key === goal ? "w-tab is-on" : "w-tab"}
+            type="button"
+            aria-pressed={key === goal}
+            onClick={() => setGoal(key)}
+          >
+            {JOURNEY_GOALS[key]}
+          </button>
+        ))}
+      </div>
+      <article className="w-sheet">
+        <h3 className="display w-h3">{sample.title}</h3>
+        <p className="script">{sample.script}</p>
+      </article>
+    </>
+  );
+}
