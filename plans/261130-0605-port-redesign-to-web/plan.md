@@ -10,7 +10,7 @@ design-plan: plans/261129-1304-on-air-redesign/plan.md
 
 ## Outcome
 
-The web app renders every screen exactly as its artboard on the canvas (https://claude.ai/artifact/UEr6Hr8uNeLaxPmEvbQRsn, version 32), with the data, rules and flows the design requires: several journeys at once, journey options (30, 60 or 90 days; 60, 90 or 120 second takes; script language; focus text), no streak and no rest days, self-rating on Free, the takes of a journey, deleting and renaming a journey, VietQR for Vietnam IPs only, English only.
+The web app renders every screen exactly as its artboard on the canvas (https://claude.ai/artifact/UEr6Hr8uNeLaxPmEvbQRsn, version 37 since the owner's approval on 2026-11-30), with the data, rules and flows the design requires: several journeys at once, journey options (30, 60 or 90 days; 60, 90 or 120 second takes; script language; focus text), no streak and no rest days, self-rating on Free, the takes of a journey, deleting and renaming a journey, VietQR for Vietnam IPs only, English only.
 
 The owner (2026-11-30): "port artifact sang web, đảm bảo match 100% thiết kế. Nếu phải thay đổi gì, phải hỏi ý anh trước, anh đồng ý rồi mới được thay đổi." Nothing may differ from the design without the owner's approval.
 
@@ -54,10 +54,10 @@ Earlier decisions that still hold: English only; one font (Be Vietnam Pro); no b
 |---|---|---|---|---|
 | 1 | [Foundation: kit styles, font, shell, English only](phase-01-foundation.md) | agent | none | done |
 | 2 | [Data and API for journeys](phase-02-data.md) | agent | none | done |
-| 3 | [Draw the missing desktop screens and states on the canvas](phase-03-design-gaps.md) | agents, orchestrator publishes | none | drawn (canvas version 35, page "To approve"); waiting for the owner |
+| 3 | [Draw the missing desktop screens and states on the canvas](phase-03-design-gaps.md) | agents, orchestrator publishes | none | done; approved 2026-11-30 (canvas version 37) |
 | 4 | [Port the designed screens](phase-04-screens.md) | six agents | 1, 2 | done |
 | 5 | [Verify against the artboards](phase-05-verify.md) | orchestrator | 4 | done |
-| 6 | [Port what the owner approves from phase 3](phase-06-approved-gaps.md) | six agents | 3 approved, 4 | in progress (approved 2026-11-30) |
+| 6 | [Port what the owner approves from phase 3](phase-06-approved-gaps.md) | six agents | 3 approved, 4 | done |
 
 ## Shared conventions
 
@@ -95,7 +95,7 @@ Earlier decisions that still hold: English only; one font (Be Vietnam Pro); no b
 
 **Verification.** `$S/port/compare.cjs` screenshots each artboard and its route at the artboard's size (`$S/port/screens.json`), and `$S/port/compare_report.py` diffs them (`APP=http://127.0.0.1:<port>`). Each agent runs it for its own screens before reporting.
 
-## Verification on 2026-11-30 (merged branch, fresh seed, the design's moment)
+## Verification after phase 5 (2026-11-30, merged branch, fresh seed, the design's moment)
 
 - **Screens.** 50 comparisons, against canvas version 35.
   - 44 differ by less than 0.1% of pixels; 40 of them by 0.00%. The other four:
@@ -123,42 +123,54 @@ Earlier decisions that still hold: English only; one font (Be Vietnam Pro); no b
     - Rename now closes its dialog, as the artboards do.
 - **Checks.** `npx tsc --noEmit`, `npx vitest run` (43 files, 336 tests) and `npm run build` pass.
 
+Phase 6 was verified the same way, against canvas version 37. Its results are in `phase-06-approved-gaps.md`.
+
+## Settled on 2026-11-30
+
+The owner approved every proposal of the review round ("Đồng ý hết các đề xuất của em, làm tiếp đi"). That settles the 17 questions this section listed before:
+- **Built in phase 6 from approved boards:**
+  - Free members (1);
+  - Rename and Edit (2);
+  - the studio settings (3);
+  - Today's recorded and "opens" states (4);
+  - the delete line (5);
+  - feedback being written or failed, with "Try again" (6, 16);
+  - the Free Progress label (8);
+  - long journeys (9).
+- **Done:** the old files are deleted (14), and only the first journey sets the time zone (17).
+- **Kept as built:**
+  - recording without a countdown, and leaving the studio without a question (3);
+  - the other undrawn states (6);
+  - playback with the browser's controls (7);
+  - FreeResult's tile (10);
+  - the labels for signed-in visitors (11);
+  - sign-in's "Resend code" and sign-out (12);
+  - the VietQR sample note (13).
+- **Drawn, waiting for approval:** self-rating on Pro (15).
+
+The review of phase 4 is closed: its fourth important finding was question 16, and the old files and the loaders only they used are gone.
+
 ## Waiting for the owner
 
-The phase 3 boards on the canvas page "To approve", with the questions sent with them. These are behaviours the port had to choose because no artboard draws them; each keeps the closest drawn behaviour until the owner decides:
+Each item keeps the behaviour described until the owner decides. The proposal is in brackets.
 
-1. **Free members.** Until MainFree and MeFree are approved:
-   - Free still shows the Pro chip.
-   - Me leaves out the "Pro until" row.
-2. **Rename and Edit.** Until their dialogs are approved:
-   - Rename closes its dialog.
-   - Me's "Edit" and reminder time open nothing.
-3. **Teleprompter controls.**
-   - On the phone, the teleprompter settings and "Text size" open nothing until StudioSettings is approved.
-   - Recording starts without a countdown.
-   - Leaving the studio with an unsaved take asks nothing.
-4. **Today.**
-   - A journey recorded today shows Done's white tile without three dots, and large screens then show the phone column.
-   - The "opens" state shows only "Day N opens in …".
-5. **Delete line.** For one take: "Its 1 take is deleted too."; for none: "Its 0 takes are deleted too."
-6. **Undrawn states.** Payment errors, the wait for a card payment and its success, a failed delete or reminder save, and feedback being written or failed show no message.
-7. **Playback.** It uses the browser's own controls. Take tiles show the camera stand-in, because no poster frames exist.
-8. **Free Progress.** The pace target label follows the artboard (below the track), not the written rule (above).
-9. **Long journeys.** On a large screen, a 60- or 90-day plan stretches its day list to the week column, as the artboard's rules do. "Tiles keep their own height" would stop that.
-10. **FreeResult.** Its tile has no line for the other self-ratings.
-11. **Signed-in visitors.** On the landing and pricing pages they keep the artboard's labels, and those links lead to Today.
-12. **Sign-in.** It shows "Resend code" after the countdown, and sign-out asks nothing.
-13. **Canvas sample.** The VietQR board's sample note "S30 8F2K9Q" is shorter than a real reference (S30 and 10 characters).
-14. **Old files.** `app/components/day-view.tsx`, `recording-player.tsx`, `feedback-panel.tsx`, `use-prefetch-script.ts`, the old `icons.tsx` and the loaders only they use are no longer reached by any screen. The session agent's attempt to delete them was refused, so they wait for the owner's go-ahead.
-15. **Self-rating on Pro.** The design gives Pro "Self-rating after every take", and Pro's Confidence chart, Complete and the share card read the self-rated confidence. Only FreeResult draws the rating, though, so a real Pro journey shows "–" there. The seed hides this.
-16. **Retrying a failed analysis.** An analysis that failed or was cut off (the phone locked mid-analysis) cannot be asked for again, because its "Try again" waits with the FeedbackFailed board. The server keeps the analysis bound to the take, so a retry costs Free nothing.
-17. **Time zone on a later journey.** Every new journey sends the browser's time zone, which moves all of the person's journeys and the reminder hour. A journey started while travelling would therefore move everything.
+1. **Self-rating on Pro.** FeedbackRating and DeskFeedbackRating are on the canvas page "To approve" (version 38). They are built only after approval.
+2. **Share card of a 60- or 90-day journey.** The day tiles push the facts and the footer below the 1350 px card, so the image cuts them off. (Draw a card for long journeys.)
+3. **Dialogs on a short phone window.** A sheet taller than the window, such as the 656 px share sheet, loses its top on windows under 668 px, because the overlay does not scroll. (Let the overlay scroll.)
+4. **A missing or busy camera or microphone.** Only a refused permission shows the blocked boards; a device that is missing or in use shows nothing visible. (Use the blocked boards, with a line of their own.)
+5. **Full storage on Pro.** No board draws it, and the screen-reader line offers Pro to a Pro member. (Draw the Pro case and use its line.)
+6. **A Free take whose analysis failed** after the free analysis went to a later take. It shows FeedbackFailed, and "Try again" is refused (402). (Show FreeResult, the self-rating, for it.)
+7. **Days further ahead.** A day more than one ahead, and day 1 of a journey that starts tomorrow, open the plan, because PrepLocked's "Opens at midnight." would be false. (Keep.)
+8. **Editing a profile that does not exist yet**, for someone who left setup before it wrote the profile. Edit opens empty fields, and Save fails silently. (Send them to setup's About step.)
+9. **Back while the AI writes a journey.** Going back from the device check, changing the choices and creating again returns the journey written first, because the request keeps its key (review finding 2). Writing the new choice instead leaves two journeys on Pro and sends Free to the upgrade screen. (Keep.)
+10. **Errors no board draws** show nothing:
+    - a sign-in address the server refuses;
+    - a mail that could not be sent;
+    - a failed delete, rename, reminder or profile save;
+    - an empty name or field;
+    - payment errors.
 
-The review of the port (`plans/reports/code-reviewer-261130-0920-phase-04-port-review.md`) found four important defects. Three are fixed:
-- the open redirect after sign-in;
-- a second journey written after a reload;
-- recording during a script rewrite.
-
-The fourth is question 16. Six of its eight minor findings are fixed. Two are left:
-- the old files of question 14;
-- the journey routes, which load the journey once per view.
+    (Draw one shared error line.)
+11. **Focus in the rename and profile dialogs.** The name field gets focus, which shows the kit's focus ring. The four boards differ by 0.21% to 0.71% for that reason. (Keep.)
+12. **The step bar of a later journey** names "About you", which that flow skips. (Show only the steps the flow has.)
+13. **Scroll speed.** It runs from 70 to 280 words a minute in steps of 10, half to twice the 140 default. It also moves the text in voice mode while words cannot be followed. (Keep.)
