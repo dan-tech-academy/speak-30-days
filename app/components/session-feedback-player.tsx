@@ -1,0 +1,63 @@
+import type { CSSProperties } from "react";
+import type { LabelledMark } from "@/lib/feedback-view";
+import type { TakeView } from "@/lib/journeys";
+import { formatDuration } from "@/lib/format";
+import { percentOf } from "@/lib/session-format";
+import { PlayIcon } from "./ui/icons";
+import type { useTakePlayer } from "./session-player";
+
+/** The take's player on the Feedback step: Listen back, while the analysis is written and after. */
+export type Player = ReturnType<typeof useTakePlayer>;
+
+/** The take's video or audio fills the player frame; tapping a playing video pauses it. */
+const TAKE_VIDEO: CSSProperties = { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" };
+
+/** The take's video or audio, under the play button of the player frame. */
+export function TakeMedia({ view, player }: { view: TakeView; player: Player }) {
+  const src = `/api/recordings/${view.take.id}/media`;
+  return view.take.kind === "video"
+    ? <video {...player.mediaProps} src={src} preload="metadata" playsInline style={TAKE_VIDEO} onClick={player.toggle} />
+    : <audio {...player.mediaProps} src={src} preload="metadata" />;
+}
+
+export function PlayButton({ player }: { player: Player }) {
+  if (player.playing) return null;
+  return (
+    <button className="over playbtn" type="button" style={{ left: "50%", top: "50%", margin: "-32px 0 0 -32px" }} aria-label="Play the take" onClick={player.toggle}>
+      <PlayIcon className="is-l" />
+    </button>
+  );
+}
+
+/**
+ * The take's timeline: its fillers and long pauses at their place once the analysis is in (none
+ * before), and how far the take has played.
+ */
+export function Timeline({ durationMs, marks, label, positionMs, pauseMinWidth }: {
+  durationMs: number;
+  marks: readonly LabelledMark[];
+  label: string;
+  positionMs: number;
+  pauseMinWidth?: string;
+}) {
+  return (
+    <div className="tl" role="img" aria-label={label}>
+      <span className="tl-track"></span>
+      {positionMs > 0 && <span className="tl-played" style={{ width: percentOf(positionMs, durationMs) }}></span>}
+      {marks.map((mark, index) => (mark.kind === "filler"
+        ? <span key={index} className="mk-filler" style={{ left: percentOf(mark.start_ms, durationMs) }}></span>
+        : <span key={index} className="mk-pause" style={{ left: percentOf(mark.start_ms, durationMs), width: percentOf(mark.duration_ms, durationMs), ...(pauseMinWidth ? { minWidth: pauseMinWidth } : null) }}></span>))}
+    </div>
+  );
+}
+
+/** The start, middle and end of the timeline. */
+export function Ticks({ durationMs }: { durationMs: number }) {
+  return (
+    <div className="row between">
+      <span className="timecode faint" style={{ fontSize: "12px" }}>{formatDuration(0)}</span>
+      <span className="timecode faint" style={{ fontSize: "12px" }}>{formatDuration(durationMs / 2)}</span>
+      <span className="timecode faint" style={{ fontSize: "12px" }}>{formatDuration(durationMs)}</span>
+    </div>
+  );
+}
