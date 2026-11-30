@@ -93,6 +93,14 @@ export function Recorder({
   const scrollOffsetRef = useRef(0);
   const blobUrlRef = useRef("");
   const navigatingRef = useRef(false);
+  // Set while the recorder is on screen, so a save that ends after the person left does not pull them back.
+  const mountedRef = useRef(false);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const [script, setScript] = useState(initialScript ?? "");
   const [phase, setPhase] = useState<Phase>("preview");
@@ -290,6 +298,9 @@ export function Recorder({
 
   async function finishTake(recorder: MediaRecorder) {
     if (navigatingRef.current) return;
+    // A recorder that stopped by itself (the camera unplugged, permission revoked) ends the take as
+    // Stop does, so its length is measured and the clock stops.
+    if (phaseRef.current === "recording") stopRecording();
     if (analysisMediaRef.current?.state === "recording") analysisMediaRef.current.stop();
     if (analysisDoneRef.current) await analysisDoneRef.current;
     const recorded = new Blob(chunksRef.current, { type: recorder.mimeType || (kind === "video" ? "video/webm" : "audio/webm") });
@@ -425,6 +436,7 @@ export function Recorder({
           console.error("Analysis audio upload failed", cause);
         }
       }
+      if (!mountedRef.current) return;
       navigatingRef.current = true;
       router.push(`/journeys/${journeyId}/day/${dayNumber}/take/${created.id}`);
     } catch {

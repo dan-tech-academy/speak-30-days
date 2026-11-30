@@ -165,7 +165,16 @@ export function SessionPrep({
 
       <div className="dock is-sticky">
         <Seg options={MODES} value={mode} onChange={chooseMode} label="Recording mode" />
-        <Link className="btn btn-air btn-lg btn-block" href={`/journeys/${journeyId}/day/${dayNumber}/record?kind=${mode}`}>Record</Link>
+        {/* While the script is written or rewritten, a take would be scored against a script the speaker
+            never saw, so Record waits for it (the kit draws no disabled look, so nothing changes visually). */}
+        <Link
+          className="btn btn-air btn-lg btn-block"
+          href={`/journeys/${journeyId}/day/${dayNumber}/record?kind=${mode}`}
+          aria-disabled={busy || !script ? true : undefined}
+          onClick={(event) => { if (busy || !script) event.preventDefault(); }}
+        >
+          Record
+        </Link>
       </div>
       <SessionAlert code={error} />
     </div>
