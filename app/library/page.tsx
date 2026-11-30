@@ -1,21 +1,8 @@
-import { isPro } from "@/lib/entitlements";
-import { coachingStatus, listRecordings } from "@/lib/practice-data";
-import { requireCurrentUser } from "@/lib/server";
-import { Library } from "../components/library";
+import { redirect } from "next/navigation";
 
 export const dynamic = "force-dynamic";
 
-export default async function LibraryPage() {
-  const user = await requireCurrentUser("/library");
-  const [recordings, coaching] = await Promise.all([listRecordings(user), coachingStatus(user)]);
-  return (
-    <Library
-      recordings={recordings}
-      isPro={isPro(user)}
-      coaching={coaching}
-      timezone={user.timezone}
-      storageUsed={user.storage_used_bytes}
-      storageQuota={user.storage_quota_bytes}
-    />
-  );
+/** The Library's screen is removed (owner, 2026-11-30); every take of a journey is under Journeys. */
+export default function LibraryRedirect() {
+  redirect("/journeys");
 }
