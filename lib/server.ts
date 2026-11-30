@@ -27,8 +27,6 @@ type AppEnvironment = Omit<typeof env, "MEDIA_WORKFLOW" | "AI"> & {
 export type AppUser = {
   id: string;
   email: string;
-  /** The interface is English only. Kept for the root layout, which still asks for the account's language. */
-  ui_locale: "en";
   timezone: string;
   tier: string;
   storage_quota_bytes: number;
@@ -119,7 +117,7 @@ async function userFromToken(token: string | undefined): Promise<AppUser | null>
   const bindings = appEnv();
   const tokenHash = await sha256(token);
   let row = await bindings.DB.prepare(
-    `SELECT u.id, u.email, 'en' AS ui_locale, u.timezone, u.tier,
+    `SELECT u.id, u.email, u.timezone, u.tier,
       u.storage_quota_bytes, u.storage_used_bytes, u.reminder_enabled, u.reminder_hour,
       u.polar_pro_until, u.sepay_pro_until, u.polar_customer_id, u.polar_subscription_id
      FROM sessions s JOIN users u ON u.id = s.user_id
