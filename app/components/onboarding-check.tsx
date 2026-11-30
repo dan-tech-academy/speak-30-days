@@ -114,7 +114,10 @@ export function OnbCheckScreen({ flow, profile }: { flow: JourneyFlow; profile: 
           if (!saved.ok) return leave(pathAfterFailure(flow, "profile", saved.status, errorCode(saved)));
         }
       }
-      const created = await send("/api/journeys", "POST", journeyRequestBody(current, current.choices, browserTimezone()));
+      // Only the first journey sets the account's time zone (owner, 2026-11-30): a later journey started
+      // while travelling must not move the days and reminder of the journeys already running.
+      const timezone = flow === "first" ? browserTimezone() : null;
+      const created = await send("/api/journeys", "POST", journeyRequestBody(current, current.choices, timezone));
       if (!created.ok) return leave(pathAfterFailure(flow, "journey", created.status, errorCode(created)));
       const journey = created.data.journey as { id?: unknown } | undefined;
       // Day 1's script is written ahead, so Prep can show it at once (as the earlier onboarding did).
