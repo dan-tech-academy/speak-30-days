@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from "react";
 import {
-  CODE_LENGTH, RESEND_SECONDS, enterDigits, pathAfterSignIn, refusedCode, retryAfterSeconds, safeNextPath, sendsAtOnce,
-  type CodeRefusal,
+  CODE_LENGTH, RESEND_SECONDS, enterDigits, pathAfterSignIn, refusedCode, refusedEmail, retryAfterSeconds, safeNextPath,
+  sendsAtOnce, type CodeRefusal, type EmailRefusal,
 } from "@/lib/onboarding-flow";
 import { clearJourneyDraft } from "./onboarding-draft";
 import { byWidth, useWideLayout } from "./onboarding-layout";
@@ -20,6 +20,12 @@ const slateStyle = { flex: "1 1 auto", justifyContent: "flex-end", padding: "26p
 const REFUSAL_NOTES: Record<CodeRefusal, string> = {
   wrong: "That code isn’t right.",
   expired: "This code no longer works.",
+};
+
+/** The line under the address when no code was sent, as LoginEmailError draws it. */
+const EMAIL_NOTES: Record<EmailRefusal, string> = {
+  invalid: "That email address isn’t valid. Check it, then try again.",
+  unsent: "We couldn’t send the code. Try again in a minute.",
 };
 
 /** "1 second", "24 seconds"; `space` joins the number and the word. */
@@ -58,10 +64,11 @@ function useCountdown(): [number, (count: number) => void] {
 }
 
 /**
- * Sign-in (Login, LoginCodeError and their large-screen boards): the email first, then the 6-digit code
- * sent to it. A wrong code stays in the boxes with "That code isn’t right."; an expired code, or the
- * fifth wrong one, swaps the actions for "Send a new code"; a new code asked for within 30 seconds of
- * the last one shows "Too many requests" on the email step.
+ * Sign-in (Login, LoginCodeError, LoginEmailError and their large-screen boards): the email first, then
+ * the 6-digit code sent to it. An address the server refuses, or a mail it could not send, is said
+ * under the address until the address changes. A wrong code stays in the boxes with "That code isn’t
+ * right."; an expired code, or the fifth wrong one, swaps the actions for "Send a new code"; a new code
+ * asked for within 30 seconds of the last one shows "Too many requests" on the email step.
  */
 export function LoginForm() {
   const wide = useWideLayout();
@@ -72,6 +79,8 @@ export function LoginForm() {
   const [digits, setDigits] = useState<readonly string[]>(NO_DIGITS);
   const [focused, setFocused] = useState<number | null>(null);
   const [refusal, setRefusal] = useState<CodeRefusal | null>(null);
+  // Why the last address got no code, said under it until it is edited.
+  const [emailRefusal, setEmailRefusal] = useState<EmailRefusal | null>(null);
   const [busy, setBusy] = useState(false);
   const [sends, setSends] = useState(0);
   const [resendIn, startResend] = useCountdown();
@@ -104,26 +113,36 @@ export function LoginForm() {
         body: JSON.stringify({ email: target }),
       });
       const result: unknown = await response.json().catch(() => null);
+      const error = response.ok ? null : errorOf(result);
+      const refusedAddress = refusedEmail(error);
       if (response.ok) {
         setEmail(target);
         setDigits(NO_DIGITS);
         setRefusal(null);
+        setEmailRefusal(null);
         submitted.current = "";
         wrongTries.current = 0;
         startLimit(0);
         startResend(RESEND_SECONDS);
         setStep("code");
         setSends((count) => count + 1);
-      } else if (errorOf(result) === "rate_limited") {
+      } else if (error === "rate_limited") {
         // A new code within 30 seconds of the last one: the email step says how long to wait.
         const wait = retryAfterSeconds(result);
         setAddress(target);
+        setEmailRefusal(null);
         setLimitSeconds(wait);
         startLimit(wait);
         setStep("email");
+      } else if (refusedAddress) {
+        // An address the server does not accept, or a mail it could not send: the email step says so
+        // under the address, which stays as typed. A resend refused this way returns there too.
+        setAddress(target);
+        startLimit(0);
+        setEmailRefusal(refusedAddress);
+        setStep("email");
       }
-      // Other refusals (an address the server rejects, a mail that could not be sent) are not drawn:
-      // the screen stays as it is.
+      // Any other failure is not drawn: the screen stays as it is.
     } catch {
       // Offline: the screen stays as it is and the person can send again.
     } finally {
@@ -235,6 +254,8 @@ export function LoginForm() {
     : refusal === "wrong" ? focused
       : focused ?? (firstEmpty >= 0 ? firstEmpty : null);
 
+  // A refused address is the field's error, which the field points at; a mail not sent is not.
+  const invalidAddress = emailRefusal === "invalid";
   const emailField = (
     <div className="field">
       <label className="field-label" htmlFor="email">Email</label>
@@ -247,9 +268,18 @@ export function LoginForm() {
         autoComplete="email"
         required
         defaultValue={address}
-        onChange={(event) => setAddress(event.target.value)}
+        aria-invalid={invalidAddress || undefined}
+        aria-describedby={invalidAddress ? "email-error" : undefined}
+        onChange={(event) => {
+          setAddress(event.target.value);
+          setEmailRefusal(null);
+        }}
       />
     </div>
+  );
+
+  const emailNotice = emailRefusal && (
+    <ErrorLine id="email-error">{EMAIL_NOTES[emailRefusal]}</ErrorLine>
   );
 
   const limitNotice = limitLeft > 0 && (
@@ -340,6 +370,7 @@ export function LoginForm() {
               <h1 id="login-title" className="display" style={titleStyle}>Day 1 starts with an email.</h1>
             </section>
             {emailField}
+            {emailNotice}
             {limitNotice}
             {sendButton}
             {facts}
@@ -382,6 +413,7 @@ export function LoginForm() {
               </section>
               <form className="lg-form" onSubmit={onSend}>
                 {emailField}
+                {emailNotice}
                 {limitNotice}
                 {sendButton}
                 {facts}
