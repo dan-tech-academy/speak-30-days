@@ -16,6 +16,19 @@ export function rating(value: number | null): string {
   return value === null ? UNKNOWN : String(value);
 }
 
+/** The size class of a long journey's card (ShareCardLong): its title and its day tiles. */
+export type ShareCardSize = "is-60" | "is-90";
+
+/**
+ * How the card fits a journey's days into the same place, so its facts and footer sit where they do on
+ * the 30-day card: up to 30 days, ShareCard's tiles in rows of 10 (no size class); up to 60, rows of 15
+ * and a 314 px title ("is-60"); longer, rows of 18 and a 312 px title ("is-90"), as ShareCardLong draws.
+ */
+export function shareCardSize(days: number): ShareCardSize | null {
+  if (days <= 30) return null;
+  return days <= 60 ? "is-60" : "is-90";
+}
+
 /** The share card of a finished journey, from what Complete already loaded. */
 export function shareCardOf(view: CompleteView): ShareCardView {
   return {

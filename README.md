@@ -52,6 +52,8 @@ Sign in as a seeded account by setting the cookie `s30_session` to its token:
 | dan.after@example.com | `dev-session-dan-after` | Pro, day 9 recorded |
 | done@example.com | `dev-session-done` | Pro, a finished journey |
 | finished@example.com | `dev-session-finished` | Pro, a finished journey beside a running one |
+| sixty@example.com | `dev-session-sixty` | Pro, a finished 60-day journey |
+| ninety@example.com | `dev-session-ninety` | Pro, a finished 90-day journey |
 | free@example.com | `dev-session-free` | Free |
 | empty@example.com | `dev-session-empty` | No journey |
 | fresh@example.com | `dev-session-fresh` | A journey that starts today |
