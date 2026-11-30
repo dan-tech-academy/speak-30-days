@@ -1,16 +1,17 @@
 import type { MeView } from "@/lib/journeys";
 import type { PersonaUpdate } from "@/lib/schemas";
 import { formatBytes, formatLongDate } from "@/lib/format";
+import { MAX_PROFILE_NAME_LENGTH, MAX_PROFILE_TEXT_LENGTH } from "@/lib/profile-rules";
 
 /** The speaker profile as Me shows it and its dialog edits it; a field the profile lacks is empty. */
 export type MeProfile = { name: string; work: string; audience: string; goal: string };
 
 /** The fields of the profile dialog, in the order it shows them, with their labels. */
-export const PROFILE_FIELDS: ReadonlyArray<{ key: keyof MeProfile; label: string }> = [
-  { key: "name", label: "Name" },
-  { key: "work", label: "Work" },
-  { key: "audience", label: "Audience" },
-  { key: "goal", label: "Goal" },
+export const PROFILE_FIELDS: ReadonlyArray<{ key: keyof MeProfile; label: string; max: number }> = [
+  { key: "name", label: "Name", max: MAX_PROFILE_NAME_LENGTH },
+  { key: "work", label: "Work", max: MAX_PROFILE_TEXT_LENGTH },
+  { key: "audience", label: "Audience", max: MAX_PROFILE_TEXT_LENGTH },
+  { key: "goal", label: "Goal", max: MAX_PROFILE_TEXT_LENGTH },
 ];
 
 /** What the Me screen prints, formatted on the server in the account's time zone. */

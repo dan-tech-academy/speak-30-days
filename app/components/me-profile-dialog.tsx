@@ -77,7 +77,7 @@ export function MeProfileDialog({
     <Dialog onClose={onClose} labelledBy="pf-title" center={center}>
       <h2 id="pf-title" className="display" style={TITLE_STYLE}>Speaker profile</h2>
       <div className="stack" style={{ "--gap": "14px" }}>
-        {PROFILE_FIELDS.map(({ key, label }) => {
+        {PROFILE_FIELDS.map(({ key, label, max }) => {
           const id = `pf-${key}`;
           const errorId = `${id}-error`;
           const empty = cleared.includes(key);
@@ -90,6 +90,7 @@ export function MeProfileDialog({
                 name={key}
                 type="text"
                 autoComplete={key === "name" ? "nickname" : undefined}
+                maxLength={max}
                 value={values[key]}
                 aria-invalid={empty || undefined}
                 aria-describedby={empty ? errorId : undefined}
