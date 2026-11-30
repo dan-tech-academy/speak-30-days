@@ -80,9 +80,6 @@ export function progressCharts(view: ProgressView, board: "phone" | "desk"): Cha
   const whole = (value: number) => String(Math.round(value));
   const percent = (value: number) => `${Math.round(value)}%`;
   const pace = view.pace.target;
-  // With the first take only (Free) no curve ends beside the label, and the Free state of the
-  // Progress artboard keeps "target 140" below the track.
-  const paceSide = view.ai_first_take_only ? "below" : undefined;
 
   return [
     tile("confidence", "Confidence", view.confidence, confidence,
@@ -96,7 +93,7 @@ export function progressCharts(view: ProgressView, board: "phone" | "desk"): Cha
     tile("pace", "Pace against target", view.pace, whole,
       (latest) => <>{`${whole(latest)} `}<small>{unit}</small></>,
       `Pace in ${unitWords(view.pace.unit, view.journey.language)} per minute`,
-      { target: pace === null ? null : { value: pace, label: `target ${pace}`, side: paceSide }, suffix: pace === null ? "" : `, target ${pace}`, ai: true }),
+      { target: pace === null ? null : { value: pace, label: `target ${pace}` }, suffix: pace === null ? "" : `, target ${pace}`, ai: true }),
     tile("pauses", "Long pauses", view.long_pauses, whole, whole, "Long pauses", { ai: true }),
     tile("coverage", "On script", view.on_script, percent, percent, "On script", { ai: true }),
   ];
