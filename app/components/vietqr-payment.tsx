@@ -28,6 +28,15 @@ export function VietQrPayment({ plan, amount, term }: { plan: BillingPlan; amoun
   const router = useRouter();
   const [order, setOrder] = useState<VietQrOrder | null>(null);
   const started = useRef(false);
+  // Set while the screen is shown, so an answer that comes after the person left does not move them.
+  const mounted = useRef(false);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (started.current) return;
@@ -39,12 +48,18 @@ export function VietQrPayment({ plan, amount, term }: { plan: BillingPlan; amoun
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ plan }),
         });
+        if (!mounted.current) {
+          await response.body?.cancel();
+          return;
+        }
         if (response.status === 401) {
+          await response.body?.cancel();
           signInAndReturn(`/pro/vietqr?plan=${plan}`);
           return;
         }
         // VietQR is not offered here (403), or a card subscription is in force (409): back to Pro.
         if (response.status === 403 || response.status === 409) {
+          await response.body?.cancel();
           router.replace("/pro");
           return;
         }
@@ -65,7 +80,11 @@ export function VietQrPayment({ plan, amount, term }: { plan: BillingPlan; amoun
     const check = async () => {
       try {
         const response = await fetch(`/api/billing/orders/${encodeURIComponent(order.id)}`, { cache: "no-store" });
-        if (!response.ok) throw new Error(`The order status route answered ${response.status}`);
+        if (!response.ok) {
+          // An unread body keeps the connection open between checks
+          await response.body?.cancel();
+          throw new Error(`The order status route answered ${response.status}`);
+        }
         const data = (await response.json()) as { status?: unknown };
         if (active && data.status === "paid") {
           router.replace("/me");

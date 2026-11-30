@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { BellIcon, MoreIcon } from "./ui/icons";
 import { Switch } from "./ui/switch";
 import { JourneyDialogs, type DialogJourney, type JourneyDialogStep } from "./journey-dialogs";
+import { useReminderSetting } from "./use-reminder-setting";
 import { opensLine, type ScriptPrefetch } from "./today-view";
 
 /** What the options and the delete confirmation say about a journey. */
@@ -96,26 +97,7 @@ export function OpensIn({ dayNumber, opensInMs }: { dayNumber: number; opensInMs
 
 /** The "Remind me at 8:00 PM" switch of Done. It flips at once and flips back when the setting does not save. */
 export function ReminderSwitch({ enabled, label }: { enabled: boolean; label: string }) {
-  const [on, setOn] = useState(enabled);
-  const latest = useRef(0);
-
-  async function toggle() {
-    const next = !on;
-    const request = ++latest.current;
-    setOn(next);
-    try {
-      const response = await fetch("/api/preferences", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ reminder_enabled: next }),
-      });
-      if (!response.ok) throw new Error(`POST /api/preferences answered ${response.status}`);
-    } catch (error) {
-      // The design draws no failure state; the switch shows the setting that is still saved.
-      console.error("Saving the reminder failed", error);
-      if (latest.current === request) setOn(!next);
-    }
-  }
+  const [on, toggle] = useReminderSetting(enabled);
 
   return (
     <button className="dn-toggle" type="button" role="switch" aria-checked={on} onClick={() => void toggle()}>
