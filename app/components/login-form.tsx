@@ -254,7 +254,7 @@ export function LoginForm() {
     : refusal === "wrong" ? focused
       : focused ?? (firstEmpty >= 0 ? firstEmpty : null);
 
-  // A refused address is the field's error, which the field points at; a mail not sent is not.
+  // The field points at either line, as LoginEmailError draws it; only a refused address marks it invalid.
   const invalidAddress = emailRefusal === "invalid";
   const emailField = (
     <div className="field">
@@ -268,8 +268,8 @@ export function LoginForm() {
         autoComplete="email"
         required
         defaultValue={address}
-        aria-invalid={invalidAddress || undefined}
-        aria-describedby={invalidAddress ? "email-error" : undefined}
+        aria-invalid={emailRefusal ? invalidAddress : undefined}
+        aria-describedby={emailRefusal ? "email-error" : undefined}
         onChange={(event) => {
           setAddress(event.target.value);
           setEmailRefusal(null);
