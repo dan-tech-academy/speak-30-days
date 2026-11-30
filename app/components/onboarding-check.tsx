@@ -7,7 +7,8 @@ import {
 } from "@/lib/onboarding-flow";
 import { tokenizeScript } from "@/lib/script-align";
 import type { DeviceProblem } from "./media-device-error";
-import { checkProblem, problemWords } from "./onboarding-devices";
+import { findDeviceProblem } from "./media-device-error";
+import { problemWords } from "./onboarding-devices";
 import { useJourneyDraft } from "./onboarding-draft";
 import { byWidth, SetupPhoneTop, SetupTop, useWideLayout } from "./onboarding-layout";
 import { useVoiceFollow } from "./use-voice-follow";
@@ -218,7 +219,7 @@ export function OnbCheckScreen({ flow, profile }: { flow: JourneyFlow; profile: 
       .catch(async (cause: unknown) => {
         // A refusal shows the blocked state, a missing or busy device the no-device state; any other
         // failure has no board, so its checks wait.
-        const found = await checkProblem(cause, video, devices);
+        const found = await findDeviceProblem(cause, video, devices);
         if (!disposed) setProblem(found);
       });
     return () => {
