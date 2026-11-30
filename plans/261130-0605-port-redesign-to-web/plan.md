@@ -150,3 +150,15 @@ The phase 3 boards on the canvas page "To approve", with the questions sent with
 12. **Sign-in.** It shows "Resend code" after the countdown, and sign-out asks nothing.
 13. **Canvas sample.** The VietQR board's sample note "S30 8F2K9Q" is shorter than a real reference (S30 and 10 characters).
 14. **Old files.** `app/components/day-view.tsx`, `recording-player.tsx`, `feedback-panel.tsx`, `use-prefetch-script.ts`, the old `icons.tsx` and the loaders only they use are no longer reached by any screen. The session agent's attempt to delete them was refused, so they wait for the owner's go-ahead.
+15. **Self-rating on Pro.** The design gives Pro "Self-rating after every take", and Pro's Confidence chart, Complete and the share card read the self-rated confidence. Only FreeResult draws the rating, though, so a real Pro journey shows "–" there. The seed hides this.
+16. **Retrying a failed analysis.** An analysis that failed or was cut off (the phone locked mid-analysis) cannot be asked for again, because its "Try again" waits with the FeedbackFailed board. The server keeps the analysis bound to the take, so a retry costs Free nothing.
+17. **Time zone on a later journey.** Every new journey sends the browser's time zone, which moves all of the person's journeys and the reminder hour. A journey started while travelling would therefore move everything.
+
+The review of the port (`plans/reports/code-reviewer-261130-0920-phase-04-port-review.md`) found four important defects. Three are fixed:
+- the open redirect after sign-in;
+- a second journey written after a reload;
+- recording during a script rewrite.
+
+The fourth is question 16. Six of its eight minor findings are fixed. Two are left:
+- the old files of question 14;
+- the journey routes, which load the journey once per view.
