@@ -27,12 +27,25 @@ Days further ahead (7), Back while the AI writes (9), focus in the rename and pr
 
 ## Drawn for approval
 
-Two designers are drawing these on the page "To approve":
-- the share card of a long journey (2);
-- a missing or busy camera or microphone (4);
-- full storage on Pro (5);
-- the shared error line (10);
-- the later journey's step bar (12).
+The boards below are on the canvas page "To approve" (version 39). The reports are `plans/reports/ui-ux-designer-261130-1228-long-card-pro-storage-step-bar.md` and `plans/reports/ui-ux-designer-261130-1228-device-states-error-line.md`.
+
+| # | Answer | Boards |
+|---|---|---|
+| 2 | A share card for long journeys: 60 days in rows of 15 and 90 days in rows of 18, so the facts and the footer sit where they do on the 30-day card | ShareCardLong (`days` 60 or 90) |
+| 5 | Full storage on Pro: "Delete older takes to save this one.", with no Pro offer | ReviewStorageFullPro, DeskReviewStorageFullPro |
+| 12 | A later journey shows only its two steps ("Step 1 of 2", "Step 2 of 2"; Ready then reads "Done 2 of 2") | NewGoal, NewSetup, DeskNewSetup |
+| 4 | A missing or busy camera: "No camera found." or "Your camera is in use.", with the blocked boards' actions | OnbCheckNoDevice, DeskOnbCheckNoDevice, StudioNoDevice, DeskStudioNoDevice (`reason` missing or busy) |
+| 10 | One error line, LoginCodeError's alert, under the field it concerns or above the action that retries | LoginEmailError, DeskLoginEmailError, MainRenameError, MeEditProfileError, MainDeleteError, MeReminderTimeError, ProError, DeskProError, VietQRError |
+
+FeedbackRating and DeskFeedbackRating, now built, moved to the pages "Phone app" and "Large screens".
+
+Questions the drawings raised, each with a proposal (in brackets):
+1. **Full storage on Pro.** The line has no link, and leaving Review loses the unsaved take. (Add "See takes", opening the journey's takes in a new tab, as "See Pro" does on Free.)
+2. **A later journey's setup** has no way back to Today. (Add a back link to Today in its bar.)
+3. **The device check's sample sentence** reads "This is my first day on camera." on a later journey too. (Keep it for the first journey; a later journey reads "This is day 1 of my new journey.")
+4. **A missing or busy microphone** is not drawn. (The same boards with "No microphone found." and "Your microphone is in use.")
+5. **An empty field.** As drawn, Save stays enabled and shows the error line. (Keep as drawn.)
+6. **"Manage" on Me** falls back to Pro when the billing portal cannot open. (Show the same error line on Pro.)
 
 ## Verification
 
@@ -45,4 +58,4 @@ Two designers are drawing these on the page "To approve":
   - The rating walk passes 12 of 12 on both sizes: two answers save nothing, the third saves, and a reload shows the answers.
   - Me without a profile passes 6 of 6: Edit is a link to setup that looks exactly like the button.
 - **The whole walk** passes again: 548 checks.
-- **Checks:** `npx tsc --noEmit` and `npx vitest run` (54 files, 433 tests) pass.
+- **Checks:** `npx tsc --noEmit`, `npx vitest run` (54 files, 433 tests) and `npm run build` pass.
