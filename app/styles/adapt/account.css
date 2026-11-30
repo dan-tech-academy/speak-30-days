@@ -1,2 +1,6 @@
 /* App-only adaptations of the account screens: what a browser window needs beyond the artboards' own rules
    (app/styles/screens/, generated from the canvas and never edited by hand). Each rule says why. */
+
+/* No board draws DeskVietQR when the order could not be created. The large screen shows VietQRError's
+   crossed-out code in its own tile, drawn as on the phone; without this rule it would be a 20px icon. */
+.s30:not(.phone) .vq-none{width:44px;height:44px;color:var(--ink-3);stroke-width:1.6}

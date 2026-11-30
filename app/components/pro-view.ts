@@ -67,6 +67,29 @@ export function legacyBillingPath(query: Record<string, QueryValue>): string {
   return "/pro";
 }
 
+// "Manage" on Me sends the person here with this query when the billing portal cannot open.
+const PORTAL_FAILED_KEY = "portal";
+const PORTAL_FAILED_VALUE = "failed";
+
+/** Where "Manage" on Me goes when the billing portal cannot open: Pro, which shows ProError's line. */
+export const PRO_AFTER_PORTAL_FAILURE = `/pro?${PORTAL_FAILED_KEY}=${PORTAL_FAILED_VALUE}`;
+
+/** Whether Pro's query says that the billing portal could not open. */
+export function portalFailedFromQuery(query: Record<string, QueryValue>): boolean {
+  return firstValue(query[PORTAL_FAILED_KEY]) === PORTAL_FAILED_VALUE;
+}
+
+/**
+ * The address without the portal failure, path and the rest of the query kept, so the line shows once:
+ * a reload or a new visit opens Pro without it. Null when the address does not carry it.
+ */
+export function withoutPortalFailure(href: string): string | null {
+  const url = new URL(href);
+  if (!url.searchParams.has(PORTAL_FAILED_KEY)) return null;
+  url.searchParams.delete(PORTAL_FAILED_KEY);
+  return `${url.pathname}${url.search}${url.hash}`;
+}
+
 /** The fields of GET /api/me that tell whether a card payment has gone through. */
 export type PolarStatus = {
   polar_subscription_id?: string | null;

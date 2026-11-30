@@ -2,17 +2,21 @@
 
 import { useRef, useState } from "react";
 import { Dialog } from "./ui/dialog";
+import { ErrorLine } from "./ui/error-line";
 import { Seg } from "./ui/seg";
 import { CLOCK_HOURS, toClockTime, toHourOfDay } from "./reminder-time";
 
 const TITLE_STYLE = { fontSize: "19px", lineHeight: "1.3" } as const;
 
+// MeReminderTimeError's line above Save; the no-break spaces keep "try again" on one line.
+const NOT_SAVED = "The new time didn’t save. Check your connection, then try again.";
+
 /**
  * "Remind me at": the reminder time dialog of MeReminderTime and DeskMeReminderTime, opened by the time
  * buttons of Me and Done. It picks AM or PM and one of the twelve whole hours, and Save stores the hour
- * of the day with POST /api/preferences, then calls `onSaved`. A save that fails leaves the dialog open
- * with no message, as the design draws none. The tile sits at the bottom, as on a phone, or in the
- * middle with `center`, as on a large screen. Render it only while it is open.
+ * of the day with POST /api/preferences, then calls `onSaved`. A save that fails keeps the dialog open
+ * on the picked hour, with the line above Save (MeReminderTimeError). The tile sits at the bottom, as on
+ * a phone, or in the middle with `center`, as on a large screen. Render it only while it is open.
  */
 export function ReminderTimeDialog({
   hour,
@@ -29,6 +33,9 @@ export function ReminderTimeDialog({
   onSaved: (hour: number) => void;
 }) {
   const [time, setTime] = useState(() => toClockTime(hour));
+  // The saves that failed. The line is keyed by the count, so a failed retry draws it afresh and a
+  // screen reader announces it again.
+  const [failures, setFailures] = useState(0);
   const saving = useRef(false);
 
   async function save() {
@@ -45,6 +52,7 @@ export function ReminderTimeDialog({
       onSaved(next);
     } catch (error) {
       console.error("Saving the reminder time failed", error);
+      setFailures((count) => count + 1);
     } finally {
       saving.current = false;
     }
@@ -80,6 +88,7 @@ export function ReminderTimeDialog({
           })}
         </div>
       </div>
+      {failures > 0 && <ErrorLine key={failures}>{NOT_SAVED}</ErrorLine>}
       <div className="stack" style={{ "--gap": "10px" }}>
         <button className="btn btn-air btn-lg btn-block" type="button" onClick={() => void save()}>Save</button>
         <button className="btn btn-line btn-lg btn-block" type="button" onClick={onClose}>Cancel</button>

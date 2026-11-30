@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 import type { MeView } from "@/lib/journeys";
-import { meHeading, meScreenView, profileChanges, storagePercent, trimProfile, type MeProfile } from "./me-view";
+import {
+  clearedProfileFields,
+  emptyFieldMessage,
+  meHeading,
+  meScreenView,
+  PROFILE_FIELDS,
+  profileChanges,
+  storagePercent,
+  trimProfile,
+  type MeProfile,
+} from "./me-view";
 
 // Dan as the seed stores him: Pro by card until Dec 29, 2026, 312 MB of 50 GB, reminder at 8 PM.
 const DAN: MeView = {
@@ -102,6 +112,52 @@ describe("profileChanges", () => {
 
   it("trims what the dialog shows as saved", () => {
     expect(trimProfile({ name: " Dan ", work: "a ", audience: " b", goal: "c" })).toEqual({ name: "Dan", work: "a", audience: "b", goal: "c" });
+  });
+});
+
+describe("clearedProfileFields", () => {
+  it("names the field the person cleared, as MeEditProfileError draws Work", () => {
+    expect(clearedProfileFields(PROFILE, { ...PROFILE, work: "" })).toEqual(["work"]);
+  });
+
+  it("counts a field of spaces as cleared, because the server trims it", () => {
+    expect(clearedProfileFields(PROFILE, { ...PROFILE, name: "   " })).toEqual(["name"]);
+    expect(clearedProfileFields(PROFILE, { ...PROFILE, goal: "\t " })).toEqual(["goal"]);
+  });
+
+  it("names every cleared field, in the dialog's order", () => {
+    const edited = { name: "", work: "Software engineer", audience: " ", goal: "" };
+    expect(clearedProfileFields(PROFILE, edited)).toEqual(["name", "audience", "goal"]);
+  });
+
+  it("names none when every field has a value", () => {
+    expect(clearedProfileFields(PROFILE, PROFILE)).toEqual([]);
+    expect(clearedProfileFields(PROFILE, { ...PROFILE, work: " Designer " })).toEqual([]);
+  });
+
+  it("leaves out a field that was already empty, because Save does not send it", () => {
+    const unnamed = { ...PROFILE, name: "" };
+    expect(clearedProfileFields(unnamed, unnamed)).toEqual([]);
+    expect(clearedProfileFields(unnamed, { ...unnamed, work: "" })).toEqual(["work"]);
+  });
+
+  it("flags exactly the fields that Save would send empty", () => {
+    const edited = { ...PROFILE, audience: "  ", goal: "" };
+    const changes = profileChanges(PROFILE, edited);
+    expect(changes).toEqual({ audience: "", goals: [""] });
+    expect(clearedProfileFields(PROFILE, edited)).toEqual(["audience", "goal"]);
+  });
+});
+
+describe("emptyFieldMessage", () => {
+  it("words the line under a cleared field as the board does, for each field", () => {
+    expect(emptyFieldMessage("Work")).toBe("Work is empty. Fill it in, then save.");
+    expect(PROFILE_FIELDS.map(({ label }) => emptyFieldMessage(label))).toEqual([
+      "Name is empty. Fill it in, then save.",
+      "Work is empty. Fill it in, then save.",
+      "Audience is empty. Fill it in, then save.",
+      "Goal is empty. Fill it in, then save.",
+    ]);
   });
 });
 
