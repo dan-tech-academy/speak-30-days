@@ -1,5 +1,4 @@
-// A relative path: the unit tests run under vitest, which does not resolve the "@/" alias.
-import { speakingRate } from "../../lib/speaking-rate";
+import { speakingRate } from "@/lib/speaking-rate";
 
 /**
  * The teleprompter's settings (StudioSettings on the phone, the settings column of DeskStudio): how

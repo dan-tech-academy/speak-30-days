@@ -1,6 +1,5 @@
 import type { ProView } from "@/lib/journeys";
-// A relative path: the unit tests run under vitest, which does not resolve the "@/" alias.
-import { PLANS, formatUsd, formatVnd, isBillingPlan, type BillingPlan } from "../../lib/billing/plans";
+import { PLANS, formatUsd, formatVnd, isBillingPlan, type BillingPlan } from "@/lib/billing/plans";
 
 /** The copy of one billing period on the Pro screen, as the period switch shows it. */
 export type ProPlanCopy = {
