@@ -38,10 +38,18 @@ describe("the daily reminder", () => {
     const dan = byPerson["dan@example.com"];
     expect(dan.subject).toBe("2 takes are waiting today");
     expect(dan.from).toEqual({ name: "30speaks.app", email: "noreply@speak.dantech.app" });
-    expect(dan.text).toContain("Explain code on camera\nDay 9: The demo that broke in front of 40 developers");
-    expect(dan.text).toContain("Pitch my side project\nDay 4: The problem, in one sentence");
-    expect(dan.text).toContain("Open today: https://app.example/today");
-    expect(dan.headers["List-Unsubscribe"]).toMatch(/^<https:\/\/app\.example\/api\/reminders\/unsubscribe\?token=[0-9a-f]{64}>$/);
+    const token = /unsubscribe\?token=([0-9a-f]{64})/.exec(dan.text)?.[1] ?? "";
+    expect(token).toMatch(/^[0-9a-f]{64}$/);
+    expect(dan.text).toBe([
+      "30speaks.app",
+      "Explain code on camera\nDay 9: The demo that broke in front of 40 developers",
+      "Pitch my side project\nDay 4: The problem, in one sentence",
+      "Open today: https://app.example/today",
+      `Turn off reminders: https://app.example/unsubscribe?token=${token}`,
+    ].join("\n\n"));
+    expect(dan.html).toContain('href="https://app.example/today"');
+    expect(dan.html).toContain(`href="https://app.example/unsubscribe?token=${token}"`);
+    expect(dan.headers["List-Unsubscribe"]).toBe(`<https://app.example/api/reminders/unsubscribe?token=${token}>`);
 
     // Day 9 of the first journey was recorded at 6:46 PM, so only the second journey still waits.
     expect(byPerson["dan.after@example.com"].subject).toBe("1 take is waiting today");
