@@ -1,5 +1,8 @@
 import { z } from "zod";
 import { JOURNEY_DAYS, JOURNEY_GOAL_KEYS, MAX_FOCUS_LENGTH, MAX_JOURNEY_NAME_LENGTH, TAKE_SECONDS, weekLengths } from "./journey-rules";
+import { MAX_PROFILE_NAME_LENGTH, MAX_PROFILE_TEXT_LENGTH } from "./profile-rules";
+
+export { MAX_PROFILE_NAME_LENGTH, MAX_PROFILE_TEXT_LENGTH };
 
 export const MAX_RECORDING_BYTES = 100 * 1024 * 1024;
 /** The longest journey has 90 days. */
@@ -22,9 +25,6 @@ export const personaSchema = z.object({
 
 const trimmedText = (max: number) => z.string().trim().min(1).max(max);
 
-/** The longest name, and the longest work, audience or goal, that a person can give the speaker profile. */
-export const MAX_PROFILE_NAME_LENGTH = 80;
-export const MAX_PROFILE_TEXT_LENGTH = 300;
 const MAX_PROFILE_GOALS = 10;
 
 /**
