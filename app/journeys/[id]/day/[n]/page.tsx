@@ -6,7 +6,10 @@ import { prepHref } from "../../../../components/journeys-text";
 
 export const dynamic = "force-dynamic";
 
-/** DayDetail: the takes of one recorded day. A day without takes opens its Prep instead. */
+/**
+ * DayDetail and DeskDayDetail: the takes of one recorded day, with the clean-up of a take on Pro. A day
+ * without takes opens its Prep instead.
+ */
 export default async function DayDetailPage({ params }: { params: Promise<{ id: string; n: string }> }) {
   const { id, n } = await params;
   const user = await requireCurrentUser(`/journeys/${encodeURIComponent(id)}/day/${encodeURIComponent(n)}`);
