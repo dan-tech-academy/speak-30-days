@@ -1,0 +1,16 @@
+/* Rules of the Flow.dc.html artboard. */
+.s30 .fl-wrap{display:flex;flex-direction:column;gap:72px;width:3462px;box-sizing:border-box;padding:80px}
+.s30 .fl-row{display:flex;align-items:flex-start}
+.s30 .fl-space{flex:0 0 112px}
+.s30 .fl-lane{display:flex;flex-direction:column;gap:24px}
+.s30 .fl-title{height:40px;white-space:nowrap}
+.s30 .fl-steps{display:flex;align-items:flex-start}
+.s30 .fl-step{display:flex;flex-direction:column;gap:4px;flex:0 0 195px;width:195px}
+.s30 .fl-shot{display:block;width:195px;height:422px;margin-bottom:10px;overflow:hidden;border-radius:26px;background:var(--surface);box-shadow:var(--shadow-1)}
+.s30 .fl-scale{display:block;width:390px;height:844px;overflow:hidden;transform:scale(.5);transform-origin:0 0;pointer-events:none}
+.s30 .fl-join{display:grid;place-items:center;flex:0 0 44px;height:422px;color:var(--ink-3);font:600 15px/1 var(--f-text)}
+.s30 .fl-between{margin-top:64px}
+.s30 .fl-to{display:grid;place-items:center;flex:0 0 150px;height:422px}
+.s30 .fl-pill{padding:12px 18px;border-radius:999px;background:var(--surface);font:600 15px/1 var(--f-text);white-space:nowrap}
+.s30 .fl-name{font:600 16px/1.3 var(--f-text)}
+.s30 .fl-note{font-size:14px;line-height:1.35;color:var(--ink-3)}

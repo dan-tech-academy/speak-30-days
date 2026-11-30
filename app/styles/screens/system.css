@@ -1,0 +1,24 @@
+/* Rules of the System.dc.html artboard. */
+.s30 .ds-wrap { width: 100%; max-width: 1312px; margin: 0 auto; padding: 0 64px; }
+.s30 .ds-band { padding: 88px 0; }
+.s30 .ds-h { margin-bottom: 36px; }
+.s30 .ds-tone { color: var(--ink-3); }
+.s30 .ds-cols-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: start; }
+.s30 .ds-cols-6 { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 20px; }
+.s30 .ds-tile { display: flex; flex-direction: column; gap: 8px; padding: 28px; border-radius: 28px; background: var(--surface); }
+.s30 .ds-panel { display: flex; flex-direction: column; gap: 16px; padding: 28px; border-radius: 32px; background: var(--bg); color: var(--ink); }
+.s30 .ds-panel.is-white { box-shadow: var(--shadow-1); }
+.s30 .ds-sub { padding: 14px 16px; border-radius: 16px; background: var(--surface-2); }
+.s30 .ds-pair { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.s30 .ds-sw { height: 76px; border-radius: 20px; }
+.s30 .ds-spec { font-size: 13px; line-height: 1.4; color: var(--ink-3); }
+.s30 .ds-type { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 20px; align-items: start; }
+.s30 .ds-rows { display: flex; flex-direction: column; gap: 2px; }
+.s30 .ds-row { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 24px; align-items: center; min-height: 64px; padding: 14px 24px; border-radius: 6px; background: var(--surface); }
+.s30 .ds-row:first-child { border-top-left-radius: 24px; border-top-right-radius: 24px; }
+.s30 .ds-row:last-child { border-bottom-left-radius: 24px; border-bottom-right-radius: 24px; }
+.s30 .ds-aa { font-size: 148px; line-height: 1; font-weight: 700; letter-spacing: -.05em; }
+.s30 .ds-radii { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 20px; align-items: end; }
+.s30 .ds-radius { height: 96px; background: var(--surface-2); }
+.s30 .ds-float { display: grid; place-items: center; height: 96px; border-radius: 24px; background: #FFFFFF; color: #1D1D1F; font-weight: 600; font-size: 14px; }
+.s30 .ds-studio { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 20px; align-items: start; }
