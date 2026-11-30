@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type KeyboardEvent } from "react";
+import { useEffect, useRef, type KeyboardEvent } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { MAX_JOURNEY_NAME_LENGTH } from "@/lib/journey-rules";
 import { Dialog } from "./ui/dialog";
@@ -43,6 +43,15 @@ export function JourneyDialogs({
   const pathname = usePathname();
   const sending = useRef(false);
   const nameField = useRef<HTMLInputElement>(null);
+  // An answer that arrives after the person has left (a slow delete, a rename answered with 401)
+  // must not move them away from where they went.
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const [noteBefore, noteCount, noteAfter] = deleteNoteParts(journey.takes);
 
   /**
@@ -59,6 +68,7 @@ export function JourneyDialogs({
         ...(body === undefined ? {} : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
       });
       const answer = journeyAnswer(response.status);
+      if (!mounted.current) return;
       if (answer === "sign-in") {
         router.push(`/login?next=${encodeURIComponent(pathname)}`);
         return;
