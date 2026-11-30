@@ -229,15 +229,16 @@ export function journeyRequestBody(draft: JourneyDraft, choices: JourneyChoices,
 }
 
 /**
- * Where the device check sends the person when writing the journey fails. The failure itself is not
- * drawn yet, so the person returns to the step that can fix or retry it, with every answer kept, as
- * the earlier onboarding did: profile answers the API refuses go back to About, the journey limit of
- * Free opens the upgrade screen, anything else returns to the setup screen, whose action retries.
+ * Where the device check sends the person when writing the journey fails, or null to stay: the check
+ * then says the journey was not written and offers "Try again", with every answer kept. Profile
+ * answers the API refuses go back to About, the journey limit of Free opens the upgrade screen, and a
+ * lost session goes back to setup, whose page asks to sign in again.
  */
-export function pathAfterFailure(flow: JourneyFlow, request: "profile" | "journey", status: number, error: string | null): string {
+export function failureRedirect(flow: JourneyFlow, request: "profile" | "journey", status: number, error: string | null): string | null {
   if (status === 402 || error === "journey_limit") return "/pro";
   if (error === "persona_required" || (request === "profile" && status === 400)) return stepPath("first", "about");
-  return stepPath(flow, "setup");
+  if (status === 401) return stepPath(flow, "setup");
+  return null;
 }
 
 // ---------------------------------------------------------------- Sign-in

@@ -1,2 +1,9 @@
 /* App-only adaptations of the setup screens: what a browser window needs beyond the artboards' own rules
    (app/styles/screens/, generated from the canvas and never edited by hand). Each rule says why. */
+
+/* The large-screen device check is drawn as one 900px frame, in the studio's layout. In a window its
+   black room is as tall as the window, as app.css makes the studio's: a taller window shows no band
+   below the panels, and a shorter one scrolls only if the side panel needs the room. */
+.s30.is-studio > .oc-shell {
+  min-height: 100dvh;
+}

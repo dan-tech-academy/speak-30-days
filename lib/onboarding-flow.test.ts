@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   ABOUT_QUESTIONS, CODE_LENGTH, EMPTY_ANSWERS, EMPTY_DRAFT, SCRIPT_LANGUAGES, composeProfileText, defaultChoices,
-  enterDigits, firstMissingAnswer, journeyRequestBody, missingStep, parseDraft, parseProfileText, pathAfterFailure,
+  enterDigits, firstMissingAnswer, journeyRequestBody, missingStep, parseDraft, parseProfileText, failureRedirect,
   pathAfterSignIn, profileTextFits, safeNextPath, stepPath, type AboutAnswers, type JourneyDraft,
 } from "./onboarding-flow";
 import { journeyCreateSchema } from "./schemas";
@@ -144,21 +144,28 @@ describe("journeyRequestBody", () => {
   });
 });
 
-describe("pathAfterFailure", () => {
+describe("failureRedirect", () => {
   it("opens the upgrade screen when Free has no free slot", () => {
-    expect(pathAfterFailure("new", "journey", 402, "journey_limit")).toBe("/pro");
+    expect(failureRedirect("new", "journey", 402, "journey_limit")).toBe("/pro");
   });
 
   it("returns refused profile answers to About", () => {
-    expect(pathAfterFailure("first", "profile", 400, "invalid_persona_length")).toBe("/onboarding/about");
-    expect(pathAfterFailure("new", "journey", 400, "persona_required")).toBe("/onboarding/about");
+    expect(failureRedirect("first", "profile", 400, "invalid_persona_length")).toBe("/onboarding/about");
+    expect(failureRedirect("new", "journey", 400, "persona_required")).toBe("/onboarding/about");
   });
 
-  it("returns everything else to the setup screen of the same flow", () => {
-    expect(pathAfterFailure("first", "profile", 503, "ai_unavailable")).toBe("/onboarding/setup");
-    expect(pathAfterFailure("first", "journey", 503, "ai_unavailable")).toBe("/onboarding/setup");
-    expect(pathAfterFailure("new", "journey", 429, "ai_rate_limited")).toBe("/journeys/new/setup");
-    expect(pathAfterFailure("new", "journey", 0, null)).toBe("/journeys/new/setup");
+  it("returns a lost session to the setup step, which asks to sign in", () => {
+    expect(failureRedirect("first", "journey", 401, "unauthorized")).toBe("/onboarding/setup");
+    expect(failureRedirect("new", "profile", 401, "unauthorized")).toBe("/journeys/new/setup");
+  });
+
+  it("keeps the device check, with its failure and Try again, for everything else", () => {
+    expect(failureRedirect("first", "profile", 503, "ai_unavailable")).toBeNull();
+    expect(failureRedirect("first", "profile", 429, "ai_rate_limited")).toBeNull();
+    expect(failureRedirect("first", "journey", 503, "ai_unavailable")).toBeNull();
+    expect(failureRedirect("new", "journey", 502, "ai_request_failed")).toBeNull();
+    expect(failureRedirect("new", "journey", 429, "ai_rate_limited")).toBeNull();
+    expect(failureRedirect("new", "journey", 500, null)).toBeNull();
   });
 });
 
