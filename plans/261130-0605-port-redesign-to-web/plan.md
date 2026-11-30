@@ -59,7 +59,7 @@ Earlier decisions that still hold: English only; one font (Be Vietnam Pro); no b
 | 5 | [Verify against the artboards](phase-05-verify.md) | orchestrator | 4 | done |
 | 6 | [Port what the owner approves from phase 3](phase-06-approved-gaps.md) | six agents | 3 approved, 4 | done |
 | 7 | [Build the owner's answers to the phase 6 questions](phase-07-owner-answers.md) | orchestrator, two designers | 6 | done; its drawings approved 2026-11-30 |
-| 8 | [Port the states the owner approved in round 13](phase-08-approved-states.md) | four agents | 7 | in progress |
+| 8 | [Port the states the owner approved in round 13](phase-08-approved-states.md) | four agents | 7 | done |
 
 ## Shared conventions
 
@@ -154,4 +154,9 @@ The review of phase 4 is closed: its fourth important finding was question 16, a
 
 ## Waiting for the owner
 
-Nothing waits for the owner. The 19 boards of canvas version 39 and the six proposals sent with them were approved on 2026-11-30 ("Đồng ý hết, làm tiếp cho xong em nhé"). Phase 8 builds them.
+The 19 boards of canvas version 39 and the six proposals sent with them were approved on 2026-11-30 ("Đồng ý hết, làm tiếp cho xong em nhé"). Phase 8 built them (canvas version 40). Four small questions remain, each with a proposal in brackets:
+
+1. **Other sign-in failures.** No connection or a server error while sending the code shows nothing. (Show "We couldn’t send the code. Try again in a minute.", as for a mail not sent.)
+2. **A refused microphone on an audio-only take** reads "Camera and mic are blocked." (Say "Microphone is blocked." on an audio-only take, with the same board.)
+3. **Complete for a 60- or 90-day journey.** Its strip of day ticks wraps into two or three rows of 30. No board draws it. (Keep.)
+4. **VietQR's error on a large screen** has no board. The line and "Try again" sit in the right column, where the transfer note goes. (Keep.)

@@ -1,6 +1,6 @@
 # Speak 30 Days — redesign
 
-Status: redrawn for several journeys at once, without a streak or rest days, with an empty state, journey actions behind a three-dot button and a view of every take (owner, 2026-11-30), approved by the owner on 2026-11-30 with 63 more boards (canvas version 37) and applied to the web app (plan `261130-0605-port-redesign-to-web`); the self-rating is built on every take's feedback, and 19 boards for the owner's later answers wait for approval (version 39). · Branch: `claude/friendly-einstein-y2swef` · Started 2026-11-29
+Status: redrawn for several journeys at once, without a streak or rest days, with an empty state, journey actions behind a three-dot button and a view of every take (owner, 2026-11-30), approved by the owner on 2026-11-30 with 63 more boards (canvas version 37) and applied to the web app (plan `261130-0605-port-redesign-to-web`); the self-rating is built on every take's feedback, and the 19 boards for the owner's later answers are approved and built (version 40). · Branch: `claude/friendly-einstein-y2swef` · Started 2026-11-29
 Canvas: https://claude.ai/artifact/UEr6Hr8uNeLaxPmEvbQRsn (private to the owner)
 
 ## Outcome
@@ -339,7 +339,7 @@ The entries under "Screens" are the copy. An artboard may carry a few strings th
 | 2g | Empty state with no journey; a journey deleted from the list behind one confirmation | done (canvas version 30, 40 artboards) |
 | 2h | Journey actions behind a three-dot button and a dialog of choices; no visible delete | done (canvas version 31, 42 artboards) |
 | 2i | A view of every take of a journey; the two thumbnails leave the progress | done (canvas version 32, 44 artboards) |
-| 3 | Owner review and revisions | done: the 63 large-screen versions and undrawn states approved with every proposal on 2026-11-30 (version 37); the self-rating approved and built; 19 boards for the owner's later answers on "To approve" (version 39) |
+| 3 | Owner review and revisions | done: the 63 large-screen versions and undrawn states approved with every proposal on 2026-11-30 (version 37); the self-rating approved and built; the 19 boards for the owner's later answers approved and built (version 40) |
 | 4 | Apply to the web app (tokens, shell, screens, new features with migrations), in the order the owner accepts | done for every approved artboard (plan `261130-0605-port-redesign-to-web`, phases 4 and 6) |
 
 **Verification on 2026-11-29 (canvas version 17).** All 31 artboards were rendered at their indexed size: no script error, no horizontal overflow, and every frame matches the height of its content. Each file carries one font link, and only Be Vietnam Pro appears in computed styles. A computed-style audit of every element found no border, outline, underline, inset ring, dashed stroke, text-transform or emoji. A rendered-contrast audit found no text below 4.5:1. The interactive boards respond to clicks: the landing page's audience tabs, the period switches on `Pricing` and `Pro`, the sign-in code step and the goal options.
