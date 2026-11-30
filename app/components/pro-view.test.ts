@@ -4,9 +4,12 @@ import {
   legacyBillingPath,
   planFromQuery,
   polarCheckoutConfirmed,
+  portalFailedFromQuery,
+  PRO_AFTER_PORTAL_FAILURE,
   proPlanCopy,
   vietQrShown,
   vietQrTerm,
+  withoutPortalFailure,
 } from "./pro-view";
 
 const PRICES: ProView["prices"] = { monthly: { usd: 19, vnd: 500_000 }, yearly: { usd: 99, vnd: 2_499_000 } };
@@ -70,6 +73,41 @@ describe("legacyBillingPath", () => {
     expect(legacyBillingPath({ plan: "yearly" })).toBe("/pro");
     expect(legacyBillingPath({ pay: "sepay", plan: "//evil.example" })).toBe("/pro");
     expect(legacyBillingPath({ pay: "sepay" })).toBe("/pro");
+  });
+});
+
+describe("the billing portal failure that Me passes to Pro", () => {
+  const query = (path: string) => Object.fromEntries(new URL(path, "https://30speaks.app").searchParams);
+
+  it("is the address Me opens, and Pro reads it back", () => {
+    expect(PRO_AFTER_PORTAL_FAILURE).toBe("/pro?portal=failed");
+    expect(new URL(PRO_AFTER_PORTAL_FAILURE, "https://30speaks.app").pathname).toBe("/pro");
+    expect(portalFailedFromQuery(query(PRO_AFTER_PORTAL_FAILURE))).toBe(true);
+  });
+
+  it("is read from the first value only, and from no other value", () => {
+    expect(portalFailedFromQuery({ portal: ["failed", "x"] })).toBe(true);
+    expect(portalFailedFromQuery({ portal: ["x", "failed"] })).toBe(false);
+    expect(portalFailedFromQuery({ portal: "ok" })).toBe(false);
+    expect(portalFailedFromQuery({ portal: "" })).toBe(false);
+    expect(portalFailedFromQuery({ portal: undefined })).toBe(false);
+    expect(portalFailedFromQuery({})).toBe(false);
+  });
+
+  it("is not shown on a Pro that a pricing page or a Polar return opened", () => {
+    expect(portalFailedFromQuery(query("/pro"))).toBe(false);
+    expect(portalFailedFromQuery(query("/pro?provider=polar"))).toBe(false);
+  });
+
+  it("leaves the address once read, keeping the path, the rest of the query and the hash", () => {
+    expect(withoutPortalFailure("https://30speaks.app/pro?portal=failed")).toBe("/pro");
+    expect(withoutPortalFailure("https://30speaks.app/pro?portal=failed&provider=polar#faq")).toBe("/pro?provider=polar#faq");
+    expect(withoutPortalFailure("https://30speaks.app/pro?portal=failed&portal=x")).toBe("/pro");
+  });
+
+  it("leaves an address without it alone", () => {
+    expect(withoutPortalFailure("https://30speaks.app/pro")).toBeNull();
+    expect(withoutPortalFailure("https://30speaks.app/pro?provider=polar")).toBeNull();
   });
 });
 

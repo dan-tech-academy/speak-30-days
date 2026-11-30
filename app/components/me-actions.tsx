@@ -6,6 +6,7 @@ import { useRef, type MouseEvent } from "react";
 import { SignOutIcon } from "./ui/icons";
 import { Switch } from "./ui/switch";
 import { openPolarPortal } from "./pro-billing";
+import { PRO_AFTER_PORTAL_FAILURE } from "./pro-view";
 
 /** The reminder switch. The screen holds the setting, so both sizes of Me show the same position. */
 export function MeReminderSwitch({ on, onToggle }: { on: boolean; onToggle: () => void }) {
@@ -18,7 +19,7 @@ export function MeReminderSwitch({ on, onToggle }: { on: boolean; onToggle: () =
 
 /**
  * "Manage". The artboard links it to Pro; an account with a Polar customer opens the Polar customer
- * portal instead, and goes to Pro when the portal cannot be opened.
+ * portal instead. When the portal cannot be opened, Pro opens with ProError's line, once.
  */
 export function MeManageLink({ portal }: { portal: boolean }) {
   const router = useRouter();
@@ -32,7 +33,7 @@ export function MeManageLink({ portal }: { portal: boolean }) {
     opening.current = true;
     if (!(await openPolarPortal())) {
       opening.current = false;
-      router.push("/pro");
+      router.push(PRO_AFTER_PORTAL_FAILURE);
     }
   }
 
