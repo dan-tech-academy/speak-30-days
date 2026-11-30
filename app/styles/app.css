@@ -13,6 +13,13 @@ body {
   font-family: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
+/* The marketing pages are white (the kit's is-white). The window around and below them is white
+   too, so a page shorter than the window, or a scroll past its end, shows no gray band. */
+html:has(.s30.is-white),
+html:has(.s30.is-white) body {
+  background: #FFFFFF;
+}
+
 /* Phone browsers alter what the artboards draw: iOS enlarges text in landscape and mobile
    browsers flash a grey box on tap. Both are turned off so the screen stays as designed. */
 html {
