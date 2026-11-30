@@ -1,6 +1,6 @@
 # Speak 30 Days — redesign
 
-Status: redrawn for several journeys at once, without a streak or rest days (owner, 2026-11-30), on canvas version 29; waiting for the owner's review. Nothing is applied to the web app yet. · Branch: `claude/friendly-einstein-y2swef` · Started 2026-11-29
+Status: redrawn for several journeys at once, without a streak or rest days, with an empty state and deletion from the list (owner, 2026-11-30), on canvas version 30; waiting for the owner's review. Nothing is applied to the web app yet. · Branch: `claude/friendly-einstein-y2swef` · Started 2026-11-29
 Canvas: https://claude.ai/artifact/UEr6Hr8uNeLaxPmEvbQRsn (private to the owner)
 
 ## Outcome
@@ -16,6 +16,7 @@ A completely new UI, UX and content design for Speak 30 Days, presented on a des
 - **Review of the second look (comments on the canvas and one message, 2026-11-29)**: the product is English only and Vietnamese is no longer supported; no eyebrows; no over-explaining; no dot separators; one path on the marketing pages; two exact strings. The rules are written out under "Copy and layout rules".
 - **Answers on 2026-11-30**: VietQR is offered only to visitors on a Vietnam IP and everyone else sees dollar prices only, with card payments through Polar; a streak starts with a choice of days (30, 60 or 90), take length (60, 90 or 120 seconds), script language and a free-text focus for the AI; the sample persona is Dan, a software engineer training to become an influencer; the share card carries the placeholder domain 30speaks.app; the landing page shows a mock of the day 1 and day 30 footage until real footage replaces it.
 - **Withdrawn on 2026-11-30**: the streak and the rest days. The owner: a person who forgets a day records it later, at any time, and the product has no streak rule. On the same day the owner renamed two headings on the feedback screen ("Your Stats", "Improvements"), removed its "What worked" block and ruled that no tile is taller than its content. See "No streak, no rest days".
+- **Asked on 2026-11-30**: what a person with no journey sees, and that a journey can be deleted from the list itself. See "Empty state and deleting a journey".
 - **Confirmed on 2026-11-30**: the plan options (days, take length) are open to Free and Pro alike, because Pro only adds the AI features and a larger quota; the time zone is detected, not asked during setup; the landing page headlines are short and go straight to the point.
 - **Brand (comment on the canvas, 2026-11-30)**: the wordmark is "30speaks.app" in place of "Speak 30 Days" on every artboard: app bars, navigation, footers, mail sender and subject, the share card. The red dot before it stays. The share card no longer repeats the domain in its corner, since the wordmark is the domain. The repository, the plan folder and this plan keep the working name Speak 30 Days.
 - **Buttons (comment on the canvas, 2026-11-30)**: an action button never repeats a price; the price is stated once, above it.
@@ -226,7 +227,7 @@ The product lets a person run several journeys at the same time; the first three
 - **Free runs one journey at a time, Pro any number.** On Free, "New journey" while one is running opens the upgrade screen.
 - **The speaker profile is shared.** It is asked once. A new journey asks only for its goal, days, take length, language and focus. The AI names the journey when it writes it; the person can rename it.
 
-What follows from that: the word in the interface is "journey" where it was "plan"; the tab is "Journeys"; the reminder stays one a day for the account and lists the journeys still waiting; a journey can be ended from its own screen, which frees the slot on Free.
+What follows from that: the word in the interface is "journey" where it was "plan"; the tab is "Journeys"; the reminder stays one a day for the account and lists the journeys still waiting; a journey can be deleted from its own screen or from the list, which frees the slot on Free.
 
 **Sample journeys (Dan is on Pro).**
 1. "Explain code on camera". Goal: build a personal brand. 30 days, 90-second takes, English. Started Nov 21: day 9 of 30, 8 days recorded, 12 takes, 17 minutes. Day 9 is "The demo that broke in front of 40 developers". All sample content above belongs to this journey.
@@ -239,7 +240,7 @@ What follows from that: the word in the interface is "journey" where it was "pla
 - **`RestDay`** is removed.
 - **14 `Complete`** (was 15). Under "30/30": "You finished Explain code on camera." The two thumbnails stay and "Watch side by side" is gone. Two totals, value first: "37" takes and "44" minutes on camera. "Start a new journey" links to `OnbGoal`.
 - **16 `Journeys`** (new, 390×844). App bar, title "Journeys". One white tile per running journey, linking to `Journey`: the name and "8 of 30 days" over a track; then "Pitch my side project" and "3 of 60 days". A tonal action "New journey" linking to `OnbGoal`. Tab bar with Journeys active.
-- **17 `Journey`**. A bar with the back link "Journeys". The title is the journey name. Switch "Plan" (on) and "Progress". The summary tile reads "8/30" and "days recorded"; the four week tiles and the day list as before. At the end two quiet actions, "Rename" and "End journey". Tab bar.
+- **17 `Journey`**. A bar with the back link "Journeys". The title is the journey name. Switch "Plan" (on) and "Progress". The summary tile reads "8/30" and "days recorded"; the four week tiles and the day list as before. At the end two quiet actions, "Rename" and "Delete journey". Tab bar.
 - **18 `Progress`** (one tweak: plan Pro or Free, default Pro because Dan is on Pro). The same bar, title and switch with Progress on. A tile "Day 1 and today" with the two thumbnails and no "Watch side by side". Two totals, value first: "12" takes and "17" minutes on camera. All six charts on one screen: "Confidence" and "Length against 90 seconds" under "How you rate yourself"; "Filler words a minute", "Pace against target", "Long pauses" and "On script" under "What the AI coach measured". The x axis of every chart covers the days recorded so far (ticks "Day 1", "5", "9"), so the data spans the plot. A line is one smooth curve through every daily value (a Catmull-Rom spline), never straight segments. Bars are at most 14 wide with a rounded top. The latest value stands in the tile header and is not repeated on the plot. A target label ("90 seconds", "target 140") sits on the side of its track that the latest value is not on. On Free only day 1 is plotted in the four AI charts and one notice reads "Free measures your first take. Pro measures every take." with the link "See Pro".
 - **19 `DayDetail`**. Back link "Journey".
 - **20 `Me`** (390×844). No plan group: journeys are managed under Journeys. "Edit" sits beside the "Speaker profile" heading.
@@ -251,7 +252,7 @@ What follows from that: the word in the interface is "journey" where it was "pla
 - **`Emails`** (1248 wide). Two mails, each an inbox tile and a body. "Daily reminder": subject "2 takes are waiting today"; the body holds one black tile per waiting journey (its name as the headline and the line "Day 9: …") and the action "Open today". "Sign-in code" as before. There is no streak mail.
 - **`Landing`, `Pricing`**. Free lists "Self-rating after every take" and "1 journey at a time"; Pro lists "Unlimited journeys"; the comparison has the rows "Self-rating after every take" and "Journeys at the same time". On the landing page the answer to "What if I miss a day?" is "Nothing is lost. That day waits until you record it."
 - **`DeskToday`**. The journey tiles sit side by side at their own height, each with the journey name, the line "Day 9 of 30: …" and its action, and "New journey" under them. **`DeskJourney`** (page title "Journeys"). A row of pills switches the journey ("Explain code on camera" on, "Pitch my side project", "New journey"); the selected journey shows "8/30 days recorded" with the totals "12" takes and "17" minutes on camera; under "Plan" the four week tiles stacked in one column, each as tall as its title and its strip, beside the day list of the current week; under "Progress" the two thumbnails and all six charts at once, drawn as on `Progress`. No "All 6 charts" link and no "Watch side by side".
-- **`Flow`** (new, the first canvas page; the canvas opens on it). Live miniatures of every phone screen, joined in the order a person goes through them, in seven lanes: "First time" (Home, 01 to 06) runs straight into "Every day" (07 to 12, with 11 or 13 after a take); "New journey" (from 07 or 16 to 02, 04, 05 and 06; `OnbAbout` is skipped; on Free with a journey running the upgrade screen opens instead); "Journeys" (16, then 17 and 18 as two views of one journey, then 19); "Account" (20); "Upgrade" (21, or 22 and then 23 for Vietnam IPs); "Last day" (14, then 15 or a new journey).
+- **`Flow`** (new, the first canvas page; the canvas opens on it). Live miniatures of every phone screen, joined in the order a person goes through them, in nine lanes: "First time" (Home, 01 to 06) runs straight into "Every day" (07 to 12, with 11 or 13 after a take); "New journey" (from 07 or 16 to 02, 04, 05 and 06; `OnbAbout` is skipped; on Free with a journey running the upgrade screen opens instead); "Journeys" (16, then 17 and 18 as two views of one journey, then 19); "Account" (20); "Upgrade" (21, or 22 and then 23 for Vietnam IPs); "Last day" (14, then 15 or a new journey); "Delete a journey" (the confirmation over 07); "No journey" (07 with no journey, then a new journey).
 
 ## No streak, no rest days (owner, 2026-11-30)
 
@@ -262,6 +263,16 @@ The owner, translated: "I don't need rest days. A user who forgets to record a d
 - **In their place:** a tile on Today reads the journey name, one line "Day 9 of 30: …" and its action; a journey's summary is "8 of 30 days" or "8/30 days recorded"; the third comparison row reads "Self-rating after every take".
 - **Feedback** (`Feedback`, `DeskFeedback`): the heading over the four figures is "Your Stats", in the owner's wording and capitals; the heading over the three fixes is "Improvements"; the "What worked" block is removed.
 - **Tiles keep their own height.** The owner on the stretched week tiles of `DeskJourney`: a card with little in it must not be tall and empty in the middle. The week tiles there now stack in one column beside the day list, and the journey tiles on `Main`, `Done` and `DeskToday` end where their content ends.
+
+## Empty state and deleting a journey (owner, 2026-11-30)
+
+The owner asked what a person with no journey sees, and asked for a journey to be deletable from the list.
+
+- **No journey.** When no journey is running, `Main` and `Journeys` keep their title and show one black tile: "Start your next journey." with the single action "New journey", linking to `OnbGoal`. The tonal "New journey" under the list is not repeated. A new person never sees this state, because onboarding creates the first journey; it appears after the last journey is finished or deleted. No reminder is sent while no journey is running.
+- **Delete from the list.** Every journey tile on `Main`, `Journeys` and `DeskToday` carries a quiet bin button in its top right corner; its accessible name is "Delete" followed by the journey name. It opens one confirmation over the screen: "Delete Explain code on camera?", the line "Its 12 takes are deleted too. This can’t be undone.", and the actions "Delete journey" and "Cancel". On a phone the confirmation sits at the bottom; on a large screen it is centred. Red stays reserved for recording, so the confirming action is the black button.
+- **One word.** "End journey" on `Journey` now reads "Delete journey"; `DeskJourney` carries "Rename" and "Delete journey" at the end of the pill row.
+- **New artboards**, each importing its base board with one switch: `MainEmpty` ("07 Today, no journey"), `MainDelete` ("07 Today, delete a journey"), `JourneysEmpty` ("16 Journeys, no journey"), `DeskTodayEmpty`, `DeskTodayDelete` and `DeskJourneyEmpty`. On `Main` and `DeskToday` the bin opens the confirmation when clicked. `Flow` gains the lanes "Delete a journey" and "No journey".
+- **Kit.** `.bin` is the quiet delete button; `.confirm` and `.confirm-tile` are the confirmation. `web.css` holds the wide journey tile as `.a-tile`.
 
 ## What changes in the product
 
@@ -277,9 +288,10 @@ The owner, translated: "I don't need rest days. A user who forgets to record a d
 | Web fonts | One family, Be Vietnam Pro in weights 400 to 700, self-hosted or from Google Fonts |
 | Plan options at the start of a journey | New plan fields for the number of days (30, 60, 90), the take length in seconds (60, 90, 120) and the focus text; the script length, the pace target and the week structure follow them (`lib/speaking-rate.ts` already scales by seconds) |
 | VietQR for Vietnam IPs only | Read the visitor's country from the Cloudflare request (`request.cf.country`) on the pricing and upgrade routes; show the VietQR action only for `VN`; cards go through Polar for everyone |
-| Several journeys at once | Drop the one-active-plan index on `plans`; give a plan a name, a goal, days, take seconds and a focus; list running plans on Today and under Journeys; let a plan be renamed and ended; allow one running plan on Free and any number on Pro in `lib/entitlements.ts`; send one reminder a day that lists the plans still waiting |
+| Several journeys at once | Drop the one-active-plan index on `plans`; give a plan a name, a goal, days, take seconds and a focus; list running plans on Today and under Journeys; let a plan be renamed and deleted; allow one running plan on Free and any number on Pro in `lib/entitlements.ts`; send one reminder a day that lists the plans still waiting |
 | Journey charts | Drawing only: the x axis covers the days recorded so far, and each line is a Catmull-Rom curve through the daily values |
 | No streak, no rest days | Delete `getCurrentStreak` in `lib/progress.ts` and what uses it: the streak on the dashboard, the `streak_risk` reminder kind in `lib/reminders.ts`, `lib/reminder-email.ts` and `lib/run-reminders.ts` (the daily reminder stays), and the streak copy on the landing page, the pricing page, the README and `docs/business-model.md`. `getDayAvailability` stays as it is, so a day that was not recorded waits. No rest-day table is added |
+| Delete a journey | One route behind the confirmation: delete the plan, its days, its recordings (rows and stored files) and their feedback. With no running plan, Today and Journeys show the empty tile and no reminder is sent |
 | English only | Remove the `vi` locale (`lib/locale.ts`, the locale cookie and the switch), the Vietnamese strings and the Vietnamese reminder mails; the English copy comes from the canvas |
 
 ## Canvas authoring rules
@@ -312,6 +324,7 @@ The entries under "Screens" are the copy. An artboard may carry a few strings th
 | 2d | Persona Dan, plan options, VietQR for Vietnam IPs only, share-card domain, proof mock | done (canvas version 22, 33 artboards) |
 | 2e | Several journeys at once, the Journeys list, smooth charts, the user-flow board | done (canvas version 28, 35 artboards) |
 | 2f | No streak and no rest days; "Your Stats", "Improvements", no "What worked"; tiles at their own height | done (canvas version 29, 34 artboards) |
+| 2g | Empty state with no journey; a journey deleted from the list behind one confirmation | done (canvas version 30, 40 artboards) |
 | 3 | Owner review and revisions | pending |
 | 4 | Apply to the web app (tokens, shell, screens, new features with migrations), in the order the owner accepts | pending |
 
@@ -338,3 +351,7 @@ Decisions taken in this round that the owner has not confirmed: the interface sa
 **Verification of the sixth round on 2026-11-30 (canvas version 29).** 34 artboards; `RestDay` is gone. `preview/audit_all.py` passes on all 34 with the checks of the fifth round, and its source scan now also fails on "streak", "rest day", "Four numbers", "things to fix" and "What worked": none is left on any board or in the kit. The interactive boards respond as before.
 
 Decisions taken in this round that the owner has not confirmed: a day still opens only the day after the previous one was recorded, so catching up takes one date for each missed day; "Your Stats" keeps the owner's capitals although the other headings use sentence case; the Free line that named the streak now reads "Self-rating after every take".
+
+**Verification of the seventh round on 2026-11-30 (canvas version 30).** 40 artboards; the six new ones show a state of an existing screen. `preview/audit_all.py` passes on all 40. `preview/interact.cjs` now also clicks the bin on `Main` and on `DeskToday`: the confirmation opens with the name of the journey whose bin was clicked, and "Cancel" and "Delete journey" both close it.
+
+Decisions taken in this round that the owner has not confirmed: deleting a journey deletes its takes; the bin stands on the tile itself instead of inside a menu; the confirming action is black because red is reserved for recording; the empty headline is "Start your next journey."; a finished journey is not drawn in any list, so whether it stays under Journeys until it is deleted is open.
