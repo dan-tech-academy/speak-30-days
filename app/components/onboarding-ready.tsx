@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { JourneyRenameButton } from "./journey-rename-button";
 import { PhoneOrDesk, SetupTop } from "./onboarding-layout";
 import type { ReadyView } from "./onboarding-steps";
 import { AppBar } from "./ui/app-bar";
@@ -8,11 +9,12 @@ import { Rundown, SETUP_STEPS } from "./ui/rundown";
 
 /**
  * OnbReady and DeskOnbReady: the journey just written, its weeks, its first three days and what the AI
- * knows about the speaker. "Rename" is drawn, but no board of setup draws its dialog, so the button
- * does nothing yet.
+ * knows about the speaker. "Rename" opens the journey's rename dialog (MainRename).
  */
 export function OnbReadyScreen({ view }: { view: ReadyView }) {
   const { journey, weeks, profile } = view;
+  // A journey just written has no take, which only the delete confirmation would read
+  const renamed = { id: journey.id, name: journey.name, takes: 0 };
   const days = weeks.flatMap((week) => week.days);
   const open = days.find((day) => day.open) ?? days[0];
   const facts = profile
@@ -85,7 +87,7 @@ export function OnbReadyScreen({ view }: { view: ReadyView }) {
         <section className="slate is-studio stack" style={{ "--gap": "20px", padding: "24px 22px" }} aria-labelledby="ready-title">
           <div className="row between is-top" style={{ "--gap": "12px" }}>
             <h1 id="ready-title" className="display d-l">{journey.name}</h1>
-            <button className="btn btn-quiet btn-sm" type="button" style={{ margin: "-4px -12px 0 0" }}>Rename</button>
+            <JourneyRenameButton journey={renamed} className="btn btn-quiet btn-sm" style={{ margin: "-4px -12px 0 0" }} />
           </div>
           {sheet}
         </section>
@@ -108,7 +110,7 @@ export function OnbReadyScreen({ view }: { view: ReadyView }) {
         <main className="a-main ob-main">
           <div className="a-cols">
             <section className="slate is-studio a-tile" aria-labelledby="ready-title">
-              <button className="btn btn-quiet btn-sm rd-rename" type="button">Rename</button>
+              <JourneyRenameButton journey={renamed} className="btn btn-quiet btn-sm rd-rename" center />
               <div className="stack" style={{ "--gap": "28px" }}>
                 <h1 id="ready-title" className="display a-tile-title" style={{ paddingRight: "96px" }}>{journey.name}</h1>
                 {sheet}
