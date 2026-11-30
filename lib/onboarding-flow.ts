@@ -158,9 +158,13 @@ export type JourneyDraft = {
   goals: JourneyGoal[];
   about: AboutAnswers | null;
   choices: JourneyChoices | null;
+  /** The key of the journey request once writing starts; a reload sends it again rather than a second journey. */
+  request_id: string | null;
 };
 
-export const EMPTY_DRAFT: JourneyDraft = { goals: [], about: null, choices: null };
+export const EMPTY_DRAFT: JourneyDraft = { goals: [], about: null, choices: null, request_id: null };
+
+const REQUEST_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
@@ -194,7 +198,8 @@ export function parseDraft(value: unknown): JourneyDraft {
       reminder_hour: choicesRecord.reminder_hour as number,
     }
     : null;
-  return { goals, about, choices };
+  const request_id = typeof record.request_id === "string" && REQUEST_ID.test(record.request_id) ? record.request_id : null;
+  return { goals, about, choices, request_id };
 }
 
 /**
@@ -219,6 +224,7 @@ export function journeyRequestBody(draft: JourneyDraft, choices: JourneyChoices,
     reminder_enabled: choices.reminder_enabled,
     reminder_hour: choices.reminder_hour,
     ...(timezone ? { timezone } : {}),
+    ...(draft.request_id ? { request_id: draft.request_id } : {}),
   };
 }
 
@@ -241,7 +247,10 @@ export function safeNextPath(value: string | null, origin: string): string | nul
   if (!value || !value.startsWith("/") || value.startsWith("//")) return null;
   try {
     const url = new URL(value, origin);
-    return url.origin === origin ? `${url.pathname}${url.search}${url.hash}` : null;
+    if (url.origin !== origin) return null;
+    const path = `${url.pathname}${url.search}${url.hash}`;
+    // Dot segments collapse "/.//host" or "/x/..//host" into "//host", which a browser reads as another site.
+    return path.startsWith("//") || new URL(path, origin).origin !== origin ? null : path;
   } catch {
     return null;
   }
