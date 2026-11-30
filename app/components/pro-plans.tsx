@@ -4,19 +4,28 @@ import Link from "next/link";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { BillingPlan } from "@/lib/billing/plans";
 import { Chip } from "./ui/chip";
+import { ErrorLine } from "./ui/error-line";
 import { Seg } from "./ui/seg";
 import { Swap } from "./ui/swap";
 import { openPolarPortal, signInAndReturn, startPolarCheckout } from "./pro-billing";
-import { polarCheckoutConfirmed, type PolarStatus, type ProPlanCopy } from "./pro-view";
+import { polarCheckoutConfirmed, withoutPortalFailure, type PolarStatus, type ProPlanCopy } from "./pro-view";
 
 // After a card checkout, Polar's webhook turns Pro on; the old billing page waited for it this long.
 const POLAR_CONFIRM_INTERVAL_MS = 5_000;
 const POLAR_CONFIRM_ATTEMPTS = 24;
 
+// ProError's line above "Go Pro"; the no-break spaces keep "try again" on one line.
+const NOT_OPENED = "We couldn’t open the payment page. Check your connection, then try again.";
+
 type ProPeriodValue = {
   plan: BillingPlan;
   setPlan: (plan: BillingPlan) => void;
   goPro: () => void;
+  /**
+   * How many times the card checkout or the billing portal could not open; 0 draws no line. The line
+   * is keyed by it, so a failed retry draws it afresh and a screen reader announces it again.
+   */
+  failures: number;
   plans: Record<BillingPlan, ProPlanCopy>;
   savingsPercent: number;
   vietqr: boolean;
@@ -32,14 +41,17 @@ function useProPeriod(): ProPeriodValue {
 
 /**
  * Holds the billing period that both sizes of the Pro screen show, so a resize keeps the choice. It adds
- * no element. "Go Pro" starts a Polar card checkout for the chosen period. After Polar's checkout the
- * window comes back with `polarReturn`: the screen waits for Pro to turn on, then shows it on Me.
+ * no element. "Go Pro" starts a Polar card checkout for the chosen period; a card subscriber goes to the
+ * billing portal instead. When either cannot open, both sizes show ProError's line above "Go Pro". After
+ * Polar's checkout the window comes back with `polarReturn`: the screen waits for Pro to turn on, then
+ * shows it on Me.
  */
 export function ProPeriod({
   plans,
   savingsPercent,
   vietqr,
   polarReturn,
+  portalFailed,
   children,
 }: {
   plans: Record<BillingPlan, ProPlanCopy>;
@@ -47,10 +59,24 @@ export function ProPeriod({
   vietqr: boolean;
   /** The window came back from a Polar checkout: wait for Pro, then show it on Me. */
   polarReturn: boolean;
+  /**
+   * "Manage" on Me could not open the billing portal: the line shows at once, and the query that says
+   * so leaves the address, so a reload or a new visit does not show it again. Back and Forward bring
+   * the screen back as it was, line included, as the router restores its history entries.
+   */
+  portalFailed: boolean;
   children: ReactNode;
 }) {
   const [plan, setPlan] = useState<BillingPlan>("yearly");
+  const [failures, setFailures] = useState(portalFailed ? 1 : 0);
   const checkingOut = useRef(false);
+
+  useEffect(() => {
+    if (!portalFailed) return;
+    const address = withoutPortalFailure(window.location.href);
+    // The router keeps its own history state through this call, as with Next.js.
+    if (address !== null) window.history.replaceState(null, "", address);
+  }, [portalFailed]);
 
   useEffect(() => {
     if (!polarReturn) return;
@@ -104,11 +130,14 @@ export function ProPeriod({
         break;
     }
     // While the window leaves for Polar or for sign-in, another click would send a second request.
-    if (!leaving) checkingOut.current = false;
+    if (!leaving) {
+      checkingOut.current = false;
+      setFailures((count) => count + 1);
+    }
   }
 
   return (
-    <ProPeriodContext.Provider value={{ plan, setPlan, goPro: () => void goPro(), plans, savingsPercent, vietqr }}>
+    <ProPeriodContext.Provider value={{ plan, setPlan, goPro: () => void goPro(), failures, plans, savingsPercent, vietqr }}>
       {children}
     </ProPeriodContext.Provider>
   );
@@ -152,11 +181,15 @@ export function ProPrice({ size }: { size: "phone" | "desk" }) {
   );
 }
 
-/** "Go Pro", "Pay by VietQR" where VietQR is offered, and the terms of the chosen period. */
+/**
+ * "Go Pro", "Pay by VietQR" where VietQR is offered, and the terms of the chosen period, with ProError's
+ * line above them when the payment page could not open.
+ */
 export function ProActions() {
-  const { plan, goPro, plans, vietqr } = useProPeriod();
+  const { plan, goPro, failures, plans, vietqr } = useProPeriod();
   return (
     <div className="stack" style={{ "--gap": "14px" }}>
+      {failures > 0 && <ErrorLine key={failures}>{NOT_OPENED}</ErrorLine>}
       <div className="stack" style={{ "--gap": "10px" }}>
         <button className="btn btn-air btn-lg btn-block" type="button" onClick={goPro}>Go Pro</button>
         {vietqr && <Link className="btn btn-line btn-lg btn-block" href={`/pro/vietqr?plan=${plan}`}>Pay by VietQR</Link>}
