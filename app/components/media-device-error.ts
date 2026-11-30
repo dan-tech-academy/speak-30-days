@@ -29,6 +29,37 @@ export function deviceProblem(cause: unknown, video: boolean, inputs: readonly s
   return { reason, device: microphone ? "microphone" : "camera" };
 }
 
+/** The browser's media devices, as far as finding a failed request's problem uses them (`navigator.mediaDevices`). */
+export type MediaAccess = {
+  enumerateDevices(): Promise<ReadonlyArray<{ kind: string }>>;
+  getUserMedia(constraints: MediaStreamConstraints): Promise<{ getTracks(): ReadonlyArray<{ stop(): void }> }>;
+};
+
+/**
+ * The problem of a failed camera or microphone request, as the device check and the studio draw it, or
+ * null for a failure no board draws. The kinds of device the browser lists tell a missing camera from a
+ * missing microphone; a browser that cannot list them lists none, and the error alone decides. A busy
+ * device on a video take may be either one, so the microphone is asked for alone: if it is the one in
+ * use, the person is told so rather than to free the camera.
+ */
+export async function findDeviceProblem(cause: unknown, video: boolean, media: MediaAccess): Promise<DeviceProblem | null> {
+  let inputs: string[] = [];
+  try {
+    inputs = (await media.enumerateDevices()).map((device) => device.kind);
+  } catch {
+    // No list: the error alone decides.
+  }
+  const problem = deviceProblem(cause, video, inputs);
+  if (!video || problem?.reason !== "busy") return problem;
+  try {
+    const microphone = await media.getUserMedia({ audio: true });
+    microphone.getTracks().forEach((track) => track.stop());
+    return problem;
+  } catch (microphoneCause) {
+    return deviceProblem(microphoneCause, false, inputs) ?? problem;
+  }
+}
+
 /** The title and the line of the no-device boards, by device and reason. */
 export const NO_DEVICE_WORDS = {
   camera: {

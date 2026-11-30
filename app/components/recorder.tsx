@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { tokenizeScript, type ScriptToken } from "@/lib/script-align";
 import { useConfirm } from "./confirm-dialog";
-import { deviceProblem, type DeviceProblem } from "./media-device-error";
+import { findDeviceProblem, type DeviceProblem } from "./media-device-error";
 import { useVoiceFollow } from "./use-voice-follow";
 import { SessionAlert } from "./session-parts";
 import {
@@ -50,24 +50,6 @@ function subscribeToWidth(onChange: () => void) {
 /** True on a large screen, false on a phone, null while the server renders (it cannot know). */
 function useWideLayout(): boolean | null {
   return useSyncExternalStore(subscribeToWidth, () => window.matchMedia(WIDE_QUERY).matches, () => null);
-}
-
-/**
- * Why a camera or microphone request failed, as the studio's boards draw it: refused (StudioBlocked), or a
- * device missing or in use (StudioNoDevice); null for a failure no board draws. The kinds of the devices
- * the browser lists tell a missing camera from a missing microphone; a browser that cannot list them lists
- * none, and the error alone decides.
- */
-export async function failedDeviceProblem(
-  cause: unknown,
-  video: boolean,
-  listDevices: () => Promise<readonly { kind: string }[]>,
-): Promise<DeviceProblem | null> {
-  let inputs: string[] = [];
-  try {
-    inputs = (await listDevices()).map((device) => device.kind);
-  } catch { /* no list: the error alone decides */ }
-  return deviceProblem(cause, video, inputs);
 }
 
 const KNOWN_SCRIPT_ERRORS = new Set(["ai_unavailable", "ai_rate_limited", "day_not_found"]);
@@ -258,7 +240,7 @@ export function Recorder({
         setError((current) => (current === CAMERA_FAILED ? null : current));
       })
       .catch(async (cause: unknown) => {
-        const problem = await failedDeviceProblem(cause, video, () => media.enumerateDevices());
+        const problem = await findDeviceProblem(cause, video, media);
         if (disposed) return;
         setDevice(problem);
         if (!problem) setError(CAMERA_FAILED);
