@@ -1,0 +1,21 @@
+/* Rules of the DeskDone.dc.html artboard. */
+.s30 .dt-page{position:relative}
+.s30 .dt-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.s30 .dt-day{text-wrap:balance}
+.s30 .dn-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:60px;padding:0 14px 0 20px;border:0;border-radius:20px;background:var(--surface);color:var(--ink);font:500 15px/1.4 var(--f-text);text-align:left;cursor:pointer}
+.s30 .dn-more{margin:-12px -8px;padding:12px 8px}
+.s30 .dn-remind{cursor:default}
+.s30 .dn-time{gap:4px;padding:0 10px 0 14px;font-variant-numeric:tabular-nums}
+.s30 .dn-switch{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;cursor:pointer}
+.s30 .ddn-done{display:flex;align-items:center;gap:8px}
+.s30 .ddn-done .ic{margin-left:-3px;color:var(--good-text)}
+.s30 .ddn-watch{align-self:flex-start;font-size:17px}
+.s30 .dn-toggle.ddn-remind{align-self:flex-start;width:auto;gap:40px}
+@container (min-width: 901px){
+.s30 .dt-page{display:flex;flex-direction:column;min-height:900px}
+.s30 .dt-main{flex:1 1 auto}
+}
+@container (max-width: 900px){
+.s30 .dt-tiles{grid-template-columns:minmax(0,1fr);gap:14px}
+.s30 .dn-toggle.ddn-remind{align-self:stretch;width:100%}
+}

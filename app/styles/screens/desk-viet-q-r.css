@@ -1,0 +1,12 @@
+/* Rules of the DeskVietQR.dc.html artboard. */
+/* App only: selectors this board shares with a board of the other size are scoped to its own root (.s30.phone or .s30:not(.phone)), because both markups load on the same page. */
+.s30 .pv-top{display:flex;align-items:center;min-height:68px;padding:0 24px}
+.s30 .vq-cols{display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:20px 56px;align-items:start}.s30:not(.phone) .vq-code{display:grid;place-items:center;width:320px;height:320px;border-radius:var(--r-xl);background:var(--surface);box-shadow:var(--shadow-1)}
+.s30 .vq-dot{display:block;width:8px;height:8px;flex:0 0 auto;border-radius:50%;background:var(--accent)}.s30:not(.phone) .vq-steps > *{min-height:56px;padding-top:10px;padding-bottom:10px;font-size:15px;line-height:1.45;color:var(--ink-2)}
+@container (min-width: 901px){
+.s30 .vq-page{display:flex;flex-direction:column;min-height:900px}
+}
+@container (max-width: 900px){
+.s30 .pv-top{padding:0 8px}
+.s30 .vq-cols{grid-template-columns:minmax(0,1fr)}.s30:not(.phone) .vq-code{width:256px;height:256px}
+}

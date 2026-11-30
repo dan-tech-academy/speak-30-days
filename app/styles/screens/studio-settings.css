@@ -1,0 +1,14 @@
+/* Rules of the StudioSettings.dc.html artboard. */
+.s30 .st-glass,.s30 .btn.st-glass{background:rgb(0 0 0 / .46);color:#FFFFFF;-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4)}
+.s30 .st-deck{border-radius:32px;background:rgb(0 0 0 / .54);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4)}
+.s30 .st-controls{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px}
+.s30 .btn.st-side{flex-direction:column;gap:6px;min-height:64px;padding:0 8px;border-radius:20px;font-size:12.5px;color:var(--ink-2)}
+.s30 .st-aa{font:700 17px/20px var(--f-text)}
+.s30 .st-rec{font-size:12.5px;color:var(--rec-text)}
+.s30 .st-sets{display:flex;flex-direction:column;gap:6px}
+.s30 .st-set{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;padding:8px 8px 8px 18px;border-radius:18px;background:var(--track);font-size:15px}
+.s30 .st-set > span:first-child{white-space:nowrap}
+.s30 .st-set.is-stack{flex-direction:column;align-items:stretch;justify-content:center;gap:10px;padding:14px 8px 8px}
+.s30 .st-set.is-stack > span:first-child{padding-left:10px}
+.s30 .st-step{display:inline-flex;align-items:center;gap:14px;font-weight:600}
+.s30 .ss-value{min-width:64px;text-align:center;white-space:nowrap}

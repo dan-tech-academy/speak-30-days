@@ -1,0 +1,18 @@
+/* Rules of the DeskLogin.dc.html artboard. */
+.s30 .lg-back{margin-left:auto;margin-right:-12px}
+.s30 .lg-main{padding-top:24px}
+.s30 .a-cols.lg-cols{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:stretch}
+.s30 .lg-hero{justify-content:flex-end;min-height:420px}
+.s30 .lg-title{padding-right:0}
+.s30 .lg-form{display:flex;flex-direction:column;justify-content:flex-end;gap:20px}
+.s30 .login-facts li{display:flex;align-items:flex-start;gap:12px;font-size:14.5px;line-height:1.45;color:var(--ink-2)}
+.s30 .login-facts .ic{margin-top:1px;color:var(--accent-text)}
+.s30 .login-code input{width:100%;padding:0;text-align:center;color:var(--ink)}
+.s30 .lg-alert{align-items:flex-start}
+.s30 .lg-alert .ic{margin-top:1px;color:var(--ink)}
+@container (min-width: 901px){
+.s30 .lg-page{display:flex;flex-direction:column;min-height:900px}
+}
+@container (max-width: 900px){
+.s30 .lg-hero{min-height:300px}
+}

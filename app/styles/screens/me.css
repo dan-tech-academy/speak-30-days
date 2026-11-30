@@ -1,4 +1,5 @@
 /* Rules of the Me.dc.html artboard. */
+/* App only: selectors this board shares with a board of the other size are scoped to its own root (.s30.phone or .s30:not(.phone)), because both markups load on the same page. */
 .s30 .me-sec{display:flex;flex-direction:column;gap:10px}
 .s30 .me-h{padding:0 20px}
 .s30 .me-kv{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:baseline}
@@ -7,8 +8,7 @@
 .s30 .me-t{font:600 15px/1.4 var(--f-text);color:var(--ink)}
 .s30 .me-act{margin-right:-12px;padding:0 12px}
 .s30 .card .me-time{gap:4px;padding:0 10px 0 14px;font-variant-numeric:tabular-nums}
-.s30 .me-switch{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;cursor:pointer}
-.s30 .me-out{background:var(--surface)}
+.s30 .me-switch{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;cursor:pointer}.s30.phone .me-out{background:var(--surface)}
 .s30 .appbar a.chip{position:relative}
 .s30 .appbar a.chip::after{content:"";position:absolute;inset:-9px -6px}
 .s30 .appbar a.brand{min-height:44px}

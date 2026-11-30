@@ -1,0 +1,16 @@
+/* Rules of the DeskStudioBlocked.dc.html artboard. */
+.s30 .st-shell{display:flex;flex-direction:column;min-height:900px}
+.s30 .st-top{display:flex;align-items:center;gap:32px;min-height:68px;padding:0 24px}
+.s30 .st-top .rundown{flex:1 1 auto;max-width:520px;margin:0 auto;padding:0}
+.s30 .dsb-body{flex:1 1 auto;display:flex;padding:4px 24px 24px}
+.s30 .dsb-stage{flex:1 1 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;min-height:520px;padding:40px 24px;border-radius:32px}
+.s30 .dsb-off{width:64px;height:64px;color:var(--ink-3);stroke-width:1.5}
+.s30 .dsb-note{display:flex;flex-direction:column;gap:22px;width:100%;max-width:460px;padding:30px 28px 28px;border-radius:32px;background:rgb(0 0 0 / .54)}
+@container (max-width: 900px){
+.s30 .st-top{flex-wrap:wrap;gap:6px 16px;padding:8px 16px}
+.s30 .st-top .rundown{order:3;flex:1 0 100%;max-width:none;margin:0}
+.s30 .st-top > .label{margin-left:auto}
+.s30 .dsb-body{padding:8px 16px 16px}
+.s30 .dsb-stage{min-height:460px;padding:24px 14px;border-radius:26px}
+.s30 .dsb-note{padding:24px 20px 20px}
+}

@@ -1,9 +1,9 @@
 /* Rules of the Journey.dc.html artboard. */
+/* App only: selectors this board shares with a board of the other size are scoped to its own root (.s30.phone or .s30:not(.phone)), because both markups load on the same page. */
 .s30 .jr-days{display:flex;flex-direction:column;gap:2px;margin:2px -10px -6px}
 .s30 .jr-day{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 10px;border-radius:16px;color:var(--ink);text-decoration:none}
 .s30 .jr-day.is-short{min-height:48px}
-.s30 .jr-day.is-today{background:var(--accent-soft)}
-.s30 .jr-no{display:grid;place-items:center;width:32px;height:32px;flex:0 0 auto;border-radius:10px;background:var(--track);color:var(--ink-3);font:600 13px/1 var(--f-text);font-variant-numeric:tabular-nums}
+.s30 .jr-day.is-today{background:var(--accent-soft)}.s30.phone .jr-no{display:grid;place-items:center;width:32px;height:32px;flex:0 0 auto;border-radius:10px;background:var(--track);color:var(--ink-3);font:600 13px/1 var(--f-text);font-variant-numeric:tabular-nums}
 .s30 .jr-no.is-done{background:var(--ink);color:var(--bg)}
 .s30 .jr-no.is-today{background:var(--accent);color:#FFFFFF}
 .s30 .jr-name{font-size:15px;line-height:1.4;font-weight:600;text-wrap:balance}
