@@ -1,10 +1,7 @@
-// Loaders of the one-journey screens (dashboard, day, record, progress, library, account). They act on the
-// person's most recent running journey; the journey screens use lib/journeys.ts.
-import { appEnv, currentJourney, freeAiUsage, todayForUser, type AppUser } from "./server";
+// Loaders behind the one-journey API routes (/api/plan, /api/recordings, /api/progress). They act on the
+// person's most recent running journey; the screens use lib/journeys.ts.
+import { appEnv, currentJourney, type AppUser } from "./server";
 import { reconcileWorkflowVersion } from "./media-workflow";
-import { getDayAvailability, type Availability } from "./progress";
-import { isPro, proSource, proUntil } from "./entitlements";
-import { FREE_AI_RECORDINGS } from "./billing/plans";
 import { buildPoints, compareMetrics, type ProgressRow } from "./progress-summary";
 
 export type PlanRow = { id: string; name: string; language: string; start_date: string; days: number; take_seconds: number };
@@ -46,36 +43,6 @@ export type RecordingSummary = {
   plan_language: string;
 };
 
-export type CoachingStatus =
-  | { unlimited: true }
-  | { unlimited: false; limit: number; used: number; remaining: number; free_recording_id: string | null };
-
-export type ViewerSummary = {
-  email: string;
-  timezone: string;
-  is_pro: boolean;
-  pro_until: number | null;
-  pro_source: ReturnType<typeof proSource>;
-  storage_used_bytes: number;
-  storage_quota_bytes: number;
-  reminder_enabled: boolean;
-  reminder_hour: number;
-};
-
-export function viewerSummary(user: AppUser): ViewerSummary {
-  return {
-    email: user.email,
-    timezone: user.timezone,
-    is_pro: isPro(user),
-    pro_until: proUntil(user),
-    pro_source: proSource(user),
-    storage_used_bytes: user.storage_used_bytes,
-    storage_quota_bytes: user.storage_quota_bytes,
-    reminder_enabled: Boolean(user.reminder_enabled),
-    reminder_hour: user.reminder_hour,
-  };
-}
-
 /** The person's most recent running journey. */
 export async function getActivePlan(userId: string): Promise<PlanRow | null> {
   const journey = await currentJourney(userId);
@@ -93,23 +60,6 @@ export async function listPlanDays(planId: string, userId: string): Promise<Plan
      FROM plan_days d WHERE d.plan_id = ? ORDER BY d.day_number`,
   ).bind(userId, planId).all<Omit<PlanDay, "has_script"> & { has_script: number }>();
   return rows.results.map((row) => ({ ...row, has_script: Boolean(row.has_script) }));
-}
-
-export async function coachingStatus(user: AppUser, now = Date.now()): Promise<CoachingStatus> {
-  if (isPro(user, now)) return { unlimited: true };
-  const [used, bound] = await Promise.all([
-    freeAiUsage(user.id),
-    appEnv().DB.prepare(
-      "SELECT recording_id FROM coaching_usage WHERE user_id = ? AND recording_id IS NOT NULL ORDER BY created_at LIMIT 1",
-    ).bind(user.id).first<{ recording_id: string }>(),
-  ]);
-  return {
-    unlimited: false,
-    limit: FREE_AI_RECORDINGS,
-    used,
-    remaining: Math.max(0, FREE_AI_RECORDINGS - used),
-    free_recording_id: bound?.recording_id ?? null,
-  };
 }
 
 type RecordingRow = Omit<RecordingSummary, "cleaned" | "feedback" | "media_available"> & {
@@ -183,54 +133,6 @@ export async function listRecordings(user: AppUser): Promise<RecordingSummary[]>
     `${RECORDING_SELECT} WHERE r.user_id = ? AND r.status = 'ready' ORDER BY r.created_at DESC`,
   ).bind(user.id).all<RecordingRow>();
   return toSummaries(rows.results, user.id);
-}
-
-export async function listDayRecordings(user: AppUser, planId: string, dayNumber: number): Promise<RecordingSummary[]> {
-  const rows = await appEnv().DB.prepare(
-    `${RECORDING_SELECT} WHERE r.user_id = ? AND r.plan_id = ? AND r.day_number = ? AND r.status = 'ready'
-     ORDER BY r.created_at DESC`,
-  ).bind(user.id, planId, dayNumber).all<RecordingRow>();
-  return toSummaries(rows.results, user.id);
-}
-
-export type DayData = {
-  plan: PlanRow;
-  day: PlanDay & { script: string | null };
-  status: Availability;
-  today: string;
-  previous_completed_local_date: string | null;
-  takes: RecordingSummary[];
-  total_days: number;
-  coaching: CoachingStatus;
-  viewer: ViewerSummary;
-  media_available: boolean;
-};
-
-export async function loadDay(user: AppUser, dayNumber: number): Promise<DayData | null> {
-  const plan = await getActivePlan(user.id);
-  if (!plan || !Number.isInteger(dayNumber) || dayNumber < 1 || dayNumber > plan.days) return null;
-  const [days, script, takes, coaching] = await Promise.all([
-    listPlanDays(plan.id, user.id),
-    appEnv().DB.prepare("SELECT script FROM plan_days WHERE plan_id = ? AND day_number = ?")
-      .bind(plan.id, dayNumber).first<{ script: string | null }>(),
-    listDayRecordings(user, plan.id, dayNumber),
-    coachingStatus(user),
-  ]);
-  const day = days.find((item) => item.day_number === dayNumber);
-  if (!day) return null;
-  const today = todayForUser(user);
-  return {
-    plan,
-    day: { ...day, script: script?.script ?? null },
-    status: getDayAvailability(dayNumber, plan.start_date, days, today, plan.days),
-    today,
-    previous_completed_local_date: days.find((item) => item.day_number === dayNumber - 1)?.completed_local_date ?? null,
-    takes,
-    total_days: days.length,
-    coaching,
-    viewer: viewerSummary(user),
-    media_available: Boolean(appEnv().MEDIA_WORKFLOW),
-  };
 }
 
 export async function loadProgress(user: AppUser) {
