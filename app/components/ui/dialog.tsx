@@ -27,6 +27,12 @@ function focusableIn(tile: HTMLElement): HTMLElement[] {
 }
 
 /**
+ * The dialog's accessible name: the id of its title, or, for a dialog drawn without a title (the
+ * share card sheet), the name itself.
+ */
+type DialogName = { labelledBy: string; label?: undefined } | { label: string; labelledBy?: undefined };
+
+/**
  * The dialog of the artboards: the `.confirm` overlay with its `.confirm-tile`. The tile sits at
  * the bottom, as on a phone, or in the middle with `center`, as on a large screen.
  * Render it only while it is open. It moves focus into the tile (onto a control marked
@@ -38,15 +44,14 @@ export function Dialog({
   onClose,
   role = "dialog",
   labelledBy,
+  label,
   describedBy,
   center = false,
   children,
-}: {
+}: DialogName & {
   onClose: () => void;
   /** "alertdialog" when the choice cannot be undone. */
   role?: "dialog" | "alertdialog";
-  /** Id of the dialog's title. */
-  labelledBy: string;
   /** Id of the line that states the consequence, if there is one. */
   describedBy?: string;
   center?: boolean;
@@ -113,6 +118,7 @@ export function Dialog({
       role={role}
       aria-modal="true"
       aria-labelledby={labelledBy}
+      aria-label={label}
       aria-describedby={describedBy}
     >
       <div ref={tileRef} className="confirm-tile">
