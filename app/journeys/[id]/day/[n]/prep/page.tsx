@@ -2,17 +2,31 @@ import { notFound, redirect } from "next/navigation";
 import { loadDay } from "@/lib/journeys";
 import { requireCurrentUser } from "@/lib/server";
 import { SessionPrep } from "@/app/components/session-prep";
+import { SessionPrepLocked } from "@/app/components/session-prep-locked";
 
 export const dynamic = "force-dynamic";
 
-/** Prep: the first step of a day's session. */
+/** Prep: the first step of a day's session, or the locked day when it opens at midnight. */
 export default async function PrepPage({ params }: { params: Promise<{ id: string; n: string }> }) {
   const { id, n } = await params;
   const user = await requireCurrentUser(`/journeys/${id}/day/${n}/prep`);
   const view = await loadDay(user, id, Number(n));
   if (!view) notFound();
-  // A day that has not opened cannot be prepared; its locked state is not drawn yet, so the plan shows it.
-  if (view.day.availability === "locked") redirect(`/journeys/${id}`);
+  if (view.day.availability === "locked") {
+    // A day that opens at midnight comes right after the day to record now (today's day, or the day
+    // recorded today). PrepLocked draws only that case; a day further ahead, or a journey that starts
+    // tomorrow, has nothing to send the person to, so the plan shows it as before.
+    if (view.day.state !== "midnight" || view.day.day_number === 1) redirect(`/journeys/${id}`);
+    return (
+      <SessionPrepLocked
+        journeyId={view.journey.id}
+        dayNumber={view.day.day_number}
+        days={view.journey.days}
+        title={view.day.title}
+        openDayNumber={view.day.day_number - 1}
+      />
+    );
+  }
   return (
     <SessionPrep
       key={`${view.journey.id}-${view.day.day_number}`}
