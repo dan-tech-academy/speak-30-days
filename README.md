@@ -1,16 +1,16 @@
-# Speak 30 Days
+# 30speaks.app
 
-Speak 30 Days helps you practise speaking on camera for 30 consecutive days, with scripts targeted for 90 seconds at a natural pace. It is Vietnamese-first with an English toggle; scripts can be generated in any language and are read verbatim.
+30speaks.app helps people get confident on camera: a journey of 30, 60 or 90 days, one script a day sized to a 60, 90 or 120 second take, a teleprompter that follows the voice, and AI feedback. The interface is English only; scripts can be written in 20 languages and are read verbatim. The screens follow the design on the canvas (see `plans/261129-1304-on-air-redesign/plan.md` and `plans/261130-0605-port-redesign-to-web/plan.md`).
 
 ## Features
 
-- Email one-time-code sign-in; onboarding builds a persona from a few guided questions or from a profile pasted out of another AI, and the persona stays editable on the account page.
-- Claude-generated 30-day plan and scripts. Each day's script is written on demand, sized to the plan language's natural speaking pace (`lib/speaking-rate.ts`), and retried once when its length misses the target. The dashboard and day page prefetch the next script, and a claim lock in D1 makes concurrent requests wait instead of generating twice.
-- Audio or camera recording with a voice-following teleprompter, local review and downloads.
-- AI feedback: Whisper transcription, pace against target and the language's natural range, fillers, long pauses, script coverage and Claude coaching.
-- Free plan: AI feedback on the first recording only, plus 1 GB of storage. Pro: AI feedback on every recording and 50 GB. See [docs/business-model.md](docs/business-model.md).
-- Daily unlocks, streaks, a done-for-today state with an unlock countdown, progress charts, a recording library and a day-one/latest comparison.
-- Pages render their data on the server; the UI language comes from a cookie or `Accept-Language`, with light and dark themes.
+- Email one-time-code sign-in. Setting up a journey asks for the goal, a speaker profile shared by every journey, the journey's length, take length, script language, focus and reminder, then runs a device check while Claude writes the plan.
+- Several journeys at once: Free runs one at a time, Pro any number. Each journey has its plan in weeks of 7 days (the last week takes the remaining days), its progress charts and all its takes; a journey can be deleted from Today or Journeys.
+- Each day's script is written on demand, sized to the language's natural speaking pace (`lib/speaking-rate.ts`), and retried once when its length misses the target. Today prefetches scripts, and a claim lock in D1 makes concurrent requests wait instead of generating twice.
+- Camera or audio recording with a voice-following teleprompter and a review step before a take is saved.
+- AI feedback: Whisper transcription, pace against the target, fillers, long pauses, script coverage and Claude coaching. Free gets AI feedback on its first take and rates later takes itself; Pro gets AI feedback on every take. Storage is 1 GB on Free and 50 GB on Pro. See [docs/business-model.md](docs/business-model.md).
+- Pro by card through Polar, or by VietQR bank transfer for visitors from Vietnam.
+- Pages render their data on the server, in the account's time zone. There is no streak, no rest day and no dark theme.
 
 ## Architecture
 
@@ -36,15 +36,35 @@ npm run dev
 
 The dev script sets `APP_ENV=development` and binds D1 to a stable local-only ID; request a sign-in code and read the `[dev-otp]` line in the Vite server log. The local D1/R2 state is stored under `.cloudflare/state/` and is ignored by git.
 
-To seed a ready-to-record demo plan after applying the migration:
+To seed the design's sample accounts after applying the migrations:
 
 ```sh
 npx cf d1 migrations apply 00000000-0000-4000-8000-000000000001 --local --dir scripts --pattern scripts/seed-dev.sql
 ```
 
-Sign in as `dev@speak30.test` to use the dev-only seeded plan.
+The migrations runner records the seed once. To seed a used database again, apply a copy of `scripts/seed-dev.sql` under another file name; the seed replaces its own accounts.
 
-The Workers AI binding runs remotely in dev, which needs Cloudflare credentials. To work fully offline, start with `CF_REMOTE_BINDINGS=0 npm run dev`; AI feedback then fails gracefully and everything else works. For Claude calls, add `ANTHROPIC_API_KEY=...` to the ignored `.dev.vars`; without a key the AI endpoints return `503 {"error":"ai_unavailable"}`. Do not commit `.dev.vars`.
+Sign in as a seeded account by setting the cookie `s30_session` to its token:
+
+| Account | Token | State |
+| --- | --- | --- |
+| dan@example.com | `dev-session-dan` | Pro, two journeys waiting on the evening of day 9 |
+| dan.after@example.com | `dev-session-dan-after` | Pro, day 9 recorded |
+| done@example.com | `dev-session-done` | Pro, a finished journey |
+| free@example.com | `dev-session-free` | Free |
+| empty@example.com | `dev-session-empty` | No journey |
+| fresh@example.com | `dev-session-fresh` | A journey that starts today |
+
+In development the server's clock stands still at the moment the design draws (Sunday, Nov 29, 2026, 6:48 PM in Ho Chi Minh City), so the seeded screens look as designed. Sign-in codes and sessions keep the real clock.
+
+```sh
+CF_REMOTE_BINDINGS=0 ENABLE_MEDIA=0 npm run dev                                   # the design's moment
+DEV_NOW= CF_REMOTE_BINDINGS=0 ENABLE_MEDIA=0 npm run dev                          # the real clock
+DEV_NOW=2026-11-29T20:05:00+07:00 CF_REMOTE_BINDINGS=0 ENABLE_MEDIA=0 npm run dev  # any moment
+DEV_COUNTRY=VN CF_REMOTE_BINDINGS=0 ENABLE_MEDIA=0 npm run dev                    # a visitor from Vietnam (VietQR)
+```
+
+The Workers AI binding runs remotely in dev, which needs Cloudflare credentials; `CF_REMOTE_BINDINGS=0` works fully offline, and AI feedback then fails gracefully. `ENABLE_MEDIA=0` leaves out the media container, which needs Docker. For Claude calls, add `ANTHROPIC_API_KEY=...` to the ignored `.dev.vars`; without a key the AI endpoints return `503 {"error":"ai_unavailable"}`. The server also needs the billing names listed under Billing setup in `.dev.vars`, with placeholder values when billing is not being tested. Do not commit `.dev.vars`.
 
 ## Tests and build
 
@@ -70,15 +90,15 @@ npm run deploy
 
 Media cleaning is enabled by default in development and disabled by default in production. To deploy the media stack, the Cloudflare account must be on Workers Paid; build/deploy with `ENABLE_MEDIA=1`. The media worker and container deploy with the main app's build. Apply migration `0003_recording_versions.sql` to the remote D1 database before deploying.
 
-Before deploying this version, apply `0007_script_generation.sql` (adds `plan_days.script_started_at`, used by the script claim lock) and `0008_coaching_recording.sql` (binds each AI analysis to its recording for the free-plan rule). Both only add a column and an index; D1 Time Travel can restore the database if anything goes wrong.
+Before deploying this version, apply `0007_script_generation.sql` (adds `plan_days.script_started_at`, used by the script claim lock), `0008_coaching_recording.sql` (binds each AI analysis to its recording for the free-plan rule) and `0009_journeys.sql` (several journeys per person, their length and take length, week titles and self-ratings). D1 Time Travel can restore the database if anything goes wrong.
 
 Configure the D1 and R2 bindings using the names in `cloudflare.config.ts`. Add the production sender address in `EMAIL_FROM` and bind Cloudflare Email Service as `EMAIL`; verify/configure the sender in the Cloudflare dashboard first. `APP_ENV` defaults to `production`, where email OTP delivery is enabled. Claude defaults to `claude-opus-5-5` with high reasoning effort; set `ANTHROPIC_MODEL` as a Worker text binding to override the model.
 
-For a build-time sender override, run deploy with `EMAIL_FROM='Speak 30 Days <verified-sender@example.com>' npm run deploy`, or change the binding value in `cloudflare.config.ts`. The email sender domain must be onboarded and verified with Cloudflare Email Sending.
+For a build-time sender override, run deploy with `EMAIL_FROM='30speaks.app <verified-sender@example.com>' npm run deploy`, or change the binding value in `cloudflare.config.ts`. The email sender domain must be onboarded and verified with Cloudflare Email Sending.
 
 ## Billing setup
 
-The public `/pricing` page enables a payment method only when its required bindings are configured. Keep development credentials in the ignored `.dev.vars`. Configure deployed values in the Cloudflare dashboard under **Workers & Pages → speak-30-days → Settings → Variables and Secrets**.
+The public `/pricing` page and the `/pro` screen enable a payment method only when its required bindings are configured, and offer VietQR only to visitors from Vietnam (the `cf-ipcountry` header). Keep development credentials in the ignored `.dev.vars`. Configure deployed values in the Cloudflare dashboard under **Workers & Pages → speak-30-days → Settings → Variables and Secrets**.
 
 ### Polar card subscriptions
 
