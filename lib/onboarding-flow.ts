@@ -1,7 +1,7 @@
 /**
  * Rules of the sign-in screen and of journey setup (Goal, About you, Journey, the device check and
- * Ready). Pure functions, shared by the client screens and their tests; nothing here touches the
- * network, storage or the server.
+ * Ready). Pure functions, shared by the client screens, the profile update on the server and their
+ * tests; nothing here touches the network, storage or the server.
  */
 import {
   JOURNEY_DAYS, JOURNEY_GOAL_KEYS, JOURNEY_GOALS, MAX_FOCUS_LENGTH, TAKE_SECONDS,
@@ -47,8 +47,13 @@ export const GOAL_QUESTION = "What do you want to be on camera for?";
  * blocks separated by a blank line, starting with the goals picked on the Goal screen.
  */
 export function composeProfileText(goals: readonly JourneyGoal[], answers: AboutAnswers): string {
+  return profileText(goals.map((goal) => JOURNEY_GOALS[goal]).join(", "), answers);
+}
+
+/** The text of `composeProfileText` from the goals line as it is written in the text. */
+function profileText(goalsLine: string, answers: AboutAnswers): string {
   const blocks: string[] = [];
-  if (goals.length) blocks.push(`${GOAL_QUESTION}\n${goals.map((goal) => JOURNEY_GOALS[goal]).join(", ")}`);
+  if (goalsLine) blocks.push(`${GOAL_QUESTION}\n${goalsLine}`);
   for (const { key, question } of ABOUT_QUESTIONS) {
     const answer = answers[key].trim();
     if (answer) blocks.push(`${question}\n${answer}`);
@@ -62,16 +67,24 @@ export function composeProfileText(goals: readonly JourneyGoal[], answers: About
  * several lines. A text in any other shape gives empty answers.
  */
 export function parseProfileText(text: string): AboutAnswers {
+  return readProfileText(text).answers;
+}
+
+/** The goals line and the answers of a profile text in the shape `composeProfileText` writes. */
+function readProfileText(text: string): { goalsLine: string; answers: AboutAnswers } {
   const answers: AboutAnswers = { ...EMPTY_ANSWERS };
-  const byQuestion = new Map<string, AboutKey | null>([
-    [GOAL_QUESTION, null],
+  let goalsLine = "";
+  const byQuestion = new Map<string, AboutKey | "goals">([
+    [GOAL_QUESTION, "goals"],
     ...ABOUT_QUESTIONS.map(({ question, key }) => [question, key] as [string, AboutKey]),
   ]);
   const lines = text.replace(/\r\n?/g, "\n").split("\n");
-  let current: AboutKey | null = null;
+  let current: AboutKey | "goals" | null = null;
   let collected: string[] = [];
   const flush = () => {
-    if (current) answers[current] = collected.join("\n").trim();
+    const value = collected.join("\n").trim();
+    if (current === "goals") goalsLine = value;
+    else if (current) answers[current] = value;
     collected = [];
   };
   lines.forEach((line, index) => {
@@ -84,7 +97,20 @@ export function parseProfileText(text: string): AboutAnswers {
     collected.push(line);
   });
   flush();
-  return answers;
+  return { goalsLine, answers };
+}
+
+/**
+ * The stored profile text with some answers changed, for an edit made after setup (the profile dialog
+ * on Me): setup's About step reads its answers from this text, so it then shows the edited ones. The
+ * goals line and the other answers stay as written. A text that lacks a required answer is returned as
+ * it is, because About then reads the stored profile instead; so is a text the changes leave the same.
+ */
+export function withProfileAnswers(text: string, changes: Partial<AboutAnswers>): string {
+  const { goalsLine, answers } = readProfileText(text);
+  const next = { ...answers, ...changes };
+  if (firstMissingAnswer(answers) !== null || ABOUT_QUESTIONS.every(({ key }) => next[key] === answers[key])) return text;
+  return profileText(goalsLine, next);
 }
 
 /** The first required answer that is still empty, in screen order. */
