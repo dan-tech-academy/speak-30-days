@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   ABOUT_QUESTIONS, CODE_LENGTH, CODE_TRIES, EMPTY_ANSWERS, EMPTY_DRAFT, RESEND_SECONDS, SCRIPT_LANGUAGES,
   composeProfileText, defaultChoices, enterDigits, failureRedirect, firstMissingAnswer, journeyRequestBody, missingStep,
-  parseDraft, parseProfileText, pathAfterSignIn, profileTextFits, refusedCode, retryAfterSeconds, safeNextPath,
-  sendsAtOnce, stepPath, type AboutAnswers, type JourneyDraft,
+  parseDraft, parseProfileText, pathAfterSignIn, profileTextFits, refusedCode, refusedEmail, retryAfterSeconds,
+  safeNextPath, sendsAtOnce, stepPath, type AboutAnswers, type JourneyDraft,
 } from "./onboarding-flow";
 import { journeyCreateSchema } from "./schemas";
 
@@ -281,6 +281,22 @@ describe("refusedCode", () => {
   it("says nothing about the code for other refusals", () => {
     expect(refusedCode(null, 1)).toBeNull();
     expect(refusedCode("unauthorized", 1)).toBeNull();
+  });
+});
+
+describe("refusedEmail", () => {
+  it("names an address the request route does not accept", () => {
+    expect(refusedEmail("invalid_email")).toBe("invalid");
+  });
+
+  it("names a mail that could not be sent", () => {
+    expect(refusedEmail("email_unavailable")).toBe("unsent");
+  });
+
+  it("draws no other answer", () => {
+    expect(refusedEmail("rate_limited")).toBeNull();
+    expect(refusedEmail("unauthorized")).toBeNull();
+    expect(refusedEmail(null)).toBeNull();
   });
 });
 
