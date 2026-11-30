@@ -15,15 +15,14 @@ export function DeskJourneyPills({
   selected,
   view,
   newHref,
-  deleteNote,
   afterDelete,
 }: {
   journeys: ReadonlyArray<{ id: string; name: string }>;
-  selected: { id: string; name: string };
+  /** The selected journey, with its takes for the delete confirmation. */
+  selected: { id: string; name: string; takes: number };
   /** The view the route shows, kept when another journey is picked. */
   view: "" | "/progress" | "/takes";
   newHref: string;
-  deleteNote: string;
   afterDelete: "refresh" | "list";
 }) {
   const router = useRouter();
@@ -46,8 +45,7 @@ export function DeskJourneyPills({
       <Link className="btn btn-line dj-new" href={newHref}><PlusIcon />New journey</Link>
       <span className="grow" aria-hidden="true"></span>
       <JourneyOptions
-        journey={{ id: selected.id, name: selected.name }}
-        deleteNote={deleteNote}
+        journey={selected}
         className="btn btn-line btn-icon dj-more"
         center
         afterDelete={afterDelete}

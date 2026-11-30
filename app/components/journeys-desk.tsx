@@ -9,7 +9,7 @@ import { DeskJourneyPills } from "./journeys-desk-pills";
 import { WeekStrip, dayFacts } from "./journeys-plan";
 import { totalsCaptions } from "./journeys-progress";
 import { NoTakes, TakeTile } from "./journeys-takes";
-import { dayHref, deleteJourneyNote, newJourneyHref, prepHref, weekTitle } from "./journeys-text";
+import { dayHref, newJourneyHref, prepHref, weekTitle } from "./journeys-text";
 
 /** A day of the current week in the large-screen plan. */
 function DeskDayRow({ journeyId, day }: { journeyId: string; day: JourneyDay }) {
@@ -127,10 +127,9 @@ function DeskJourneyBody({
     <div className="stack" style={{ "--gap": "28px" }}>
       <DeskJourneyPills
         journeys={list.journeys.map((item) => ({ id: item.id, name: item.name }))}
-        selected={{ id: journey.id, name: journey.name }}
+        selected={{ id: journey.id, name: journey.name, takes: plan.takes }}
         view={view}
         newHref={newHref}
-        deleteNote={deleteJourneyNote(plan.takes)}
         afterDelete={afterDelete}
       />
 

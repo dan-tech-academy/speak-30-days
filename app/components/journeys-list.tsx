@@ -6,7 +6,7 @@ import { Meter } from "./ui/meter";
 import { TabBar } from "./ui/tab-bar";
 import { ChevronRightIcon, PlusIcon } from "./ui/icons";
 import { JourneyOptions } from "./journeys-options";
-import { deleteJourneyNote, journeyHref, newJourneyHref } from "./journeys-text";
+import { journeyHref, newJourneyHref } from "./journeys-text";
 
 /** The share of a journey's days recorded, in percent with two decimals as the artboard writes it ("26.67"). */
 export function recordedPercent(recorded: number, days: number): number {
@@ -35,8 +35,7 @@ export function JourneysListScreen({ view }: { view: JourneysView }) {
                       <Link className="jl-open" href={journeyHref(journey.id)}>{journey.name}<ChevronRightIcon className="is-s faint" /></Link>
                     </h2>
                     <JourneyOptions
-                      journey={{ id: journey.id, name: journey.name }}
-                      deleteNote={deleteJourneyNote(journey.takes)}
+                      journey={{ id: journey.id, name: journey.name, takes: journey.takes }}
                       className="btn btn-quiet btn-icon more jl-more"
                       afterDelete="refresh"
                     />

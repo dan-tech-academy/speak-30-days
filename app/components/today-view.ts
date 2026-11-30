@@ -3,6 +3,7 @@
    because vitest, which tests this file, does not resolve the "@/" path alias. */
 import { formatCountdown } from "../../lib/format";
 import type { TodayJourney, TodayView } from "../../lib/journeys";
+import { dayHref, takeHref } from "./journeys-text";
 
 /**
  * Which drawing /today renders.
@@ -51,34 +52,9 @@ export function opensLine(dayNumber: number, opensInMs: number): string {
   return `Day ${dayNumber} opens in ${formatCountdown(opensInMs)}`;
 }
 
-/**
- * The line of the delete confirmation, "Its 12 takes are deleted too. This can’t be undone.", in three
- * parts: the artboard interpolates the count, which the browser shapes as a text run of its own.
- */
-export function deleteNoteParts(takes: number): [before: string, count: string, after: string] {
-  return takes === 1
-    ? ["Its ", "1 take", " is deleted too. This can’t be undone."]
-    : ["Its ", `${takes} takes`, " are deleted too. This can’t be undone."];
-}
-
-/** "New journey" starts the second-journey flow, or opens the upgrade screen on Free while a journey runs. */
-export function newJourneyHref(canStartJourney: boolean): string {
-  return canStartJourney ? "/journeys/new/goal" : "/pro";
-}
-
-function journeyPath(journeyId: string, dayNumber: number): string {
-  return `/journeys/${encodeURIComponent(journeyId)}/day/${dayNumber}`;
-}
-
-/** "Record Day 9" opens Prep. */
-export function prepHref(journeyId: string, dayNumber: number): string {
-  return `${journeyPath(journeyId, dayNumber)}/prep`;
-}
-
 /** "Watch today's take" opens the take; without one (it was deleted since) it opens the day, as the artboard links it. */
 export function todayTakeHref(journeyId: string, dayNumber: number, takeId: string | null): string {
-  const day = journeyPath(journeyId, dayNumber);
-  return takeId ? `${day}/take/${encodeURIComponent(takeId)}` : day;
+  return takeId ? takeHref(journeyId, dayNumber, takeId) : dayHref(journeyId, dayNumber);
 }
 
 export type ScriptPrefetch = { journeyId: string; dayNumber: number };

@@ -10,9 +10,13 @@ export function weekTitle(week: { week_number: number; title: string }): string 
   return `Week ${week.week_number}: ${week.title}`;
 }
 
-/** The line of the delete confirmation: "Its 12 takes are deleted too. This can’t be undone." */
-export function deleteJourneyNote(takes: number): string {
-  return `Its ${countLabel(takes, "take")} ${takes === 1 ? "is" : "are"} deleted too. This can’t be undone.`;
+/**
+ * The line of the delete confirmation, "Its 12 takes are deleted too. This can’t be undone.", in three
+ * text runs: the canvas lays out an interpolated value as a run of its own, and one joined run shifts
+ * the glyphs.
+ */
+export function deleteNoteParts(takes: number): [before: string, count: string, after: string] {
+  return ["Its ", countLabel(takes, "take"), ` ${takes === 1 ? "is" : "are"} deleted too. This can’t be undone.`];
 }
 
 /** Where "New journey" leads: the setup of a second journey, or the upgrade screen on Free while one runs. */

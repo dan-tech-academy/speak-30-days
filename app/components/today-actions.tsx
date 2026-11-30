@@ -3,19 +3,17 @@
 /* The interactive parts of the Today screen; the rest of its markup renders on the server. */
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { Dialog } from "./ui/dialog";
 import { BellIcon, MoreIcon } from "./ui/icons";
 import { Switch } from "./ui/switch";
-import { deleteNoteParts, opensLine, type ScriptPrefetch } from "./today-view";
+import { JourneyDialogs, type DialogJourney, type JourneyDialogStep } from "./journey-dialogs";
+import { opensLine, type ScriptPrefetch } from "./today-view";
 
 /** What the options and the delete confirmation say about a journey. */
-export type OptionsJourney = { id: string; name: string; takes: number };
+export type OptionsJourney = DialogJourney;
 
-type Step = { dialog: "options" | "delete"; journeyId: string };
+type Step = { dialog: JourneyDialogStep; journeyId: string };
 
 const OpenOptions = createContext<((journeyId: string) => void) | null>(null);
-
-const TITLE_STYLE = { fontSize: "19px", lineHeight: "1.3", textWrap: "pretty" } as const;
 
 /**
  * Holds the dialog of choices behind a journey's three dots and the delete confirmation it leads to
@@ -31,69 +29,22 @@ export function JourneyOptions({
   center?: boolean;
   children: ReactNode;
 }) {
-  const router = useRouter();
   const [step, setStep] = useState<Step | null>(null);
-  const deleting = useRef(false);
   const close = useCallback(() => setStep(null), []);
   const open = useCallback((journeyId: string) => setStep({ dialog: "options", journeyId }), []);
   const journey = step ? journeys.find((item) => item.id === step.journeyId) : undefined;
-  const [noteBefore, noteCount, noteAfter] = deleteNoteParts(journey?.takes ?? 0);
-
-  async function remove(journeyId: string) {
-    if (deleting.current) return;
-    deleting.current = true;
-    try {
-      const response = await fetch(`/api/journeys/${encodeURIComponent(journeyId)}`, { method: "DELETE" });
-      if (response.status === 401) {
-        router.push(`/login?next=${encodeURIComponent("/today")}`);
-        return;
-      }
-      // A journey that is already gone (deleted in another tab) is what the person asked for.
-      if (!response.ok && response.status !== 404) throw new Error(`DELETE /api/journeys/${journeyId} answered ${response.status}`);
-      setStep(null);
-      router.refresh();
-    } catch (error) {
-      // The design draws no failure state: the confirmation stays open, and the route is safe to retry.
-      console.error("Deleting the journey failed", error);
-    } finally {
-      deleting.current = false;
-    }
-  }
 
   return (
     <OpenOptions.Provider value={open}>
       {children}
-      {step?.dialog === "options" && journey && (
-        <Dialog onClose={close} labelledBy="opt-title" center={center}>
-          <h2 id="opt-title" className="display" style={TITLE_STYLE}>{journey.name}</h2>
-          <div className="stack" style={{ "--gap": "10px" }}>
-            {/* Renaming waits for the owner's approval of its dialog, so the choice has no action yet. */}
-            <button className="btn btn-line btn-lg btn-block" type="button">Rename</button>
-            <button
-              className="btn btn-line btn-lg btn-block"
-              type="button"
-              onClick={() => setStep({ dialog: "delete", journeyId: journey.id })}
-            >
-              Delete journey
-            </button>
-            <button className="btn btn-quiet btn-lg btn-block" type="button" onClick={close}>Cancel</button>
-          </div>
-        </Dialog>
-      )}
-      {step?.dialog === "delete" && journey && (
-        <Dialog onClose={close} role="alertdialog" labelledBy="del-title" describedBy="del-note" center={center}>
-          <div className="stack" style={{ "--gap": "8px" }}>
-            <h2 id="del-title" className="display" style={TITLE_STYLE}>Delete {journey.name}?</h2>
-            <p id="del-note" className="muted">{noteBefore}{noteCount}{noteAfter}</p>
-          </div>
-          <div className="stack" style={{ "--gap": "10px" }}>
-            <button className="btn btn-ink btn-lg btn-block" type="button" onClick={() => void remove(journey.id)}>
-              Delete journey
-            </button>
-            {/* A choice that cannot be undone starts on Cancel. */}
-            <button className="btn btn-line btn-lg btn-block" type="button" autoFocus onClick={close}>Cancel</button>
-          </div>
-        </Dialog>
+      {step && journey && (
+        <JourneyDialogs
+          journey={journey}
+          step={step.dialog}
+          onStep={(dialog) => setStep({ dialog, journeyId: journey.id })}
+          onClose={close}
+          center={center}
+        />
       )}
     </OpenOptions.Provider>
   );
