@@ -1,2 +1,16 @@
 /* App-only adaptations of the feedback screens: what a browser window needs beyond the artboards' own rules
    (app/styles/screens/, generated from the canvas and never edited by hand). Each rule says why. */
+
+/* DayDetail draws a take's actions (See feedback, Download, Delete) on one line of a 390px phone. A
+   narrower window (360px and 320px phones) would push "Delete" past the screen's edge, so below 390px
+   the two quiet actions take less side room, and the row wraps when even that is not enough. At 390px
+   and wider the board's rules apply unchanged. */
+@media (max-width: 389.98px) {
+  .s30 .dd-acts {
+    flex-wrap: wrap;
+  }
+
+  .s30 .dd-acts .btn-quiet {
+    padding: 0 8px;
+  }
+}
