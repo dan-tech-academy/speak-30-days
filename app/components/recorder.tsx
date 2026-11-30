@@ -6,21 +6,42 @@ import { tokenizeScript, type ScriptToken } from "@/lib/script-align";
 import { useConfirm } from "./confirm-dialog";
 import { useVoiceFollow } from "./use-voice-follow";
 import { SessionAlert } from "./session-parts";
-import { DESK_TEXT_SIZE, SessionDeskStudio, SessionStudio, type StudioProps } from "./session-studio";
-import { SessionReview } from "./session-review";
+import {
+  SessionDeskStudio,
+  SessionDeskStudioBlocked,
+  SessionStudio,
+  SessionStudioBlocked,
+  type StudioProps,
+  type TeleprompterControls,
+} from "./session-studio";
+import { SessionDeskReview, SessionReview, type ReviewProps, type SaveProblem } from "./session-review";
+import { putWithProgress, savingPercent } from "./session-upload";
+import {
+  DEFAULT_SETTINGS,
+  DESK_TEXT_SIZE,
+  PHONE_TEXT_SIZE,
+  SCROLL_SPEED,
+  SETTINGS_KEY,
+  readSettings,
+  scriptUnitsPerMinute,
+  stepSetting,
+  writeSettings,
+  type TeleprompterSettings,
+} from "./teleprompter-settings";
 
 type Phase = "preview" | "recording" | "review" | "uploading";
-type ScrollMode = "voice" | "time";
 
 /** A take stops by itself after five minutes. */
 const MAX_RECORDING_SECONDS = 300;
 /** A take shorter than this asks whether to record it again. */
 const SHORT_TAKE_MS = 10_000;
-/** Teleprompter speed, until the owner approves its control (StudioSettings): the script scrolls over one take length. */
-const SCROLL_SPEED = 1;
-const SETTINGS_KEY = "s30_teleprompter";
 /** The large-screen layout (DeskStudio) from this width, as `only-desk` in app.css. */
 const WIDE_QUERY = "(min-width: 900px)";
+/** The browser refused the camera or the microphone: StudioBlocked, where "Try again" asks again. */
+const BLOCKED = "camera_permission_denied";
+const CAMERA_ERRORS = new Set([BLOCKED, "camera_not_found", "camera_unavailable"]);
+/** Save errors the Review boards draw as a tile; any other error only reaches assistive technology. */
+const SAVE_FAILURES = new Set(["recording_prepare_error", "recording_save_error", "upload_failed"]);
 
 function subscribeToWidth(onChange: () => void) {
   const query = window.matchMedia(WIDE_QUERY);
@@ -35,7 +56,7 @@ function useWideLayout(): boolean | null {
 
 function cameraError(cause: unknown): string {
   const name = cause instanceof DOMException ? cause.name : "";
-  if (name === "NotAllowedError" || name === "SecurityError") return "camera_permission_denied";
+  if (name === "NotAllowedError" || name === "SecurityError") return BLOCKED;
   if (name === "NotFoundError" || name === "OverconstrainedError") return "camera_not_found";
   return "camera_unavailable";
 }
@@ -44,8 +65,8 @@ const KNOWN_SCRIPT_ERRORS = new Set(["ai_unavailable", "ai_rate_limited", "day_n
 
 /**
  * Records one take of a day: the Studio (phone) or DeskStudio (large screen) while recording, then
- * Review. One instance owns the camera, so it opens once; the layout follows the window's width.
- * Recording starts as soon as the script and the camera are ready, since Prep's "Record" is the start.
+ * Review or DeskReview. One instance owns the camera, so it opens once; the layout follows the window's
+ * width. Recording starts as soon as the script and the camera are ready, since Prep's "Record" is the start.
  */
 export function Recorder({
   journeyId,
@@ -55,17 +76,20 @@ export function Recorder({
   language,
   initialScript,
   kind,
+  isPro,
 }: {
   journeyId: string;
   dayNumber: number;
   /** The number the take gets once saved ("Day 9, take 1"). */
   takeNumber: number;
-  /** The journey's take length: the clock, the bars and the timed scroll measure against it. */
+  /** The journey's take length: the clock and the bars measure against it. */
   takeSeconds: number;
-  /** The script's language, for following the voice. */
+  /** The script's language, for following the voice and for the scroll speed. */
   language: string;
   initialScript: string | null;
   kind: "audio" | "video";
+  /** Storage full is drawn for a Free member, whose way out is Pro. */
+  isPro: boolean;
 }) {
   const router = useRouter();
   const confirm = useConfirm();
@@ -93,6 +117,8 @@ export function Recorder({
   const scrollOffsetRef = useRef(0);
   const blobUrlRef = useRef("");
   const navigatingRef = useRef(false);
+  // The upload slot of a save that failed after the server opened it, so trying again reuses it.
+  const pendingIdRef = useRef<string | null>(null);
   // Set while the recorder is on screen, so a save that ends after the person left does not pull them back.
   const mountedRef = useRef(false);
   useEffect(() => {
@@ -105,14 +131,15 @@ export function Recorder({
   const [script, setScript] = useState(initialScript ?? "");
   const [phase, setPhase] = useState<Phase>("preview");
   const [liveStream, setLiveStream] = useState<MediaStream | null>(null);
+  const [cameraAttempt, setCameraAttempt] = useState(0);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [blob, setBlob] = useState<Blob | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [scrollMode, setScrollMode] = useState<ScrollMode>("voice");
-  const [mirrorText, setMirrorText] = useState(false);
-  const [deskFontSize, setDeskFontSize] = useState<number>(DESK_TEXT_SIZE.initial);
-  const [pausedScroll, setPausedScroll] = useState(false);
+  const [sentPercent, setSentPercent] = useState(0);
+  const [settings, setSettings] = useState<TeleprompterSettings>(DEFAULT_SETTINGS);
   const [settingsLoaded, setSettingsLoaded] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [pausedScroll, setPausedScroll] = useState(false);
 
   // The phase is read by timers and media callbacks, so it changes in the ref and the state together.
   const phaseRef = useRef<Phase>(phase);
@@ -120,12 +147,6 @@ export function Recorder({
     phaseRef.current = next;
     setPhase(next);
   }, []);
-  const pausedScrollRef = useRef(pausedScroll);
-  const scrollModeRef = useRef(scrollMode);
-  useEffect(() => {
-    pausedScrollRef.current = pausedScroll;
-    scrollModeRef.current = scrollMode;
-  }, [pausedScroll, scrollMode]);
 
   const scriptTokens = useMemo(() => tokenizeScript(script, language), [script, language]);
   const scriptNorms = useMemo(() => scriptTokens.map((token) => token.norm), [scriptTokens]);
@@ -133,6 +154,17 @@ export function Recorder({
     () => scriptTokens.map((_, index) => (element: HTMLSpanElement | null) => { tokenSpansRef.current[index] = element; }),
     [scriptTokens],
   );
+
+  // The scroll loop reads these through refs: pausing, the mode, and the share of the script a minute
+  // that the scroll speed covers.
+  const pausedScrollRef = useRef(pausedScroll);
+  const scrollModeRef = useRef(settings.scrollMode);
+  const scriptPerMinuteRef = useRef(0);
+  useEffect(() => {
+    pausedScrollRef.current = pausedScroll;
+    scrollModeRef.current = settings.scrollMode;
+    scriptPerMinuteRef.current = scriptUnitsPerMinute(settings.wordsPerMinute, language) / Math.max(1, scriptTokens.length);
+  }, [pausedScroll, settings.scrollMode, settings.wordsPerMinute, language, scriptTokens.length]);
 
   const seedVoiceCursor = useCallback(() => {
     const prompter = prompterRef.current;
@@ -142,7 +174,7 @@ export function Recorder({
   }, []);
 
   const voiceFollow = useVoiceFollow({
-    active: phase === "recording" && scrollMode === "voice",
+    active: phase === "recording" && settings.scrollMode === "voice",
     audioContext: audioContextRef.current,
     language,
     seedCursor: seedVoiceCursor,
@@ -159,12 +191,8 @@ export function Recorder({
   useEffect(() => {
     let cancelled = false;
     try {
-      const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}") as Record<string, unknown>;
-      if (saved.scrollMode === "time") setScrollMode("time");
-      setMirrorText(saved.mirrorText === true);
-      const size = saved.deskFontSize;
-      if (typeof size === "number" && Number.isFinite(size)) setDeskFontSize(Math.min(DESK_TEXT_SIZE.max, Math.max(DESK_TEXT_SIZE.min, size)));
-    } catch { /* keep the defaults */ }
+      setSettings(readSettings(localStorage.getItem(SETTINGS_KEY)));
+    } catch { /* storage may be unavailable; keep the defaults */ }
     setSettingsLoaded(true);
     if (!initialScript) {
       // The server claims the day while it writes, so this waits for a script Prep already asked for.
@@ -186,14 +214,14 @@ export function Recorder({
   useEffect(() => {
     if (!settingsLoaded) return;
     try {
-      const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}") as Record<string, unknown>;
-      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...saved, scrollMode, mirrorText, deskFontSize }));
+      localStorage.setItem(SETTINGS_KEY, writeSettings(localStorage.getItem(SETTINGS_KEY), settings));
     } catch { /* storage may be unavailable; the settings last for this visit */ }
-  }, [settingsLoaded, scrollMode, mirrorText, deskFontSize]);
+  }, [settingsLoaded, settings]);
 
   // The camera (or the microphone alone) opens once the script is there, and stays open for retakes.
+  // "Try again" on a refused camera asks the browser once more.
   useEffect(() => {
-    if (!script) return;
+    if (!script || streamRef.current) return;
     if (!navigator.mediaDevices?.getUserMedia) {
       setError("recording_unsupported");
       return;
@@ -211,10 +239,11 @@ export function Recorder({
         streamRef.current = stream;
         if (videoRef.current) videoRef.current.srcObject = stream;
         setLiveStream(stream);
+        setError((current) => (current && CAMERA_ERRORS.has(current) ? null : current));
       })
       .catch((cause: unknown) => { if (!disposed) setError(cameraError(cause)); });
     return () => { disposed = true; };
-  }, [script, kind]);
+  }, [script, kind, cameraAttempt]);
 
   // Everything the recorder holds is released when the person leaves; an unsaved take is dropped.
   useEffect(() => () => {
@@ -366,6 +395,7 @@ export function Recorder({
     if (secondTimerRef.current !== null) clearInterval(secondTimerRef.current);
     secondTimerRef.current = null;
     elapsedMsRef.current = Math.min(MAX_RECORDING_SECONDS * 1000, Date.now() - startedAtRef.current);
+    setSettingsOpen(false);
     voiceFollow.stop();
     if (analysisMediaRef.current?.state === "recording") analysisMediaRef.current.stop();
     if (mediaRef.current?.state === "recording") mediaRef.current.stop();
@@ -378,6 +408,8 @@ export function Recorder({
     analysisChunksRef.current = [];
     analysisMediaRef.current = null;
     analysisDoneRef.current = null;
+    // An upload slot opened for the take being dropped is not reused for the next one.
+    pendingIdRef.current = null;
     setBlob(null);
     setError(null);
     setElapsedSeconds(0);
@@ -394,43 +426,54 @@ export function Recorder({
     if (!blob || phaseRef.current !== "review") return;
     goTo("uploading");
     setError(null);
+    setSentPercent(0);
     const mimeType = blob.type || (kind === "video" ? "video/webm" : "audio/webm");
+    const analysisBlob = kind === "video" && analysisBlobRef.current?.size ? analysisBlobRef.current : null;
+    // "Saving 64%" counts every byte the save sends: the take, then the sound alone for the analysis.
+    const totalBytes = blob.size + (analysisBlob?.size ?? 0);
     const failWith = (code: string) => {
       goTo("review");
       setError(code);
     };
     try {
-      const create = await fetch("/api/recordings", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ plan_id: journeyId, day_number: dayNumber, kind, mime_type: mimeType, size_bytes: blob.size }),
-      });
-      const created = await create.json().catch(() => ({})) as { id?: string; error?: string };
-      if (!create.ok || !created.id) {
-        failWith(created.error === "quota_exceeded" ? "quota_exceeded" : "recording_prepare_error");
+      let id = pendingIdRef.current;
+      if (!id) {
+        const create = await fetch("/api/recordings", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ plan_id: journeyId, day_number: dayNumber, kind, mime_type: mimeType, size_bytes: blob.size }),
+        });
+        const created = await create.json().catch(() => ({})) as { id?: string; error?: string };
+        if (!create.ok || !created.id) {
+          failWith(created.error === "quota_exceeded" ? "quota_exceeded" : "recording_prepare_error");
+          return;
+        }
+        id = created.id;
+        pendingIdRef.current = id;
+      }
+      const saved = await putWithProgress(
+        `/api/recordings/${id}/upload?duration_ms=${Math.round(elapsedMsRef.current)}`,
+        blob,
+        mimeType,
+        (sent) => setSentPercent(savingPercent(sent, totalBytes)),
+      );
+      // A try after an answer that never arrived finds the take already saved, which is what it wanted.
+      if (!saved.ok && saved.error !== "already_uploaded") {
+        // The slot is gone (removed, or someone else's): the next try opens a new one.
+        if (saved.status === 404) pendingIdRef.current = null;
+        failWith(saved.error === "quota_exceeded" ? "quota_exceeded" : "recording_save_error");
         return;
       }
-      const saved = await fetch(`/api/recordings/${created.id}/upload?duration_ms=${Math.round(elapsedMsRef.current)}`, {
-        method: "PUT",
-        headers: { "content-type": mimeType },
-        body: blob,
-      });
-      if (!saved.ok) {
-        const result = await saved.json().catch(() => ({})) as { error?: string };
-        failWith(result.error === "quota_exceeded" ? "quota_exceeded" : "recording_save_error");
-        return;
-      }
-      await saved.body?.cancel();
-      const analysisBlob = analysisBlobRef.current;
-      if (kind === "video" && analysisBlob?.size) {
+      pendingIdRef.current = null;
+      if (analysisBlob) {
         // The sound alone speeds up the analysis; without it the analysis reads the video instead.
         try {
-          const sidecar = await fetch(`/api/recordings/${created.id}/analysis-audio`, {
-            method: "PUT",
-            headers: { "content-type": analysisBlob.type || "audio/webm" },
-            body: analysisBlob,
-          });
-          await sidecar.body?.cancel();
+          const sidecar = await putWithProgress(
+            `/api/recordings/${id}/analysis-audio`,
+            analysisBlob,
+            analysisBlob.type || "audio/webm",
+            (sent) => setSentPercent(savingPercent(blob.size + sent, totalBytes)),
+          );
           if (!sidecar.ok) console.error("Analysis audio upload failed", sidecar.status);
         } catch (cause) {
           console.error("Analysis audio upload failed", cause);
@@ -438,13 +481,14 @@ export function Recorder({
       }
       if (!mountedRef.current) return;
       navigatingRef.current = true;
-      router.push(`/journeys/${journeyId}/day/${dayNumber}/take/${created.id}`);
+      router.push(`/journeys/${journeyId}/day/${dayNumber}/take/${id}`);
     } catch {
       failWith("upload_failed");
     }
   }
 
-  // The teleprompter follows the voice, or scrolls through the script once over the take length.
+  // The teleprompter follows the voice, or moves at the scroll speed: by the clock in Time mode, and
+  // while the person speaks when the voice cannot be followed word by word.
   function scrollTeleprompter(time: number) {
     const previousFrameAt = lastFrameAtRef.current;
     lastFrameAtRef.current = time;
@@ -453,7 +497,7 @@ export function Recorder({
       const maxScroll = Math.max(0, element.scrollHeight - element.clientHeight);
       const elapsed = previousFrameAt === 0 ? 0 : Math.max(0, time - previousFrameAt);
       const currentOffset = Math.min(maxScroll, scrollOffsetRef.current);
-      const increment = elapsed / (takeSeconds * 1000) * maxScroll * SCROLL_SPEED;
+      const increment = elapsed / 60_000 * scriptPerMinuteRef.current * maxScroll;
       let nextOffset = currentOffset;
       if (scrollModeRef.current === "time") {
         nextOffset = Math.min(maxScroll, currentOffset + increment);
@@ -495,28 +539,65 @@ export function Recorder({
       lastFrameAtRef.current = 0;
     };
     // The loop reads the latest state through refs; it restarts when recording, pausing or the mode changes.
-  }, [phase, pausedScroll, scrollMode]);
+  }, [phase, pausedScroll, settings.scrollMode]);
 
-  const alert = <SessionAlert code={error} />;
+  const change = (patch: Partial<TeleprompterSettings>) => setSettings((current) => ({ ...current, ...patch }));
+  const controls = (fontSize: number, onFontStep: (direction: -1 | 1) => void): TeleprompterControls => ({
+    scrollMode: settings.scrollMode,
+    onScrollMode: (scrollMode) => change({ scrollMode }),
+    wordsPerMinute: settings.wordsPerMinute,
+    onSpeedStep: (direction) => setSettings((current) => ({ ...current, wordsPerMinute: stepSetting(current.wordsPerMinute, SCROLL_SPEED, direction) })),
+    fontSize,
+    onFontStep,
+    mirrorText: settings.mirrorText,
+    onToggleMirror: () => setSettings((current) => ({ ...current, mirrorText: !current.mirrorText })),
+    pausedScroll,
+    onTogglePause: () => setPausedScroll((paused) => !paused),
+  });
+  const phoneControls = controls(settings.phoneFontSize, (direction) =>
+    setSettings((current) => ({ ...current, phoneFontSize: stepSetting(current.phoneFontSize, PHONE_TEXT_SIZE, direction) })));
+  const deskControls = controls(settings.deskFontSize, (direction) =>
+    setSettings((current) => ({ ...current, deskFontSize: stepSetting(current.deskFontSize, DESK_TEXT_SIZE, direction) })));
 
-  if ((phase === "review" || phase === "uploading") && blob) {
-    return (
-      <SessionReview
-        takeLabel={takeLabel}
-        mediaUrl={blobUrlRef.current}
-        video={kind === "video"}
-        durationMs={elapsedMsRef.current}
-        targetSeconds={takeSeconds}
-        saving={phase === "uploading"}
-        onSave={() => void upload()}
-        onRetake={retake}
-        alert={alert}
-      />
-    );
+  if (error === BLOCKED) {
+    const blocked = { prepHref, takeLabel, onRetry: () => setCameraAttempt((attempt) => attempt + 1) };
+    if (wide === null) {
+      return (
+        <>
+          <SessionStudioBlocked {...blocked} layoutClass="only-phone" />
+          <SessionDeskStudioBlocked {...blocked} layoutClass="only-desk" />
+        </>
+      );
+    }
+    return wide ? <SessionDeskStudioBlocked {...blocked} /> : <SessionStudioBlocked {...blocked} />;
   }
 
-  const highlighting = phase === "recording" && scrollMode === "voice" && voiceFollow.recognitionActive;
-  const studio = (withRefs: boolean): StudioProps => ({
+  // A failed save shows its tile instead of the length; a full storage does for a Free member, whose
+  // way out the tile names. Every other error reaches assistive technology only, as before.
+  const problem: SaveProblem | null = error === null
+    ? null
+    : SAVE_FAILURES.has(error) ? "failed" : error === "quota_exceeded" && !isPro ? "full" : null;
+  const alert = <SessionAlert code={problem ? null : error} />;
+
+  if ((phase === "review" || phase === "uploading") && blob) {
+    const review: ReviewProps = {
+      takeLabel,
+      mediaUrl: blobUrlRef.current,
+      video: kind === "video",
+      durationMs: elapsedMsRef.current,
+      targetSeconds: takeSeconds,
+      saving: phase === "uploading",
+      savingPercent: sentPercent,
+      problem: phase === "uploading" ? null : problem,
+      onSave: () => void upload(),
+      onRetake: retake,
+      alert,
+    };
+    return wide ? <SessionDeskReview {...review} /> : <SessionReview {...review} />;
+  }
+
+  const highlighting = phase === "recording" && settings.scrollMode === "voice" && voiceFollow.recognitionActive;
+  const studio = (withRefs: boolean, layoutControls: TeleprompterControls): StudioProps => ({
     prepHref,
     takeLabel,
     elapsedSeconds,
@@ -525,22 +606,18 @@ export function Recorder({
     videoRef: withRefs ? attachVideo : undefined,
     prompterRef: withRefs ? prompterRef : undefined,
     prompter: renderPrompter(script, scriptTokens, highlighting ? voiceFollow.cursor : null, withRefs ? tokenRefs : null),
-    mirrorText,
-    followingVoice: scrollMode === "voice",
     stream: liveStream,
-    pausedScroll,
-    onTogglePause: () => setPausedScroll((paused) => !paused),
     onStop: stopRecording,
     alert,
+    controls: layoutControls,
   });
-  const desk = (withRefs: boolean, layoutClass?: string) => (
-    <SessionDeskStudio
-      {...studio(withRefs)}
+  const phone = (withRefs: boolean, layoutClass?: string) => (
+    <SessionStudio
+      {...studio(withRefs, phoneControls)}
       layoutClass={layoutClass}
-      fontSize={deskFontSize}
-      onFontStep={(direction) => setDeskFontSize((size) => Math.min(DESK_TEXT_SIZE.max, Math.max(DESK_TEXT_SIZE.min, size + direction * DESK_TEXT_SIZE.step)))}
-      onScrollMode={setScrollMode}
-      onToggleMirror={() => setMirrorText((mirrored) => !mirrored)}
+      settingsOpen={settingsOpen}
+      onOpenSettings={() => setSettingsOpen(true)}
+      onCloseSettings={() => setSettingsOpen(false)}
     />
   );
 
@@ -548,12 +625,12 @@ export function Recorder({
   if (wide === null) {
     return (
       <>
-        <SessionStudio {...studio(false)} layoutClass="only-phone" />
-        {desk(false, "only-desk")}
+        {phone(false, "only-phone")}
+        <SessionDeskStudio {...studio(false, deskControls)} layoutClass="only-desk" />
       </>
     );
   }
-  return wide ? desk(true) : <SessionStudio {...studio(true)} />;
+  return wide ? <SessionDeskStudio {...studio(true, deskControls)} /> : phone(true);
 }
 
 /**

@@ -4,14 +4,32 @@ import Link from "next/link";
 import type { CSSProperties, KeyboardEvent, ReactNode, Ref } from "react";
 import { formatDuration } from "@/lib/format";
 import { shareOf, spokenDuration } from "@/lib/session-format";
+import { CameraOffIcon } from "./recording-icons";
 import { ChevronLeftIcon, CloseIcon, MicIcon, PauseIcon, SettingsIcon } from "./ui/icons";
+import { Dialog } from "./ui/dialog";
 import { Meter } from "./ui/meter";
 import { Rundown, SESSION_STEPS } from "./ui/rundown";
 import { CamFigure, ClockDigits } from "./session-parts";
+import { DESK_TEXT_SIZE, PHONE_TEXT_SIZE, speedLabel, type ScrollMode } from "./teleprompter-settings";
 import { VoiceWaveform } from "./voice-waveform";
 
-/** The large-screen teleprompter's text size: the artboard's 30px, in steps of 2 between 15 and 42. */
-export const DESK_TEXT_SIZE = { initial: 30, min: 15, max: 42, step: 2 } as const;
+/** The teleprompter's settings as both layouts show them, and what each control changes. */
+export type TeleprompterControls = {
+  scrollMode: ScrollMode;
+  onScrollMode: (mode: ScrollMode) => void;
+  /** "140 wpm". */
+  wordsPerMinute: number;
+  /** -1 for slower, 1 for faster. */
+  onSpeedStep: (direction: -1 | 1) => void;
+  /** The layout's text size in pixels. */
+  fontSize: number;
+  /** -1 for smaller text, 1 for larger. */
+  onFontStep: (direction: -1 | 1) => void;
+  mirrorText: boolean;
+  onToggleMirror: () => void;
+  pausedScroll: boolean;
+  onTogglePause: () => void;
+};
 
 /** What both studio layouts show; the recorder owns the state behind it. */
 export type StudioProps = {
@@ -29,24 +47,18 @@ export type StudioProps = {
   prompterRef?: Ref<HTMLDivElement>;
   /** The script, with the part already said and the current word marked while the voice is followed. */
   prompter: ReactNode;
-  mirrorText: boolean;
-  /** The text scrolls with the voice (the default), not with the clock. */
-  followingVoice: boolean;
   stream: MediaStream | null;
-  pausedScroll: boolean;
-  onTogglePause: () => void;
   onStop: () => void;
   /** The screen-reader-only error line. */
   alert: ReactNode;
+  controls: TeleprompterControls;
 };
 
-export type DeskStudioProps = StudioProps & {
-  onScrollMode: (mode: "voice" | "time") => void;
-  /** The teleprompter's text size in pixels. */
-  fontSize: number;
-  /** -1 for smaller text, 1 for larger. */
-  onFontStep: (direction: -1 | 1) => void;
-  onToggleMirror: () => void;
+export type PhoneStudioProps = StudioProps & {
+  /** The settings sheet (StudioSettings) is open. */
+  settingsOpen: boolean;
+  onOpenSettings: () => void;
+  onCloseSettings: () => void;
 };
 
 /** The live camera fills its frame; the preview is mirrored like a mirror, the take itself is not. */
@@ -84,9 +96,76 @@ function PrompterWindow({ lines, lineHeight, scrollRef, children }: {
   );
 }
 
-/** Record on a phone (the Studio artboard). */
-export function SessionStudio(props: StudioProps) {
-  const { elapsedSeconds, targetSeconds } = props;
+/** The text size as a style, only when it differs from the size the layout's rules already set. */
+function fontSizeStyle(size: number, initial: number): CSSProperties | null {
+  return size !== initial ? { fontSize: `${size}px` } : null;
+}
+
+/** An − and + pair around a value ("140 wpm", "30"), as the settings draw it. */
+function Stepper({ value, less, more, onStep }: { value: string; less: string; more: string; onStep: (direction: -1 | 1) => void }) {
+  return (
+    <span className="st-step">
+      <button className="btn btn-line btn-icon" type="button" aria-label={less} onClick={() => onStep(-1)}>−</button>
+      <span className="ss-value">{value}</span>
+      <button className="btn btn-line btn-icon" type="button" aria-label={more} onClick={() => onStep(1)}>+</button>
+    </span>
+  );
+}
+
+/**
+ * The five teleprompter settings: in the StudioSettings sheet on a phone, and in the settings column
+ * of DeskStudio. The board's "Scroll with" options are spans; here they are buttons inside the drawn
+ * `span.seg`, and the drawn switch answers to a click, Space and Enter.
+ */
+function TeleprompterSets({ controls }: { controls: TeleprompterControls }) {
+  const voice = controls.scrollMode === "voice";
+  const toggleMirrorKey = (event: KeyboardEvent<HTMLSpanElement>) => {
+    if (event.key !== " " && event.key !== "Enter") return;
+    event.preventDefault();
+    controls.onToggleMirror();
+  };
+  return (
+    <div className="st-sets">
+      <div className="st-set is-stack">
+        <span>Scroll with</span>
+        <span className="seg" role="group" aria-label="Scroll with">
+          <button type="button" className={voice ? "is-on" : undefined} aria-pressed={voice} onClick={() => controls.onScrollMode("voice")}>Voice</button>
+          <button type="button" className={voice ? undefined : "is-on"} aria-pressed={!voice} onClick={() => controls.onScrollMode("time")}>Time</button>
+        </span>
+      </div>
+      <div className="st-set">
+        <span>Scroll speed</span>
+        <Stepper value={speedLabel(controls.wordsPerMinute)} less="Slower" more="Faster" onStep={controls.onSpeedStep} />
+      </div>
+      <div className="st-set">
+        <span>Text size</span>
+        <Stepper value={String(controls.fontSize)} less="Smaller text" more="Larger text" onStep={controls.onFontStep} />
+      </div>
+      <div className="st-set" style={{ paddingRight: "16px" }}>
+        <span>Mirror text</span>
+        <span
+          className={controls.mirrorText ? "switch is-on" : "switch"}
+          role="switch"
+          aria-checked={controls.mirrorText}
+          aria-label="Mirror text"
+          tabIndex={0}
+          onClick={controls.onToggleMirror}
+          onKeyDown={toggleMirrorKey}
+        ></span>
+      </div>
+      <div className="st-set">
+        <span>Pause text</span>
+        <button className="btn btn-line btn-icon" type="button" aria-label="Pause text" aria-pressed={controls.pausedScroll} onClick={controls.onTogglePause}>
+          <PauseIcon />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Record on a phone (the Studio artboard), with its settings sheet (StudioSettings). */
+export function SessionStudio(props: PhoneStudioProps) {
+  const { elapsedSeconds, targetSeconds, controls } = props;
   const clock = formatDuration(elapsedSeconds * 1000);
   return (
     // The artboard is one 844px frame tall; in the app the studio is one window tall.
@@ -110,8 +189,14 @@ export function SessionStudio(props: StudioProps) {
             <span className="timecode digits" role="timer" aria-label={clock}><ClockDigits ms={elapsedSeconds * 1000} /></span>
             <span className="timecode faint">{`/ ${formatDuration(targetSeconds * 1000)}`}</span>
           </div>
-          {/* Opens the teleprompter settings once the owner approves them (StudioSettings). */}
-          <button className="btn btn-icon st-glass" type="button" aria-label="Teleprompter settings">
+          <button
+            className="btn btn-icon st-glass"
+            type="button"
+            aria-label="Teleprompter settings"
+            aria-haspopup="dialog"
+            aria-expanded={props.settingsOpen}
+            onClick={props.onOpenSettings}
+          >
             <SettingsIcon />
           </button>
         </div>
@@ -127,44 +212,52 @@ export function SessionStudio(props: StudioProps) {
 
         <div
           className="over prompter"
-          style={{ top: "86px", left: "16px", right: "16px", ...(props.mirrorText ? MIRRORED : null) }}
+          style={{
+            top: "86px",
+            left: "16px",
+            right: "16px",
+            ...fontSizeStyle(controls.fontSize, PHONE_TEXT_SIZE.initial),
+            ...(controls.mirrorText ? MIRRORED : null),
+          }}
           aria-label="Teleprompter"
         >
           <PrompterWindow lines={5} lineHeight="1.42em" scrollRef={props.prompterRef}>{props.prompter}</PrompterWindow>
         </div>
 
         <div className="over stack st-deck" style={{ "--gap": "14px", left: "12px", right: "12px", bottom: "12px", padding: "16px 16px 18px" }}>
-          {props.followingVoice && (
+          {controls.scrollMode === "voice" && (
             <div className="row" style={{ justifyContent: "center" }}>
               <span className="chip"><MicIcon className="is-s" />Following your voice</span>
             </div>
           )}
           <VoiceWaveform stream={props.stream} style={{ color: "var(--ink-2)" }} />
           <div className="st-controls">
-            <button className="btn st-side" type="button" aria-pressed={props.pausedScroll} onClick={props.onTogglePause}>
+            <button className="btn st-side" type="button" aria-pressed={controls.pausedScroll} onClick={controls.onTogglePause}>
               <PauseIcon />Pause text
             </button>
             <button className="recbtn is-live" type="button" aria-label="Stop recording" onClick={props.onStop}></button>
-            {/* Opens the text size setting once the owner approves the settings (StudioSettings). */}
-            <button className="btn st-side" type="button"><span className="st-aa" aria-hidden="true">Aa</span>Text size</button>
+            {/* The sheet holds the text size, so this opens it. */}
+            <button className="btn st-side" type="button" aria-haspopup="dialog" onClick={props.onOpenSettings}>
+              <span className="st-aa" aria-hidden="true">Aa</span>Text size
+            </button>
           </div>
         </div>
       </main>
+      {props.settingsOpen && (
+        <Dialog onClose={props.onCloseSettings} label="Teleprompter settings">
+          <TeleprompterSets controls={controls} />
+          <button className="btn btn-line btn-lg btn-block" type="button" onClick={props.onCloseSettings}>Done</button>
+        </Dialog>
+      )}
       {props.alert}
     </div>
   );
 }
 
-/** Record on a large screen (the DeskStudio artboard). */
-export function SessionDeskStudio(props: DeskStudioProps) {
-  const { elapsedSeconds, targetSeconds } = props;
+/** Record on a large screen (the DeskStudio artboard), with the settings in its column. */
+export function SessionDeskStudio(props: StudioProps) {
+  const { elapsedSeconds, targetSeconds, controls } = props;
   const clock = formatDuration(elapsedSeconds * 1000);
-  const voice = props.followingVoice;
-  const toggleMirrorKey = (event: KeyboardEvent<HTMLSpanElement>) => {
-    if (event.key !== " " && event.key !== "Enter") return;
-    event.preventDefault();
-    props.onToggleMirror();
-  };
   return (
     <div className={classes("s30 is-studio", props.layoutClass)}>
       <div className="st-shell">
@@ -181,8 +274,8 @@ export function SessionDeskStudio(props: DeskStudioProps) {
             <div
               className="over prompter st-prompter"
               style={{
-                ...(props.fontSize !== DESK_TEXT_SIZE.initial ? { fontSize: `${props.fontSize}px` } : null),
-                ...(props.mirrorText ? MIRRORED : null),
+                ...fontSizeStyle(controls.fontSize, DESK_TEXT_SIZE.initial),
+                ...(controls.mirrorText ? MIRRORED : null),
               }}
             >
               <PrompterWindow lines={3} lineHeight="1.4em" scrollRef={props.prompterRef}>{props.prompter}</PrompterWindow>
@@ -192,7 +285,7 @@ export function SessionDeskStudio(props: DeskStudioProps) {
                 <span className="tally"></span><span style={{ color: "var(--rec-text)" }}>REC</span>
               </span>
               <VoiceWaveform stream={props.stream} />
-              {voice && (
+              {controls.scrollMode === "voice" && (
                 <span className="chip chip-over" style={{ minHeight: "34px", padding: "0 14px" }}>
                   <MicIcon className="is-s" />Following your voice
                 </span>
@@ -211,45 +304,80 @@ export function SessionDeskStudio(props: DeskStudioProps) {
 
             <button className="recbtn is-live st-stop" type="button" aria-label="Stop recording" onClick={props.onStop}></button>
 
-            <div className="st-sets">
-              <div className="st-set is-stack">
-                <span>Scroll with</span>
-                <span className="seg" role="group" aria-label="Scroll with">
-                  <button type="button" className={voice ? "is-on" : undefined} aria-pressed={voice} onClick={() => props.onScrollMode("voice")}>Voice</button>
-                  <button type="button" className={voice ? undefined : "is-on"} aria-pressed={!voice} onClick={() => props.onScrollMode("time")}>Time</button>
-                </span>
-              </div>
-              <div className="st-set">
-                <span>Text size</span>
-                <span className="st-step">
-                  <button className="btn btn-line btn-icon" type="button" aria-label="Smaller text" onClick={() => props.onFontStep(-1)}>−</button>
-                  {props.fontSize}
-                  <button className="btn btn-line btn-icon" type="button" aria-label="Larger text" onClick={() => props.onFontStep(1)}>+</button>
-                </span>
-              </div>
-              <div className="st-set" style={{ paddingRight: "16px" }}>
-                <span>Mirror text</span>
-                <span
-                  className={props.mirrorText ? "switch is-on" : "switch"}
-                  role="switch"
-                  aria-checked={props.mirrorText}
-                  aria-label="Mirror text"
-                  tabIndex={0}
-                  onClick={props.onToggleMirror}
-                  onKeyDown={toggleMirrorKey}
-                ></span>
-              </div>
-              <div className="st-set">
-                <span>Pause text</span>
-                <button className="btn btn-line btn-icon" type="button" aria-label="Pause text" aria-pressed={props.pausedScroll} onClick={props.onTogglePause}>
-                  <PauseIcon />
-                </button>
-              </div>
-            </div>
+            <TeleprompterSets controls={controls} />
           </aside>
         </main>
       </div>
       {props.alert}
+    </div>
+  );
+}
+
+/** The camera or the microphone refused (StudioBlocked, DeskStudioBlocked). */
+export type BlockedProps = {
+  layoutClass?: string;
+  prepHref: string;
+  takeLabel: string;
+  /** Asks the browser for the camera and the microphone again. */
+  onRetry: () => void;
+};
+
+/** The studio on a phone when the browser refuses the camera and the microphone (StudioBlocked). */
+export function SessionStudioBlocked(props: BlockedProps) {
+  return (
+    // The artboard is one 844px frame tall; in the app the studio is one window tall.
+    <div className={classes("s30 phone is-studio", props.layoutClass)} style={{ height: "100dvh" }}>
+      <main className="cam" style={{ flex: "1 1 auto", borderRadius: "0" }}>
+        <CameraOffIcon className="over sb-off" />
+
+        <div className="over row between" style={{ top: "12px", left: "16px", right: "16px" }}>
+          <Link className="btn btn-icon st-glass" href={props.prepHref} aria-label="Leave the studio, back to prep">
+            <CloseIcon />
+          </Link>
+        </div>
+
+        <section
+          className="over stack st-deck"
+          style={{ "--gap": "20px", left: "12px", right: "12px", bottom: "12px", padding: "24px 20px 20px" }}
+          role="alert"
+          aria-labelledby="sb-title"
+          aria-describedby="sb-note"
+        >
+          <div className="stack" style={{ "--gap": "8px" }}>
+            <h1 id="sb-title" className="display d-s">Camera and mic are blocked.</h1>
+            <p id="sb-note" className="muted">Allow them in your browser settings.</p>
+          </div>
+          <button className="btn btn-air btn-lg btn-block" type="button" onClick={props.onRetry}>Try again</button>
+        </section>
+      </main>
+    </div>
+  );
+}
+
+/** The studio on a large screen when the browser refuses the camera and the microphone (DeskStudioBlocked). */
+export function SessionDeskStudioBlocked(props: BlockedProps) {
+  return (
+    <div className={classes("s30 is-studio", props.layoutClass)}>
+      <div className="st-shell">
+        <header className="st-top">
+          <Link className="btn btn-quiet btn-sm" href="/today"><ChevronLeftIcon className="is-s" />Today</Link>
+          <Rundown steps={SESSION_STEPS} current={1} label="Session steps" />
+          <span className="label">{props.takeLabel}</span>
+        </header>
+
+        <main className="dsb-body">
+          <section className="cam dsb-stage" aria-label="Your camera">
+            <CameraOffIcon className="dsb-off" />
+            <div className="dsb-note" role="alert" aria-labelledby="dsb-title" aria-describedby="dsb-line">
+              <div className="stack" style={{ "--gap": "8px" }}>
+                <h1 id="dsb-title" className="display d-m">Camera and mic are blocked.</h1>
+                <p id="dsb-line" className="muted">Allow them in your browser settings.</p>
+              </div>
+              <button className="btn btn-air btn-lg btn-block" type="button" onClick={props.onRetry}>Try again</button>
+            </div>
+          </section>
+        </main>
+      </div>
     </div>
   );
 }
