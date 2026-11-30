@@ -60,6 +60,9 @@ export async function findDeviceProblem(cause: unknown, video: boolean, media: M
   }
 }
 
+/** The title and the line of the blocked boards (OnbCheckBlocked, StudioBlocked). */
+export const BLOCKED_WORDS = { title: "Camera and mic are blocked.", line: "Allow them in your browser settings." } as const;
+
 /** The title and the line of the no-device boards, by device and reason. */
 export const NO_DEVICE_WORDS = {
   camera: {
