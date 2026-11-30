@@ -6,21 +6,11 @@ import { useRef, type MouseEvent } from "react";
 import { SignOutIcon } from "./ui/icons";
 import { Switch } from "./ui/switch";
 import { openPolarPortal } from "./pro-billing";
-import { useReminderSetting } from "./use-reminder-setting";
 
-/** The reminder switch. It turns the daily email on or off at once; a save that fails turns it back. */
-export function MeReminderSwitch({ initialOn }: { initialOn: boolean }) {
-  const [on, toggle] = useReminderSetting(initialOn);
-
+/** The reminder switch. The screen holds the setting, so both sizes of Me show the same position. */
+export function MeReminderSwitch({ on, onToggle }: { on: boolean; onToggle: () => void }) {
   return (
-    <button
-      className="me-switch"
-      type="button"
-      role="switch"
-      aria-checked={on}
-      aria-label="Email reminder"
-      onClick={() => void toggle()}
-    >
+    <button className="me-switch" type="button" role="switch" aria-checked={on} aria-label="Email reminder" onClick={onToggle}>
       <Switch on={on} />
     </button>
   );
@@ -57,8 +47,8 @@ export function MeManageLink({ portal }: { portal: boolean }) {
   );
 }
 
-/** "Sign out": ends the session, then opens the home page. */
-export function MeSignOut() {
+/** "Sign out": ends the session, then opens the home page. A full-width button on the phone, its own width on a large screen. */
+export function MeSignOut({ className }: { className: string }) {
   const signingOut = useRef(false);
 
   async function signOut() {
@@ -76,7 +66,7 @@ export function MeSignOut() {
   }
 
   return (
-    <button className="btn btn-block me-out" type="button" onClick={() => void signOut()}>
+    <button className={className} type="button" onClick={() => void signOut()}>
       <SignOutIcon />
       Sign out
     </button>
