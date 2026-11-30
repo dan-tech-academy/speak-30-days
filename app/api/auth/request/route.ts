@@ -1,4 +1,5 @@
 import { appEnv, json, sha256 } from "@/lib/server";
+import { buildSignInEmail } from "@/lib/sign-in-email";
 
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null) as { email?: unknown } | null;
@@ -26,12 +27,13 @@ export async function POST(request: Request) {
     try {
       const sender = bindings.EMAIL_FROM || "hello@example.com";
       const namedSender = /^(.+?)\s*<([^>]+)>$/.exec(sender);
+      const mail = buildSignInEmail(code);
       await bindings.EMAIL.send({
         from: namedSender ? { name: namedSender[1].trim(), email: namedSender[2].trim() } : sender,
         to: email,
-        subject: "Your Speak 30 Days sign-in code",
-        text: `Your sign-in code is ${code}. It expires in 10 minutes.`,
-        html: `<p>Your Speak 30 Days sign-in code is <strong>${code}</strong>.</p><p>It expires in 10 minutes.</p>`,
+        subject: mail.subject,
+        text: mail.text,
+        html: mail.html,
       });
     } catch {
       return json({ error: "email_unavailable" }, 503);
