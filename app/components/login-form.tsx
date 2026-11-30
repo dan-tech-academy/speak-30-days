@@ -106,7 +106,7 @@ export function LoginForm() {
 
   function onDigitKey(event: KeyboardEvent<HTMLInputElement>, index: number) {
     if (/^\d$/.test(event.key)) {
-      // Typing over a filled box replaces its digit; the box's one-character limit would refuse it.
+      // A digit typed over a filled box replaces it, wherever the caret stands in the box.
       event.preventDefault();
       enter(index, event.key);
     } else if (event.key === "Backspace" && !digits[index] && index > 0) {
@@ -187,6 +187,8 @@ export function LoginForm() {
 
             <div className="field">
               <p className="field-label" id="code-label">Sign-in code</p>
+              {/* The boxes take any text and keep its digits, one per box: a one-character limit
+                  would cut a filled-in or pasted "481 902" down to its first digit. */}
               <div className="otp login-code" role="group" aria-labelledby="code-label">
                 {digits.map((digit, index) => (
                   <input
@@ -196,7 +198,6 @@ export function LoginForm() {
                     type="text"
                     inputMode="numeric"
                     autoComplete={index === 0 ? "one-time-code" : undefined}
-                    maxLength={1}
                     aria-label={`Digit ${index + 1}`}
                     value={digit}
                     onChange={(event) => enter(index, event.target.value)}
