@@ -14,8 +14,22 @@ import { useTakePlayer } from "./session-player";
 /** The recorded take fills the frame, under the chip, the play button and the scrubber. */
 const TAKE_VIDEO: CSSProperties = { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" };
 
-/** Why the last save did not go through, as the Review boards draw it: the upload failed, or the storage is full. */
-export type SaveProblem = "failed" | "full";
+/**
+ * Why the last save did not go through, as the Review boards draw it: the upload failed
+ * (ReviewSaveFailed), or the storage is full, on Free (ReviewStorageFull) or on Pro (ReviewStorageFullPro).
+ */
+export type SaveProblem = "failed" | "full" | "full-pro";
+
+/** The save errors drawn as "The take didn’t save."; Save this take tries them again. */
+const SAVE_FAILURES = new Set(["recording_prepare_error", "recording_save_error", "upload_failed"]);
+
+/** The tile an error of the save shows in place of the length, or null for an error no tile draws. */
+export function saveProblem(error: string | null, isPro: boolean): SaveProblem | null {
+  if (error === null) return null;
+  if (SAVE_FAILURES.has(error)) return "failed";
+  if (error === "quota_exceeded") return isPro ? "full-pro" : "full";
+  return null;
+}
 
 export type ReviewProps = {
   /** "Day 9, take 1". */
@@ -31,6 +45,8 @@ export type ReviewProps = {
   savingPercent: number;
   /** A tile in place of the length tile after a save that failed; "Save this take" tries again. */
   problem: SaveProblem | null;
+  /** The journey's takes, which a Pro member with a full storage opens to delete older ones. */
+  takesHref: string;
   onSave: () => void;
   onRetake: () => void;
   /** The screen-reader-only line for an error no tile shows. */
@@ -53,14 +69,30 @@ function lengthParts(durationMs: number, targetSeconds: number) {
   return { length, note, bars };
 }
 
-/** The line of the storage tile; "See Pro" opens the upgrade screen in a new tab, so this take stays here unsaved. */
-function StorageLine() {
+/**
+ * The line of the storage tile: "See Pro" on Free, "See takes" (the journey's takes) on Pro. The link
+ * opens in a new tab, so this take stays here unsaved.
+ */
+function StorageLine({ pro, takesHref }: { pro: boolean; takesHref: string }) {
+  if (pro) {
+    return (
+      <p className="small muted">
+        Delete older takes to save this one.{" "}
+        <a className="link" href={takesHref} target="_blank" rel="noopener" style={{ whiteSpace: "nowrap" }}>See takes</a>
+      </p>
+    );
+  }
   return (
     <p className="small muted">
       Delete older takes or go Pro for 50 GB.{" "}
       <a className="link" href="/pro" target="_blank" rel="noopener" style={{ whiteSpace: "nowrap" }}>See Pro</a>
     </p>
   );
+}
+
+/** The storage tile shows on Free and on Pro, with the line of the member's plan. */
+function isStorageFull(problem: SaveProblem | null): boolean {
+  return problem === "full" || problem === "full-pro";
 }
 
 /** The scrubber over the take: the position, the range and the take's length. */
@@ -111,7 +143,10 @@ function SaveActions({ props, waitClass }: { props: ReviewProps; waitClass: stri
   );
 }
 
-/** Review on a phone (Review, ReviewSaving, ReviewSaveFailed, ReviewStorageFull): watch the take, then save it or record it again. */
+/**
+ * Review on a phone (Review, ReviewSaving, ReviewSaveFailed, ReviewStorageFull, ReviewStorageFullPro):
+ * watch the take, then save it or record it again.
+ */
 export function SessionReview(props: ReviewProps) {
   const player = useTakePlayer();
   const { length, note, bars } = lengthParts(props.durationMs, props.targetSeconds);
@@ -149,10 +184,10 @@ export function SessionReview(props: ReviewProps) {
             <p className="small muted">Check your connection, then save it again.</p>
           </section>
         )}
-        {props.problem === "full" && (
+        {isStorageFull(props.problem) && (
           <section className="card stack" style={{ "--gap": "6px", padding: "16px 20px 18px" }} role="alert">
             <p className="title rs-why"><AlertIcon />Your storage is full.</p>
-            <StorageLine />
+            <StorageLine pro={props.problem === "full-pro"} takesHref={props.takesHref} />
           </section>
         )}
       </main>
@@ -166,7 +201,7 @@ export function SessionReview(props: ReviewProps) {
   );
 }
 
-/** Review on a large screen (DeskReview and its saving, failed and storage-full states). */
+/** Review on a large screen (DeskReview and its saving, failed and storage-full states, on Free and on Pro). */
 export function SessionDeskReview(props: ReviewProps) {
   const player = useTakePlayer();
   const { length, note, bars } = lengthParts(props.durationMs, props.targetSeconds);
@@ -214,10 +249,10 @@ export function SessionDeskReview(props: ReviewProps) {
                 <p className="small muted">Check your connection, then save it again.</p>
               </section>
             )}
-            {props.problem === "full" && (
+            {isStorageFull(props.problem) && (
               <section className="stack" style={{ "--gap": "6px" }} role="alert">
                 <p className="title dr-why"><AlertIcon />Your storage is full.</p>
-                <StorageLine />
+                <StorageLine pro={props.problem === "full-pro"} takesHref={props.takesHref} />
               </section>
             )}
 

@@ -50,8 +50,15 @@ const MESSAGES: Record<string, string> = {
   self_rating_failed: "Couldn't save your answers. Please retry.",
 };
 
-/** The English message for an error code of the session screens; the code's own family default otherwise. */
-export function sessionErrorMessage(code: string): string {
+/** A full storage on Pro, in the words of its tile (ReviewStorageFullPro), which offers no upgrade. */
+const STORAGE_FULL_ON_PRO = "Your storage is full. Delete older takes to save this one.";
+
+/**
+ * The English message for an error code of the session screens; the code's own family default otherwise.
+ * `pro` says the member is on Pro, so a full storage does not offer Pro.
+ */
+export function sessionErrorMessage(code: string, pro = false): string {
+  if (code === "quota_exceeded" && pro) return STORAGE_FULL_ON_PRO;
   return MESSAGES[code]
     ?? (code.startsWith("script") || code === "ai_request_failed" ? MESSAGES.script_error : MESSAGES.feedback_request_failed);
 }
@@ -60,7 +67,7 @@ export function sessionErrorMessage(code: string): string {
  * Announces a session error to assistive technology without drawing anything, for the errors no board
  * draws, so the message is not shown on screen.
  */
-export function SessionAlert({ code }: { code: string | null }) {
+export function SessionAlert({ code, pro = false }: { code: string | null; pro?: boolean }) {
   if (!code) return null;
-  return <p className="sr-only" role="alert">{sessionErrorMessage(code)}</p>;
+  return <p className="sr-only" role="alert">{sessionErrorMessage(code, pro)}</p>;
 }
