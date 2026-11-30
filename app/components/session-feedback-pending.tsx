@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import { useEffect, type CSSProperties } from "react";
 import type { TakeView } from "@/lib/journeys";
 import { formatDuration } from "@/lib/format";
 import { spokenDuration } from "@/lib/session-format";
@@ -20,7 +20,19 @@ export type PendingProps = {
   label: string;
   links: { done: string; prep: string };
   progress: FeedbackProgress;
+  /** Told when the take starts or stops playing, so the step does not redraw over it. */
+  onWatching: (playing: boolean) => void;
 };
+
+/** The layout's player, which reports whether it plays. */
+function useWatchedPlayer(onWatching: (playing: boolean) => void) {
+  const player = useTakePlayer();
+  const { playing } = player;
+  useEffect(() => {
+    onWatching(playing);
+  }, [playing, onWatching]);
+  return player;
+}
 
 /** No marks on the timeline until the analysis is in. */
 const NO_MARKS = [] as const;
@@ -50,8 +62,8 @@ function WritingMeter({ percent }: { percent: number }) {
  * FeedbackProcessing and FeedbackFailed (phone): the step after saving while the AI coach writes, or
  * after it could not. The take can be watched meanwhile; the coach's parts appear once it is ready.
  */
-export function PhoneFeedbackPending({ view, label, links, progress }: PendingProps) {
-  const player = useTakePlayer();
+export function PhoneFeedbackPending({ view, label, links, progress, onWatching }: PendingProps) {
+  const player = useWatchedPlayer(onWatching);
   const durationMs = view.take.duration_ms ?? 0;
   return (
     <div className="s30 phone only-phone">
@@ -104,8 +116,8 @@ export function PhoneFeedbackPending({ view, label, links, progress }: PendingPr
 }
 
 /** DeskFeedbackProcessing and DeskFeedbackFailed: the same step on a large screen. */
-export function DeskFeedbackPending({ view, label, links, progress }: PendingProps) {
-  const player = useTakePlayer();
+export function DeskFeedbackPending({ view, label, links, progress, onWatching }: PendingProps) {
+  const player = useWatchedPlayer(onWatching);
   const durationMs = view.take.duration_ms ?? 0;
   return (
     <div className="s30 only-desk">

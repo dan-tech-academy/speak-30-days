@@ -232,7 +232,12 @@ export function CleanupDialog({ center = false, titleId }: { center?: boolean; t
       <p className="small muted">The original take is kept.</p>
       <div className="stack" style={{ "--gap": "10px" }}>
         {/* The server needs one option at least; with none on, the button does nothing (no state is drawn for it). */}
-        <button className="btn btn-air btn-lg btn-block" type="button" aria-disabled={!anyCleanupOption(options)} onClick={store.start}>
+        <button
+          className="btn btn-air btn-lg btn-block"
+          type="button"
+          aria-disabled={anyCleanupOption(options) ? undefined : true}
+          onClick={store.start}
+        >
           Clean up
         </button>
         <button className="btn btn-line btn-lg btn-block" type="button" onClick={store.cancel}>Cancel</button>
