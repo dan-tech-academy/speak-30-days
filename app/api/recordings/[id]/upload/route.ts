@@ -20,11 +20,26 @@ export async function PUT(request: Request, context: RouteContext) {
   if (user.storage_used_bytes + contentLength > user.storage_quota_bytes) return json({ error: "quota_exceeded" }, 413);
   if (!request.body) return json({ error: "empty_upload" }, 400);
 
+  // A save that is tried again writes the same object as the earlier attempt, which may still be
+  // finishing. Once an attempt has made the take ready, the object is the take's file: a failed or
+  // late attempt then only gives back the storage it counted, and the file stays.
+  // When the take's state cannot be read, the object stays: a stray object costs less than a lost take.
+  const discard = async (countedBytes: number) => {
+    const saved = await bindings.DB.prepare("SELECT 1 FROM recordings WHERE id = ? AND status = 'ready'").bind(id).first()
+      .then((row) => row !== null, () => true);
+    await Promise.allSettled([
+      countedBytes > 0
+        ? bindings.DB.prepare("UPDATE users SET storage_used_bytes = MAX(0, storage_used_bytes - ?) WHERE id = ?").bind(countedBytes, user.id).run()
+        : Promise.resolve(),
+      saved ? Promise.resolve() : bindings.RECORDINGS.delete(recording.r2_key),
+    ]);
+  };
+
   const object = await bindings.RECORDINGS.put(recording.r2_key, request.body, {
     httpMetadata: { contentType: recording.mime_type },
   });
   if (object.size !== contentLength || object.size > MAX_RECORDING_BYTES) {
-    await bindings.RECORDINGS.delete(recording.r2_key);
+    await discard(0);
     return json({ error: "invalid_upload_size" }, object.size > MAX_RECORDING_BYTES ? 413 : 400);
   }
   const reservation = await bindings.DB.prepare(
@@ -32,7 +47,7 @@ export async function PUT(request: Request, context: RouteContext) {
      WHERE id = ? AND storage_used_bytes + ? <= storage_quota_bytes`,
   ).bind(object.size, user.id, object.size).run();
   if (!reservation.meta.changes) {
-    await bindings.RECORDINGS.delete(recording.r2_key);
+    await discard(0);
     return json({ error: "quota_exceeded" }, 413);
   }
 
@@ -59,22 +74,12 @@ export async function PUT(request: Request, context: RouteContext) {
     ]);
     readyChanges = finalized[0]?.meta.changes ?? 0;
   } catch (error) {
-    await Promise.allSettled([
-      bindings.DB.prepare(
-        "UPDATE users SET storage_used_bytes = MAX(0, storage_used_bytes - ?) WHERE id = ?",
-      ).bind(object.size, user.id).run(),
-      bindings.RECORDINGS.delete(recording.r2_key),
-    ]);
+    await discard(object.size);
     console.error("Recording upload finalization failed", error);
     return json({ error: "upload_finalize_failed" }, 500);
   }
   if (!readyChanges) {
-    await Promise.allSettled([
-      bindings.DB.prepare(
-        "UPDATE users SET storage_used_bytes = MAX(0, storage_used_bytes - ?) WHERE id = ?",
-      ).bind(object.size, user.id).run(),
-      bindings.RECORDINGS.delete(recording.r2_key),
-    ]);
+    await discard(object.size);
     return json({ error: "already_uploaded" }, 409);
   }
   return json({ ok: true, size_bytes: object.size });
