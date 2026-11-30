@@ -1,0 +1,22 @@
+/* Rules of the DeskDayDetail.dc.html artboard. */
+.s30 .dd-take{display:flex;align-items:center;gap:14px;width:100%;padding:10px 18px 10px 10px;border:0;border-radius:24px;background:var(--surface);color:var(--ink);text-align:left;cursor:pointer}
+.s30 .dd-name{font:600 15px/1.35 var(--f-text);font-variant-numeric:tabular-nums}
+.s30 .dd-time{font-variant-numeric:tabular-nums}
+.s30 .dd-acts .btn-quiet{padding:0 12px}
+.s30 .cu-glass,.s30 .btn.cu-glass{background:rgb(0 0 0 / .46);color:#FFFFFF;-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4)}
+.s30 .cu-glass.btn-sm{padding:0 16px 0 12px}
+.s30 .cu-seg{width:200px;background:rgb(0 0 0 / .5);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4)}
+.s30 .cu-opt:not(.is-on){background:var(--track)}
+.s30 .ddd-page{position:relative;min-height:900px}
+.s30 .ddd-top{display:flex;align-items:center;justify-content:space-between;gap:32px;min-height:68px;padding:0 24px}
+.s30 .ddd-head{display:flex;align-items:center;justify-content:space-between;gap:16px 32px}
+.s30 .ddd-title{font-size:40px}
+.s30 .a-cols.ddd-cols{align-items:start}
+.s30 .ddd-script{margin-top:33px}
+.s30 .ddd-take{padding:12px 12px 16px;border-radius:28px}
+@container (max-width: 900px){
+.s30 .ddd-top{gap:16px;padding:0 16px}
+.s30 .ddd-head{flex-direction:column;align-items:stretch}
+.s30 .ddd-title{font-size:34px}
+.s30 .ddd-script{margin-top:0}
+}

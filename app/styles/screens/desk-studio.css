@@ -19,6 +19,7 @@
 .s30 .st-set.is-stack{flex-direction:column;align-items:stretch;justify-content:center;gap:10px;padding:14px 8px 8px}
 .s30 .st-set.is-stack > span:first-child{padding-left:10px}
 .s30 .st-step{display:inline-flex;align-items:center;gap:14px;font-weight:600}
+.s30 .ss-value{min-width:64px;text-align:center;white-space:nowrap}
 @container (max-width: 900px){
 .s30 .st-top{flex-wrap:wrap;gap:6px 16px;padding:8px 16px}
 .s30 .st-top .rundown{order:3;flex:1 0 100%;max-width:none;margin:0}
@@ -32,7 +33,3 @@
 .s30 .st-rail{padding:22px;border-radius:26px}
 .s30 .st-clock{font-size:60px}
 }
-/* App only: the artboard draws the black room as one 900px frame; in a window it is as tall as the
-   window, so a taller window shows no page tone below it and a shorter one scrolls only if the
-   controls need the room. */
-.s30.is-studio > .st-shell{min-height:100dvh}

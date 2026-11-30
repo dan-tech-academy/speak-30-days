@@ -1,0 +1,14 @@
+/* Rules of the DeskPrepLocked.dc.html artboard. */
+.s30 .dpl-page{display:flex;flex-direction:column;min-height:900px}
+.s30 .dpl-top{display:flex;align-items:center;justify-content:space-between;gap:32px;min-height:68px;padding:0 24px}
+.s30 .dpl-main{flex:1 1 auto}
+.s30 .dpl-title{font-size:40px}
+.s30 .dpl-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.s30 .dpl-when{display:flex;align-items:center;gap:16px}
+.s30 .dpl-when .ic{width:36px;height:36px;stroke-width:1.8;color:var(--ink-3)}
+@container (max-width: 900px){
+.s30 .dpl-top{gap:16px;padding:0 16px}
+.s30 .dpl-title{font-size:34px}
+.s30 .dpl-tiles{grid-template-columns:minmax(0,1fr)}
+.s30 .dpl-when .ic{width:28px;height:28px}
+}

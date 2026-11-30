@@ -1,4 +1,5 @@
 /* Rules of the DeskJourney.dc.html artboard. */
+/* App only: selectors this board shares with a board of the other size are scoped to its own root (.s30.phone or .s30:not(.phone)), because both markups load on the same page. */
 .s30 .dj-pills{align-items:center;justify-content:flex-start}
 .s30 .dj-none{max-width:578px;margin-top:8px}
 .s30 .dj-more{width:46px;min-height:46px}
@@ -15,8 +16,7 @@
 .s30 .dj-days > li{display:flex;flex:1 1 auto}
 .s30 .dj-days .jr-day{flex:1 1 auto}
 .s30 .jr-day{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 10px;border-radius:16px;color:var(--ink);text-decoration:none}
-.s30 .jr-day.is-today{background:var(--accent-soft)}
-.s30 .jr-no{display:grid;place-items:center;width:32px;height:32px;flex:0 0 auto;border-radius:10px;background:var(--track);color:var(--ink-3);font:600 13px/1 var(--f-text)}
+.s30 .jr-day.is-today{background:var(--accent-soft)}.s30:not(.phone) .jr-no{display:grid;place-items:center;width:32px;height:32px;flex:0 0 auto;border-radius:10px;background:var(--track);color:var(--ink-3);font:600 13px/1 var(--f-text)}
 .s30 .jr-no.is-done{background:var(--ink);color:var(--bg)}
 .s30 .jr-no.is-today{background:var(--accent);color:#FFFFFF}
 .s30 .jr-name{font-size:15px;line-height:1.4;font-weight:600;text-wrap:balance}

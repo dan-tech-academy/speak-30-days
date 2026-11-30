@@ -1,0 +1,6 @@
+/* Rules of the OnbCheckFailed.dc.html artboard. */
+.s30 .chk{padding:6px 16px;border-radius:20px;background:rgb(0 0 0 / .5);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);color:#FFFFFF}
+.s30 .chk li{display:flex;align-items:center;gap:12px;min-height:44px;padding:6px 0;font-size:14.5px;font-weight:600;line-height:1.3}
+.s30 .chk .mark{display:grid;place-items:center;width:22px;height:22px;flex:0 0 auto;border-radius:50%;background:#FFFFFF;color:#000000}
+.s30 .chk .mark .ic{width:13px;height:13px;stroke-width:3}
+.s30 .chk .wave{width:56px;height:18px;margin-left:auto;color:rgb(255 255 255 / .74)}

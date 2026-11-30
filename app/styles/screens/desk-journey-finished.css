@@ -1,0 +1,29 @@
+/* Rules of the DeskJourneyFinished.dc.html artboard. */
+/* App only: selectors this board shares with a board of the other size are scoped to its own root (.s30.phone or .s30:not(.phone)), because both markups load on the same page. */
+.s30 .dj-pills{align-items:center;justify-content:flex-start}
+.s30 .dj-more{width:46px;min-height:46px}
+.s30 .dj-new{min-height:46px;padding:0 20px 0 14px;font-size:15px}
+.s30 .dj-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:20px 40px}
+.s30 .dj-count{font-size:76px}
+.s30 .dj-totals{display:flex;gap:44px;padding-bottom:6px}
+.s30 .dj-weeks{display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:12px}
+.s30 .dj-week{display:flex;flex-direction:column;gap:14px;padding:20px 22px;border-radius:24px;background:var(--surface)}
+.s30 .dj-week.is-now{box-shadow:var(--shadow-1)}
+.s30 .dj-week .title{text-wrap:balance}
+.s30 .dj-list{display:flex;flex-direction:column;padding:14px 24px;border-radius:28px}
+.s30 .dj-days{display:flex;flex-direction:column;flex:1 1 auto;gap:2px;margin:0 -10px}
+.s30 .dj-days > li{display:flex;flex:1 1 auto}
+.s30 .dj-days .jr-day{flex:1 1 auto}
+.s30 .jr-day{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 10px;border-radius:16px;color:var(--ink);text-decoration:none}.s30:not(.phone) .jr-no{display:grid;place-items:center;width:32px;height:32px;flex:0 0 auto;border-radius:10px;background:var(--track);color:var(--ink-3);font:600 13px/1 var(--f-text)}
+.s30 .jr-no.is-done{background:var(--ink);color:var(--bg)}
+.s30 .jr-name{font-size:15px;line-height:1.4;font-weight:600;text-wrap:balance}
+.s30 .djf-pill{gap:8px;padding-left:16px}
+@container (min-width: 901px){
+.s30 .dj-main{min-height:832px}
+.s30 .a-cols.dj-plan{grid-template-columns:minmax(0,392px) minmax(0,1fr);align-items:stretch}
+}
+@container (max-width: 900px){
+.s30 .dj-count{font-size:60px}
+.s30 .dj-totals{gap:28px}
+.s30 .dj-list{padding:12px 20px;border-radius:24px}
+}
