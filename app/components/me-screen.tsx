@@ -40,7 +40,12 @@ function ProfileSection({ state, labelId }: { state: MeState; labelId: string })
     <section className="me-sec" aria-labelledby={labelId}>
       <div className="row between me-h" style={{ margin: "-10px 0" }}>
         <h2 id={labelId} className="title">Speaker profile</h2>
-        <button className="btn btn-quiet btn-sm me-act" type="button" aria-haspopup="dialog" onClick={() => state.open("profile")}>Edit</button>
+        {state.view.profileMissing ? (
+          // No profile to edit yet: setup asks for it (owner, 2026-11-30); its first step is the goal.
+          <Link className="btn btn-quiet btn-sm me-act" href="/onboarding/goal">Edit</Link>
+        ) : (
+          <button className="btn btn-quiet btn-sm me-act" type="button" aria-haspopup="dialog" onClick={() => state.open("profile")}>Edit</button>
+        )}
       </div>
       <div className="card" style={{ padding: "18px 20px" }}>
         <dl className="stack" style={{ "--gap": "12px" }}>
