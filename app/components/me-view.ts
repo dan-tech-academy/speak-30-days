@@ -1,22 +1,22 @@
 import type { MeView } from "@/lib/journeys";
+import type { PersonaUpdate } from "@/lib/schemas";
 // A relative path: the unit tests run under vitest, which does not resolve the "@/" alias.
-import { formatBytes, formatHour, formatLongDate } from "../../lib/format";
+import { formatBytes, formatLongDate } from "../../lib/format";
+
+/** The speaker profile as Me shows it and its dialog edits it; a field the profile lacks is empty. */
+export type MeProfile = { name: string; work: string; audience: string; goal: string };
 
 /** What the Me screen prints, formatted on the server in the account's time zone. */
 export type MeScreenView = {
-  /** The heading: the speaker's name. */
-  name: string;
-  /** The avatar letter. */
-  initial: string;
   email: string;
-  /** The "Work", "Audience" and "Goal" rows of the speaker profile. */
-  profile: { work: string; audience: string; goal: string };
-  /** "Email at 8:00 PM" and its switch. */
-  reminder: { on: boolean; time: string };
-  /** "Pro until Dec 29, 2026"; null when the account is not on Pro, which only the unapproved MeFree board draws. */
-  proUntil: string | null;
-  /** "Manage" opens the Polar customer portal when the account has a Polar customer; otherwise it links to Pro. */
-  portal: boolean;
+  profile: MeProfile;
+  /** "Email at 8:00 PM" and its switch; `hour` is 0 to 23. */
+  reminder: { on: boolean; hour: number };
+  /**
+   * Pro: "Pro until Dec 29, 2026" and "Manage", which opens the Polar customer portal when the account
+   * has a Polar customer and links to Pro otherwise. Free (MeFree): "Free" and "Go Pro".
+   */
+  membership: { pro: true; until: string; portal: boolean } | { pro: false };
   /** "312 MB of 50 GB" and the share of the track it fills, in whole percent. */
   storage: { label: string; percent: number };
 };
@@ -28,27 +28,56 @@ function firstLetter(text: string): string {
   return (Array.from(text.trim())[0] ?? "").toUpperCase();
 }
 
-/** Share of the quota in use, in whole percent from 0 to 100; 0 when there is no quota. */
+/** The heading and the avatar letter: the speaker's name, or the email's first letter before there is a name. */
+export function meHeading(profile: MeProfile, email: string): { name: string; initial: string } {
+  return { name: profile.name || UNNAMED, initial: firstLetter(profile.name || email) };
+}
+
+/**
+ * Share of the quota in use, in whole percent from 0 to 100, rounded up so that any use shows (312 MB
+ * of 1 GB fills 31%, as MeFree draws it); 0 when there is no quota.
+ */
 export function storagePercent(usedBytes: number, quotaBytes: number): number {
   if (!(quotaBytes > 0) || !Number.isFinite(usedBytes)) return 0;
-  return Math.min(100, Math.max(0, Math.round((usedBytes / quotaBytes) * 100)));
+  return Math.min(100, Math.max(0, Math.ceil((usedBytes / quotaBytes) * 100)));
 }
 
 export function meScreenView(me: MeView): MeScreenView {
   const { membership, storage } = me;
   return {
-    name: me.name ?? UNNAMED,
-    initial: firstLetter(me.name ?? me.email),
     email: me.email,
-    profile: me.profile ?? { work: "", audience: "", goal: "" },
-    reminder: { on: me.reminder.enabled, time: formatHour(me.reminder.hour) },
-    proUntil: membership.is_pro && membership.pro_until !== null
-      ? `Pro until ${formatLongDate(membership.pro_until, me.timezone)}`
-      : null,
-    portal: membership.polar_customer,
+    profile: { name: me.name ?? "", ...(me.profile ?? { work: "", audience: "", goal: "" }) },
+    reminder: { on: me.reminder.enabled, hour: me.reminder.hour },
+    membership: membership.is_pro && membership.pro_until !== null
+      ? { pro: true, until: `Pro until ${formatLongDate(membership.pro_until, me.timezone)}`, portal: membership.polar_customer }
+      : { pro: false },
     storage: {
       label: `${formatBytes(storage.used_bytes)} of ${formatBytes(storage.quota_bytes)}`,
       percent: storagePercent(storage.used_bytes, storage.quota_bytes),
     },
   };
+}
+
+/** The values the profile dialog saves: each field trimmed, as the server stores it. */
+export function trimProfile(profile: MeProfile): MeProfile {
+  return {
+    name: profile.name.trim(),
+    work: profile.work.trim(),
+    audience: profile.audience.trim(),
+    goal: profile.goal.trim(),
+  };
+}
+
+/**
+ * The body of PATCH /api/persona for the fields the dialog changed, or null when it changed none. The
+ * Goal line becomes the profile's only goal; an unchanged line keeps the stored goals as they are.
+ */
+export function profileChanges(saved: MeProfile, edited: MeProfile): PersonaUpdate | null {
+  const next = trimProfile(edited);
+  const changes: PersonaUpdate = {};
+  if (next.name !== saved.name) changes.display_name = next.name;
+  if (next.work !== saved.work) changes.profession = next.work;
+  if (next.audience !== saved.audience) changes.audience = next.audience;
+  if (next.goal !== saved.goal) changes.goals = [next.goal];
+  return Object.keys(changes).length > 0 ? changes : null;
 }
