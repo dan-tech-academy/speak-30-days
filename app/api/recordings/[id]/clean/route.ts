@@ -52,7 +52,11 @@ export async function GET(request: Request, context: RouteContext) {
   const { id } = await context.params;
   const row = await findVersion(id, user.id);
   const version = row ? await reconcileWorkflowVersion(row, user.id) : null;
-  return version ? json({ version: dto(version) }) : json({ error: "version_not_found" }, 404);
+  // Whether this member can start a clean-up here: Pro, on a deployment that runs the media service.
+  const available = isPro(user) && Boolean(appEnv().MEDIA_WORKFLOW);
+  return version
+    ? json({ version: dto(version), available })
+    : json({ error: "version_not_found", available }, 404);
 }
 
 export async function POST(request: Request, context: RouteContext) {

@@ -1,14 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import type { ReadyFeedback } from "@/lib/feedback-view";
 import type { TakeView } from "@/lib/journeys";
 import type { TranscriptPiece } from "@/lib/speech-metrics";
 import { formatDuration, rateUnitLabel, withLabel } from "@/lib/format";
 import {
-  fillerCaption, longPauseCaption, paceGauge, paceGaugeLabel, paceWords, percentOf, spokenRateUnit, timelineLabel,
+  fillerCaption, longPauseCaption, paceGauge, paceGaugeLabel, paceWords, spokenRateUnit, timelineLabel,
 } from "@/lib/session-format";
 import { ChevronLeftIcon, PlayIcon } from "./ui/icons";
 import { Fold } from "./ui/fold";
@@ -18,77 +17,44 @@ import { SessionBar } from "./ui/session-bar";
 import { CamFigure, SessionAlert } from "./session-parts";
 import { useTakePlayer } from "./session-player";
 import { usePrefetchNextScript } from "./session-prefetch";
+import { PlayButton, TakeMedia, Ticks, Timeline, type Player } from "./session-feedback-player";
+import { DeskFeedbackPending, PhoneFeedbackPending } from "./session-feedback-pending";
+import { useFeedbackProgress } from "./session-feedback-progress";
 
-const POLL_MS = 4000;
 /** No-break space: the phone artboard keeps a number and its unit together ("2.1 s"). */
 const NBSP = " ";
 /** As many filler ticks and pause blocks as a stat tile holds on a phone. */
 const MAX_TICKS = 12;
 const MAX_BLOCKS = 8;
 
-type Player = ReturnType<typeof useTakePlayer>;
-
-/** The take's video or audio fills the player frame; tapping a playing video pauses it. */
-const TAKE_VIDEO: CSSProperties = { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" };
-
 /**
- * Feedback (phone) and DeskFeedback (large screen) for one take: both markups, and the window's width
- * shows one. While the analysis is not ready the step asks for it once, checks on it every 4 seconds
- * and redraws when it is done; the states in between are not drawn yet, so the screen keeps its bar,
- * steps and actions, and an error is announced to assistive technology only.
+ * The Feedback step of one take, phone and large-screen markups together (the window's width shows
+ * one). Until the analysis is ready it shows the writing state (FeedbackProcessing) or the failure
+ * with "Try again" (FeedbackFailed); once ready, Feedback and DeskFeedback.
  */
 export function SessionFeedback({ view }: { view: TakeView }) {
-  const router = useRouter();
-  const status = view.feedback.status;
-  const takeId = view.take.id;
-  const [requestError, setRequestError] = useState<string | null>(null);
-  const requestedRef = useRef(false);
+  // Whether the take plays while its analysis is written: the redraw waits for it.
+  const [watching, setWatching] = useState(false);
+  const progress = useFeedbackProgress(view.take.id, view.feedback.status, watching);
 
   usePrefetchNextScript(view.journey.id, view.day.day_number < view.journey.days ? view.day.day_number + 1 : null);
 
-  // A take without an analysis gets one, as the step after saving always did.
-  useEffect(() => {
-    if (status !== "none" || requestedRef.current) return;
-    requestedRef.current = true;
-    void (async () => {
-      try {
-        const response = await fetch(`/api/recordings/${takeId}/feedback`, { method: "POST" });
-        const result = await response.json().catch(() => ({})) as { error?: string | null };
-        if (response.ok || result.error === "feedback_in_progress") router.refresh();
-        else setRequestError(result.error || "feedback_request_failed");
-      } catch {
-        setRequestError("feedback_request_failed");
-      }
-    })();
-  }, [status, takeId, router]);
-
-  useEffect(() => {
-    if (status !== "processing") return;
-    let active = true;
-    const timer = window.setInterval(() => {
-      void fetch(`/api/recordings/${takeId}/feedback`)
-        .then(async (response) => {
-          const result = await response.json().catch(() => null) as { status?: string | null } | null;
-          if (active && response.ok && result && result.status !== "processing") router.refresh();
-        })
-        .catch(() => undefined);
-    }, POLL_MS);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-    };
-  }, [status, takeId, router]);
-
-  const ready = view.feedback.status === "ready" ? view.feedback : null;
-  const storedError = view.feedback.status === "failed"
-    ? view.feedback.error || "feedback_request_failed"
-    : ready && !ready.coach ? ready.error : null;
-  const alert = <SessionAlert code={requestError ?? storedError} />;
   const label = `Day ${view.day.day_number}, take ${view.take.take_number}`;
   const links = {
     done: `/today?done=${view.journey.id}`,
     prep: `/journeys/${view.journey.id}/day/${view.day.day_number}/prep`,
   };
+  if (view.feedback.status !== "ready") {
+    return (
+      <>
+        <PhoneFeedbackPending view={view} label={label} links={links} progress={progress} onWatching={setWatching} />
+        <DeskFeedbackPending view={view} label={label} links={links} progress={progress} onWatching={setWatching} />
+      </>
+    );
+  }
+  const ready = view.feedback;
+  // Measurements without the coach's text: no board draws that, so the reason is announced only.
+  const alert = <SessionAlert code={ready.coach ? null : ready.error} />;
   return (
     <>
       <PhoneFeedback view={view} ready={ready} label={label} links={links} alert={alert} />
@@ -99,7 +65,7 @@ export function SessionFeedback({ view }: { view: TakeView }) {
 
 type LayoutProps = {
   view: TakeView;
-  ready: ReadyFeedback | null;
+  ready: ReadyFeedback;
   /** "Day 9, take 1". */
   label: string;
   links: { done: string; prep: string };
@@ -107,7 +73,7 @@ type LayoutProps = {
 };
 
 function PhoneFeedback({ view, ready, label, links, alert }: LayoutProps) {
-  const coach = ready?.coach ?? null;
+  const coach = ready.coach;
   return (
     <div className="s30 phone only-phone">
       <SessionBar backHref="/today" backLabel="Today" label={label} />
@@ -124,14 +90,12 @@ function PhoneFeedback({ view, ready, label, links, alert }: LayoutProps) {
           </section>
         )}
 
-        {ready && <PhoneListenBack view={view} ready={ready} />}
+        <PhoneListenBack view={view} ready={ready} />
 
-        {ready && (
-          <section className="stack" style={{ "--gap": "14px" }} aria-labelledby="numbers-title">
-            <h2 id="numbers-title" className="display d-s">Your Stats</h2>
-            <Stats view={view} ready={ready} tileStyle={{ padding: "16px" }} noteClass="caption" unitSpace={NBSP} />
-          </section>
-        )}
+        <section className="stack" style={{ "--gap": "14px" }} aria-labelledby="numbers-title">
+          <h2 id="numbers-title" className="display d-s">Your Stats</h2>
+          <Stats view={view} ready={ready} tileStyle={{ padding: "16px" }} noteClass="caption" unitSpace={NBSP} />
+        </section>
 
         {coach && coach.improvements.length > 0 && (
           <section className="stack" style={{ "--gap": "14px" }} aria-labelledby="fixes-title">
@@ -140,7 +104,7 @@ function PhoneFeedback({ view, ready, label, links, alert }: LayoutProps) {
           </section>
         )}
 
-        {ready && ready.transcript.length > 0 && (
+        {ready.transcript.length > 0 && (
           <Fold summary="Transcript" chevronClassName="fb-chev">
             <div className="fold-body">
               <p className="small muted" style={{ lineHeight: "1.75" }}>{transcriptNodes(ready.transcript, NBSP)}</p>
@@ -159,7 +123,7 @@ function PhoneFeedback({ view, ready, label, links, alert }: LayoutProps) {
 }
 
 function DeskFeedback({ view, ready, label, links, alert }: LayoutProps) {
-  const coach = ready?.coach ?? null;
+  const coach = ready.coach;
   return (
     <div className="s30 only-desk">
       <header className="df-top">
@@ -186,68 +150,37 @@ function DeskFeedback({ view, ready, label, links, alert }: LayoutProps) {
           )}
         </div>
 
-        {ready && (
-          <div className="df-cols">
-            <DeskListenBack view={view} ready={ready} />
-            <div className="stack" style={{ "--gap": "32px" }}>
-              <section className="stack" style={{ "--gap": "14px" }} aria-labelledby="df-numbers">
-                <h2 id="df-numbers" className="display d-s">Your Stats</h2>
-                <Stats view={view} ready={ready} gridGap="12px" noteClass="stat-note" unitSpace=" " />
+        <div className="df-cols">
+          <DeskListenBack view={view} ready={ready} />
+          <div className="stack" style={{ "--gap": "32px" }}>
+            <section className="stack" style={{ "--gap": "14px" }} aria-labelledby="df-numbers">
+              <h2 id="df-numbers" className="display d-s">Your Stats</h2>
+              <Stats view={view} ready={ready} gridGap="12px" noteClass="stat-note" unitSpace=" " />
+            </section>
+            {coach && coach.improvements.length > 0 && (
+              <section className="stack" style={{ "--gap": "14px" }} aria-labelledby="df-fixes">
+                <h2 id="df-fixes" className="display d-s">Improvements</h2>
+                <Improvements improvements={coach.improvements} />
               </section>
-              {coach && coach.improvements.length > 0 && (
-                <section className="stack" style={{ "--gap": "14px" }} aria-labelledby="df-fixes">
-                  <h2 id="df-fixes" className="display d-s">Improvements</h2>
-                  <Improvements improvements={coach.improvements} />
-                </section>
-              )}
-            </div>
+            )}
           </div>
-        )}
+        </div>
       </main>
       {alert}
     </div>
   );
 }
 
-/** The take's video or audio, under the play button of the player frame. */
-function TakeMedia({ view, player }: { view: TakeView; player: Player }) {
-  const src = `/api/recordings/${view.take.id}/media`;
-  return view.take.kind === "video"
-    ? <video {...player.mediaProps} src={src} preload="metadata" playsInline style={TAKE_VIDEO} onClick={player.toggle} />
-    : <audio {...player.mediaProps} src={src} preload="metadata" />;
-}
-
-function PlayButton({ player }: { player: Player }) {
-  if (player.playing) return null;
+/** The marked timeline of an analysed take. */
+function MarkedTimeline({ ready, positionMs, pauseMinWidth }: { ready: ReadyFeedback; positionMs: number; pauseMinWidth?: string }) {
   return (
-    <button className="over playbtn" type="button" style={{ left: "50%", top: "50%", margin: "-32px 0 0 -32px" }} aria-label="Play the take" onClick={player.toggle}>
-      <PlayIcon className="is-l" />
-    </button>
-  );
-}
-
-/** The marked timeline: fillers and long pauses at their place in the take, and how far it has played. */
-function Timeline({ ready, positionMs, pauseMinWidth }: { ready: ReadyFeedback; positionMs: number; pauseMinWidth?: string }) {
-  const duration = ready.duration_ms;
-  return (
-    <div className="tl" role="img" aria-label={timelineLabel(duration, ready.marks)}>
-      <span className="tl-track"></span>
-      {positionMs > 0 && <span className="tl-played" style={{ width: percentOf(positionMs, duration) }}></span>}
-      {ready.marks.map((mark, index) => (mark.kind === "filler"
-        ? <span key={index} className="mk-filler" style={{ left: percentOf(mark.start_ms, duration) }}></span>
-        : <span key={index} className="mk-pause" style={{ left: percentOf(mark.start_ms, duration), width: percentOf(mark.duration_ms, duration), ...(pauseMinWidth ? { minWidth: pauseMinWidth } : null) }}></span>))}
-    </div>
-  );
-}
-
-function Ticks({ ready }: { ready: ReadyFeedback }) {
-  const duration = ready.duration_ms;
-  return (
-    <div className="row between">
-      <span className="timecode faint" style={{ fontSize: "12px" }}>{formatDuration(0)}</span>
-      <span className="timecode faint" style={{ fontSize: "12px" }}>{formatDuration(duration / 2)}</span>
-      <span className="timecode faint" style={{ fontSize: "12px" }}>{formatDuration(duration)}</span>
-    </div>
+    <Timeline
+      durationMs={ready.duration_ms}
+      marks={ready.marks}
+      label={timelineLabel(ready.duration_ms, ready.marks)}
+      positionMs={positionMs}
+      pauseMinWidth={pauseMinWidth}
+    />
   );
 }
 
@@ -290,8 +223,8 @@ function PhoneListenBack({ view, ready }: { view: TakeView; ready: ReadyFeedback
           <PlayButton player={player} />
         </div>
         <div className="stack" style={{ "--gap": "4px", padding: "0 10px" }}>
-          <Timeline ready={ready} positionMs={player.positionMs} pauseMinWidth="8px" />
-          <Ticks ready={ready} />
+          <MarkedTimeline ready={ready} positionMs={player.positionMs} pauseMinWidth="8px" />
+          <Ticks durationMs={ready.duration_ms} />
           <Legend ready={ready} gap="6px 18px" paddingTop="12px" />
         </div>
       </div>
@@ -315,8 +248,8 @@ function DeskListenBack({ view, ready }: { view: TakeView; ready: ReadyFeedback 
           </span>
         </div>
         <div className="stack" style={{ "--gap": "6px", padding: "0 10px" }}>
-          <Timeline ready={ready} positionMs={player.positionMs} />
-          <Ticks ready={ready} />
+          <MarkedTimeline ready={ready} positionMs={player.positionMs} />
+          <Ticks durationMs={ready.duration_ms} />
           <Legend ready={ready} gap="6px 20px" paddingTop="8px" />
         </div>
       </div>
