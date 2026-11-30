@@ -71,6 +71,8 @@ function DeskDayRow({ journeyId, day }: { journeyId: string; day: JourneyDay }) 
 /**
  * The large-screen Journeys page (DeskJourney): the pills of every journey, then the selected
  * journey's plan, its six charts and its takes, or the tile that starts a journey when there is none.
+ * A finished journey (DeskJourneyFinished) has a check on its pill and lists its first week; its
+ * Progress and Takes follow DeskJourney's sections, which that board does not reach.
  */
 export function DeskJourneyScreen({
   list,
@@ -121,12 +123,16 @@ function DeskJourneyBody({
 }) {
   const { plan, progress, takes } = screens;
   const { journey } = plan;
-  const currentWeek = plan.weeks.find((week) => week.week_number === plan.current_week);
+  const finished = journey.status === "finished";
+  // The day list shows the current week; a finished journey has none and lists its first week, as
+  // DeskJourneyFinished draws it.
+  const listedWeek = finished ? plan.weeks[0]?.week_number : plan.current_week;
+  const shownWeek = plan.weeks.find((week) => week.week_number === listedWeek);
   const [takesCaption, minutesCaption] = totalsCaptions(plan.takes, plan.minutes);
   return (
     <div className="stack" style={{ "--gap": "28px" }}>
       <DeskJourneyPills
-        journeys={list.journeys.map((item) => ({ id: item.id, name: item.name }))}
+        journeys={list.journeys.map((item) => ({ id: item.id, name: item.name, finished: item.status === "finished" }))}
         selected={{ id: journey.id, name: journey.name, takes: plan.takes }}
         view={view}
         newHref={newHref}
@@ -138,7 +144,7 @@ function DeskJourneyBody({
           <p className="num dj-count">{plan.recorded_days}<span style={{ color: "var(--ink-3)" }}>{`/${journey.days}`}</span></p>
           <p className="strong">days recorded</p>
         </div>
-        <div className="dj-totals" aria-label="Totals so far">
+        <div className="dj-totals" aria-label={finished ? "Totals" : "Totals so far"}>
           <div className="stat" style={{ "--gap": "2px" }}><span className="stat-value">{plan.takes}</span><span className="caption">{takesCaption}</span></div>
           <div className="stat" style={{ "--gap": "2px" }}><span className="stat-value">{plan.minutes}</span><span className="caption">{minutesCaption}</span></div>
         </div>
@@ -150,7 +156,7 @@ function DeskJourneyBody({
         <div className={journey.days > 30 ? "a-cols dj-plan is-long" : "a-cols dj-plan"}>
           <div className="dj-weeks">
             {plan.weeks.map((week) => (
-              <div key={week.week_number} className={week.week_number === plan.current_week ? "dj-week is-now" : "dj-week"}>
+              <div key={week.week_number} className={week.week_number === listedWeek ? "dj-week is-now" : "dj-week"}>
                 <div className="row between is-top"><h3 className="title">{weekTitle(week)}</h3><span className="small faint">{`${week.recorded}/${week.days.length}`}</span></div>
                 <WeekStrip journeyId={journey.id} week={week} oneRow />
               </div>
@@ -158,9 +164,9 @@ function DeskJourneyBody({
           </div>
 
           <div className="card dj-list">
-            {currentWeek && (
-              <ol className="dj-days" aria-label={`Week ${currentWeek.week_number} days`}>
-                {currentWeek.days.map((day) => <DeskDayRow key={day.day_number} journeyId={journey.id} day={day} />)}
+            {shownWeek && (
+              <ol className="dj-days" aria-label={`Week ${shownWeek.week_number} days`}>
+                {shownWeek.days.map((day) => <DeskDayRow key={day.day_number} journeyId={journey.id} day={day} />)}
               </ol>
             )}
           </div>
