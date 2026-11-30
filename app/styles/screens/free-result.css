@@ -1,0 +1,9 @@
+/* Rules of the FreeResult.dc.html artboard. */
+.s30 .fr-choice{grid-template-columns:repeat(3,minmax(0,1fr))}
+.s30 .fr-choice > *{font-size:14.5px}
+.s30 .fr-bar{position:relative;height:22px}
+.s30 .fr-bar-track{position:absolute;left:0;right:0;top:8px;height:6px;border-radius:3px;background:var(--track)}
+.s30 .fr-bar-fill{position:absolute;left:0;top:8px;height:6px;border-radius:3px;background:var(--ink)}
+.s30 .fr-bar-target{position:absolute;top:1px;width:6px;height:20px;margin-left:-3px;border-radius:3px;background:var(--ink);box-shadow:0 0 0 2px var(--surface)}
+.s30 .fr-bar-scale{position:relative;height:18px}
+.s30 .fr-bar-scale span{position:absolute;top:0;white-space:nowrap}

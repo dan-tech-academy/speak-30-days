@@ -1,7 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { LOCALE_COOKIE, type Locale } from "@/lib/locale";
+import { createContext, useContext, type ReactNode } from "react";
 
 export type SessionInfo = {
   signedIn: boolean;
@@ -9,60 +8,34 @@ export type SessionInfo = {
   isPro: boolean;
 };
 
-type AppContextValue = {
-  locale: Locale;
-  setLocale: (next: Locale) => void;
-  session: SessionInfo;
-};
-
-const AppContext = createContext<AppContextValue | null>(null);
 const SIGNED_OUT: SessionInfo = { signedIn: false, email: null, isPro: false };
+const SessionContext = createContext<SessionInfo>(SIGNED_OUT);
 
-export function AppProviders({
-  initialLocale,
-  session,
-  children,
-}: {
-  initialLocale: Locale;
-  session: SessionInfo;
-  children: ReactNode;
-}) {
-  const [locale, setLocaleState] = useState<Locale>(initialLocale);
-
-  useEffect(() => {
-    document.documentElement.lang = locale;
-  }, [locale]);
-
-  const setLocale = useCallback((next: Locale) => {
-    setLocaleState(next);
-    document.cookie = `${LOCALE_COOKIE}=${next}; Path=/; Max-Age=31536000; SameSite=Lax`;
-    if (session.signedIn) {
-      void fetch("/api/preferences", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ui_locale: next }),
-      }).catch(() => undefined);
-    }
-  }, [session.signedIn]);
-
-  const value = useMemo(() => ({ locale, setLocale, session }), [locale, setLocale, session]);
-  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
-}
-
-export function useLocale(): Locale {
-  return useContext(AppContext)?.locale ?? "vi";
-}
-
-export function useSetLocale(): (next: Locale) => void {
-  return useContext(AppContext)?.setLocale ?? (() => undefined);
+export function AppProviders({ session, children }: { session: SessionInfo; children: ReactNode }) {
+  return <SessionContext.Provider value={session}>{children}</SessionContext.Provider>;
 }
 
 export function useSession(): SessionInfo {
-  return useContext(AppContext)?.session ?? SIGNED_OUT;
+  return useContext(SessionContext);
 }
 
-/** Returns a picker for inline bilingual copy: `t("Xin chào", "Hello")`. */
-export function useT() {
-  const locale = useLocale();
-  return useCallback((vi: string, en: string) => (locale === "vi" ? vi : en), [locale]);
+/*
+ * The app is English only. The three exports below keep screens that still carry bilingual
+ * `t("vi", "en")` copy compiling and make them answer in English. Delete them together with
+ * their last caller; new code writes English copy directly.
+ */
+
+/** @deprecated The app is English only. Kept as a union so old `locale === "vi"` checks still type-check. */
+export type LegacyLocale = "vi" | "en";
+
+/** @deprecated The app is English only; this always returns "en". */
+export function useLocale(): LegacyLocale {
+  return "en";
+}
+
+const english = (_vi: string, en: string): string => en;
+
+/** @deprecated The app is English only; the returned picker always returns its English argument. */
+export function useT(): (vi: string, en: string) => string {
+  return english;
 }

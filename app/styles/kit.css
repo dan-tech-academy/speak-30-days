@@ -1,0 +1,336 @@
+/* 30speaks.app — design kit, clean modern direction.
+   One typeface: Be Vietnam Pro. No borders and no hairlines anywhere: surfaces are told apart
+   by tone, spacing and soft shadow, never by a line. Corners are generously rounded.
+   Blue is the one accent for actions and for today. Red is reserved for recording.
+   Three surface sets share the same role tokens:
+     default      light gray page with white tiles (app screens)
+     .is-white    white page with light gray tiles (marketing pages)
+     .is-studio   black room for recording and watching
+   Put the class on a root or on any block to switch that block. */
+
+/* ───────── 1. Tokens ───────── */
+.s30, .s30 .is-gray {
+  --bg: #F5F5F7;
+  --surface: #FFFFFF;
+  --surface-2: #ECECF0;
+  --thumb: #FFFFFF;
+  --ink: #1D1D1F;
+  --ink-2: #424245;
+  --ink-3: #68686D;
+  --track: rgb(29 29 31 / .06);       /* tonal fill that works on any light surface */
+  --accent: #0071E3;                   /* fills; text on it is white */
+  --accent-text: #0066CC;              /* the accent as text */
+  --accent-soft: #E6F0FB;
+  --on-accent: #FFFFFF;
+  --rec: #FF3B30;                      /* recording dot and button, never text */
+  --rec-text: #C00010;
+  --good: #34C759;
+  --good-text: #1D7D36;
+  --data-1: #E8590C;                   /* chart mark for fillers */
+  --data-2: #5E5CE6;                   /* chart mark for pauses */
+  --shadow-1: 0 1px 2px rgb(0 0 0 / .04), 0 4px 14px rgb(0 0 0 / .06);
+  --shadow-2: 0 2px 8px rgb(0 0 0 / .06), 0 18px 44px rgb(0 0 0 / .14);
+  --f-text: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --r-s: 10px;
+  --r-m: 16px;
+  --r-l: 24px;
+  --r-xl: 32px;
+  /* Names from the first direction, kept so older markup cannot draw a line or load another face */
+  --f-display: var(--f-text);
+  --f-mono: var(--f-text);
+  --line: transparent;
+  --line-strong: transparent;
+  --signal: var(--accent);
+  --signal-text: var(--accent-text);
+  --on-signal: var(--on-accent);
+  --cool: var(--accent-text);
+}
+.s30 {
+  box-sizing: border-box;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 16px/1.5 var(--f-text);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  container-type: inline-size;
+}
+.s30 .is-gray { background: var(--bg); color: var(--ink); }
+.s30.is-white, .s30 .is-white {
+  --bg: #FFFFFF;
+  --surface: #F5F5F7;
+  --surface-2: #E8E8ED;
+  background: var(--bg);
+  color: var(--ink);
+}
+.s30.is-studio, .s30 .is-studio {
+  --bg: #000000;
+  --surface: #1C1C1E;
+  --surface-2: #2C2C2E;
+  --thumb: #636366;
+  --ink: #F5F5F7;
+  --ink-2: #C7C7CC;
+  --ink-3: #A1A1A6;
+  --track: rgb(255 255 255 / .12);
+  --accent-text: #5AAEFF;
+  --accent-soft: rgb(41 151 255 / .16);
+  --rec: #FF453A;
+  --rec-text: #FF7B74;
+  --good-text: #30D158;
+  --data-1: #EA7A2A;
+  --data-2: #7D7AFF;
+  --shadow-1: 0 1px 2px rgb(0 0 0 / .3), 0 4px 14px rgb(0 0 0 / .4);
+  background: var(--bg);
+  color: var(--ink);
+}
+.s30 *, .s30 *::before, .s30 *::after { box-sizing: border-box; }
+.s30 a { color: inherit; }
+.s30 button, .s30 input, .s30 select, .s30 textarea { font: inherit; color: inherit; }
+.s30 :focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 2px; }
+.s30 p, .s30 h1, .s30 h2, .s30 h3, .s30 h4, .s30 ol, .s30 ul, .s30 dl, .s30 dd, .s30 figure { margin: 0; }
+.s30 ol, .s30 ul { padding: 0; list-style: none; }
+
+/* ───────── 2. Type (one family; weight, size and tone do the work) ───────── */
+.s30 .display { font-family: var(--f-text); font-weight: 700; line-height: 1.12; letter-spacing: -.028em; text-wrap: balance; }
+.s30 .d-xxl { font-size: 64px; line-height: 1.02; letter-spacing: -.036em; }
+.s30 .d-xl { font-size: 48px; line-height: 1.05; letter-spacing: -.034em; }
+.s30 .d-l { font-size: 34px; }
+.s30 .d-m { font-size: 27px; line-height: 1.16; letter-spacing: -.024em; }
+.s30 .d-s { font-size: 21px; line-height: 1.24; letter-spacing: -.02em; }
+.s30 .title { font: 600 17px/1.35 var(--f-text); letter-spacing: -.01em; }
+.s30 .lead { font-size: 18px; line-height: 1.5; letter-spacing: -.008em; color: var(--ink-2); }
+.s30 .small { font-size: 14px; line-height: 1.5; }
+.s30 .caption { font-size: 13px; line-height: 1.45; color: var(--ink-3); }
+.s30 .muted { color: var(--ink-2); }
+.s30 .faint { color: var(--ink-3); }
+.s30 .strong { font-weight: 600; color: var(--ink); }
+.s30 .label { font: 600 12.5px/1.3 var(--f-text); letter-spacing: 0; text-transform: none; color: var(--ink-3); }
+.s30 .label.is-ink, .s30 .label.is-signal { color: var(--ink); }
+.s30 .label.is-accent { color: var(--accent-text); }
+.s30 .timecode { font: 600 14px/1 var(--f-text); letter-spacing: 0; }
+/* Be Vietnam Pro has no tabular figures. A clock that counts puts each digit in <b> inside .digits,
+   so every digit takes one equal cell and the time does not jump. */
+.s30 .digits { display: inline-flex; align-items: baseline; }
+.s30 .digits > b { width: .72em; font-weight: inherit; text-align: center; }
+.s30 .num { font-family: var(--f-text); font-weight: 700; line-height: .98; letter-spacing: -.04em; }
+.s30 .script { font-size: 18px; line-height: 1.75; color: var(--ink); text-wrap: pretty; }
+.s30 .script p + p { margin-top: 14px; }
+
+/* ───────── 3. Layout helpers ───────── */
+.s30 .stack { display: flex; flex-direction: column; gap: var(--gap, 12px); }
+.s30 .row { display: flex; align-items: center; gap: var(--gap, 12px); }
+.s30 .row.is-top { align-items: flex-start; }
+.s30 .row.is-base { align-items: baseline; }
+.s30 .between { justify-content: space-between; }
+.s30 .wrap { flex-wrap: wrap; }
+.s30 .grow { flex: 1 1 0; min-width: 0; }
+.s30 .center { text-align: center; }
+.s30 .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap, 12px); }
+.s30 .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap, 12px); }
+.s30 .rule { height: 0; border: 0; margin: 0; background: none; }
+.s30 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+/* Phone screen shell: 390 wide, at least one viewport tall */
+.s30.phone { position: relative; width: 390px; min-height: 844px; display: flex; flex-direction: column; }
+.s30 .screen { flex: 1 1 auto; display: flex; flex-direction: column; gap: var(--gap, 20px); padding: 8px 20px 24px; }
+.s30 .dock { margin-top: auto; padding: 12px 20px 22px; background: color-mix(in srgb, var(--bg) 84%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); display: flex; flex-direction: column; gap: 10px; }
+.s30 .dock.is-sticky { position: sticky; bottom: 0; z-index: 5; }
+
+/* ───────── 4. Brand, app bar, tab bar ───────── */
+.s30 .brand { display: inline-flex; align-items: center; gap: 8px; font: 700 17px/1 var(--f-text); letter-spacing: -.02em; text-transform: none; color: var(--ink); text-decoration: none; white-space: nowrap; }
+.s30 .appbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 0 20px; }
+/* A floating capsule, not a bar with a top line */
+.s30 .tabbar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; gap: 2px; min-height: 64px; margin: auto 16px 16px; padding: 6px; border-radius: 999px; background: color-mix(in srgb, var(--surface) 82%, transparent); box-shadow: var(--shadow-2); -webkit-backdrop-filter: blur(22px) saturate(1.8); backdrop-filter: blur(22px) saturate(1.8); }
+.s30 .tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 52px; border-radius: 999px; font: 600 11px/1 var(--f-text); color: var(--ink-3); text-decoration: none; }
+.s30 .tab.is-active { background: var(--track); color: var(--accent-text); }
+/* Small links keep their look and get a touch area of at least 44px */
+.s30 .appbar a.brand { min-height: 44px; }
+.s30 .appbar a.chip { position: relative; }
+.s30 .appbar a.chip::after { content: ""; position: absolute; inset: -9px -8px; }
+.s30 a.cell::after { content: ""; position: absolute; inset: 0 -3px; }
+
+/* Session header: back link plus the four-step rundown */
+.s30 .sessionbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 0 12px 0 8px; }
+.s30 .rundown { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 0 20px; }
+.s30 .rundown li { display: flex; flex-direction: column; gap: 7px; font: 600 11.5px/1.2 var(--f-text); letter-spacing: 0; text-transform: none; color: var(--ink-3); }
+.s30 .rundown li::before { content: ""; height: 4px; border-radius: 2px; background: var(--track); }
+.s30 .rundown li.is-done::before { background: var(--ink); }
+.s30 .rundown li.is-now { color: var(--ink); }
+.s30 .rundown li.is-now::before { background: var(--accent); }
+
+/* ───────── 5. Controls ───────── */
+.s30 .ic { width: 20px; height: 20px; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.s30 .ic.is-s { width: 16px; height: 16px; }
+.s30 .ic.is-l { width: 24px; height: 24px; }
+.s30 .ic.is-fill { fill: currentColor; stroke: none; }
+
+.s30 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 0 22px; border: 0; border-radius: 999px; background: transparent; color: var(--ink); font: 600 16px/1.2 var(--f-text); letter-spacing: -.005em; text-align: center; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.s30 .btn-air { background: var(--accent); color: var(--on-accent); }
+.s30 .btn-ink { background: var(--ink); color: var(--bg); }
+.s30 .btn-line { background: var(--track); color: var(--ink); }
+.s30 .btn-quiet { padding: 0 12px; color: var(--accent-text); }
+.s30 .btn-lg { min-height: 56px; padding: 0 28px; font-size: 17px; }
+.s30 .btn-sm { min-height: 44px; padding: 0 16px; font-size: 14.5px; }
+.s30 .btn-quiet.btn-sm { padding: 0 12px; }
+.s30 .btn-block { width: 100%; }
+.s30 .btn-icon { width: 44px; min-height: 44px; padding: 0; }
+.s30 .link { color: var(--accent-text); font-weight: 600; text-decoration: none; }
+
+/* The recording dot: brand mark, "not recorded yet" and REC. Never inside a button. */
+.s30 .tally { display: inline-block; width: 8px; height: 8px; flex: 0 0 auto; border-radius: 50%; background: var(--rec); }
+.s30 .tally.is-off { background: color-mix(in srgb, var(--ink) 24%, transparent); }
+.s30 .tally.is-accent { background: var(--accent); }
+.s30 .btn .tally { display: none; }
+
+.s30 .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 0 10px; border: 0; border-radius: 999px; background: var(--track); color: var(--ink-2); font: 600 12px/1 var(--f-text); letter-spacing: 0; text-transform: none; text-decoration: none; white-space: nowrap; }
+.s30 .chip-ink { background: var(--ink); color: var(--bg); }
+.s30 .chip-accent { background: var(--accent-soft); color: var(--accent-text); }
+.s30 .chip-signal { background: color-mix(in srgb, var(--rec) 12%, transparent); color: var(--rec-text); }
+.s30 .chip.chip-over { background: rgb(0 0 0 / .5); color: #FFFFFF; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+
+.s30 .card { padding: 20px; border: 0; border-radius: var(--r-l); background: var(--surface); }
+.s30 .card.is-flat { padding: 0; background: transparent; }
+.s30 .card.is-inset { border-radius: var(--r-m); background: var(--track); }
+.s30 .slate { padding: 22px; border-radius: 28px; }
+.s30.is-studio .slate.is-studio { background: var(--surface); }
+/* The viewfinder corner marks of the first direction are gone; the class stays as a plain block */
+.s30 .frame { background: none; }
+
+/* ───────── 6. The 30 days as tiles ───────── */
+.s30 .strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.s30 .cell { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; aspect-ratio: 1 / 1.14; min-width: 0; border: 0; border-radius: 12px; background: var(--track); color: var(--ink-3); font: 600 13px/1 var(--f-text); font-variant-numeric: tabular-nums; text-decoration: none; }
+.s30 .cell small { font: 600 9px/1 var(--f-text); letter-spacing: 0; text-transform: none; }
+.s30 .cell.is-done { background: var(--ink); color: var(--bg); }
+.s30 .cell.is-today { background: var(--accent); color: #FFFFFF; }
+.s30 .cell.is-today .tally { width: 5px; height: 5px; background: #FFFFFF; }
+.s30 .cell .ic { width: 11px; height: 11px; stroke-width: 3; }
+
+/* ───────── 7. Forms (filled, never outlined) ───────── */
+.s30 .field { display: flex; flex-direction: column; gap: 8px; }
+.s30 .field-label { font: 600 14.5px/1.35 var(--f-text); color: var(--ink); }
+.s30 .hint { font-size: 13px; line-height: 1.5; color: var(--ink-3); }
+.s30 .input { display: block; width: 100%; min-height: 52px; padding: 14px 16px; border: 0; border-radius: 14px; background: var(--surface); color: var(--ink); font: 400 16px/1.5 var(--f-text); }
+.s30 .card .input, .s30 .fold .input { background: var(--track); }
+.s30 .input::placeholder { color: var(--ink-3); opacity: 1; }
+.s30 textarea.input { resize: none; }
+.s30 .option { display: flex; align-items: center; gap: 14px; min-height: 68px; padding: 16px; border: 0; border-radius: 18px; background: var(--surface); color: var(--ink); text-align: left; text-decoration: none; cursor: pointer; }
+.s30 .option.is-on { background: var(--accent-soft); }
+.s30 .option .box { display: grid; place-items: center; width: 24px; height: 24px; flex: 0 0 auto; border: 0; border-radius: 50%; background: var(--track); color: transparent; }
+.s30 .option.is-on .box { background: var(--accent); color: #FFFFFF; }
+.s30 .seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; padding: 3px; border: 0; border-radius: 13px; background: var(--track); }
+.s30 .seg > * { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 10px; border: 0; border-radius: 10px; background: transparent; color: var(--ink-2); font: 600 14px/1.2 var(--f-text); text-decoration: none; cursor: pointer; }
+/* The segment looks 40px tall; its touch area fills the whole 46px track */
+.s30 .seg > *::after { content: ""; position: absolute; inset: -3px -1px; }
+.s30 .seg > .is-on { background: var(--thumb); color: var(--ink); box-shadow: var(--shadow-1); }
+/* A segmented control whose thumb slides. Put <span class="seg-thumb"> first, add "is-slide" with a layout
+   class ("is-2-3" for two unequal options, "is-3" for three equal ones) and "at-0", "at-1"... for the choice. */
+.s30 .seg.is-slide { position: relative; }
+.s30 .seg.is-slide > .seg-thumb { position: absolute; z-index: 0; top: 3px; bottom: 3px; left: calc(3px + (100% - 6px - var(--gaps, 1) * 2px) * var(--start, 0) + var(--i, 0) * 2px); width: calc((100% - 6px - var(--gaps, 1) * 2px) * var(--span, .5)); min-height: 0; padding: 0; border-radius: 10px; background: var(--thumb); box-shadow: var(--shadow-1); pointer-events: none; transition: left .34s cubic-bezier(.3, .7, .2, 1), width .34s cubic-bezier(.3, .7, .2, 1); }
+.s30 .seg.is-slide > .seg-thumb::after { content: none; }
+.s30 .seg.is-slide > :not(.seg-thumb) { z-index: 1; transition: color .2s ease; }
+.s30 .seg.is-slide > .is-on { background: transparent; box-shadow: none; }
+.s30 .seg.is-slide.is-2-3 { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); --gaps: 1; }
+.s30 .seg.is-slide.is-2-3.at-0 { --start: 0; --span: .4; --i: 0; }
+.s30 .seg.is-slide.is-2-3.at-1 { --start: .4; --span: .6; --i: 1; }
+.s30 .seg.is-slide.is-3 { --gaps: 2; --span: .333333; }
+.s30 .seg.is-slide.is-3.at-0 { --start: 0; --i: 0; }
+.s30 .seg.is-slide.is-3.at-1 { --start: .333333; --i: 1; }
+.s30 .seg.is-slide.is-3.at-2 { --start: .666667; --i: 2; }
+/* Two values that swap in place: both faces share one grid cell; the one going out slides away and fades. */
+.s30 .swap { display: grid; }
+.s30 .swap > * { grid-area: 1 / 1; transition: opacity .22s ease, transform .38s cubic-bezier(.2, .8, .2, 1), visibility 0s; }
+.s30 .swap > .is-out { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .22s ease, transform .38s cubic-bezier(.2, .8, .2, 1), visibility 0s linear .38s; }
+.s30 .swap > .is-out.is-up { transform: translateY(-45%); }
+.s30 .swap > .is-out.is-down { transform: translateY(45%); }
+@media (prefers-reduced-motion: reduce) {
+  .s30 .seg.is-slide > .seg-thumb, .s30 .swap > * { transition: none; }
+}
+.s30 .switch { display: inline-flex; align-items: center; width: 51px; height: 31px; flex: 0 0 auto; padding: 2px; border-radius: 999px; background: color-mix(in srgb, var(--ink) 18%, transparent); }
+.s30 .switch::after { content: ""; width: 27px; height: 27px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 2px 6px rgb(0 0 0 / .2); }
+.s30 .switch.is-on { justify-content: flex-end; background: var(--good); }
+.s30 .scale { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.s30 .scale > * { display: grid; place-items: center; min-height: 48px; padding: 0; border: 0; border-radius: 12px; background: var(--surface); color: var(--ink); font: 600 16px/1 var(--f-text); font-variant-numeric: tabular-nums; cursor: pointer; }
+.s30 .scale > .is-on { background: var(--accent); color: #FFFFFF; }
+.s30 .card .scale > :not(.is-on) { background: var(--track); }
+.s30 .otp { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.s30 .otp > * { display: grid; place-items: center; min-height: 60px; border: 0; border-radius: 14px; background: var(--surface); font: 600 24px/1 var(--f-text); font-variant-numeric: tabular-nums; }
+/* The box being typed in: a tint and a caret, never a ring */
+.s30 .otp > .is-on { background: linear-gradient(var(--accent), var(--accent)) center / 2px 26px no-repeat, var(--accent-soft); }
+
+/* ───────── 8. Camera, teleprompter, playback ───────── */
+.s30 .cam { position: relative; overflow: hidden; border-radius: 22px; background: #1C1C1E; color: #F5F5F7; }
+.s30 .cam-fig { position: absolute; inset: 0; width: 100%; height: 100%; fill: #3A3A3C; }
+.s30 .cam > .over { position: absolute; z-index: 2; }
+.s30 .prompter { padding: 16px 18px 18px; border-radius: 20px; background: rgb(0 0 0 / .5); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); color: #FFFFFF; font: 600 24px/1.42 var(--f-text); letter-spacing: -.012em; text-wrap: pretty; }
+.s30 .prompter .said { color: rgb(255 255 255 / .5); }
+.s30 .prompter .now { padding: 1px 6px; margin: 0 -3px; border-radius: 8px; background: rgb(255 255 255 / .22); text-decoration: none; }
+/* The record button is a solid white disc with a red core, never a ring */
+.s30 .recbtn { display: grid; place-items: center; width: 76px; height: 76px; flex: 0 0 auto; padding: 0; border: 0; border-radius: 50%; background: #FFFFFF; text-decoration: none; cursor: pointer; }
+.s30 .recbtn::after { content: ""; width: 54px; height: 54px; border-radius: 50%; background: var(--rec); }
+.s30 .recbtn.is-live::after { width: 28px; height: 28px; border-radius: 8px; }
+.s30 .wave { display: block; width: 100%; height: 28px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; }
+.s30 .wave path { vector-effect: non-scaling-stroke; }
+.s30 .playbtn { display: grid; place-items: center; width: 64px; height: 64px; border: 0; border-radius: 50%; background: rgb(0 0 0 / .45); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); color: #FFFFFF; cursor: pointer; }
+
+/* Marked timeline: fillers are short pills, long pauses are blocks */
+.s30 .tl { position: relative; height: 36px; }
+.s30 .tl-track { position: absolute; left: 0; right: 0; top: 15px; height: 6px; border-radius: 3px; background: var(--track); }
+.s30 .tl-played { position: absolute; left: 0; top: 15px; height: 6px; border-radius: 3px; background: var(--ink); }
+.s30 .tl-head { position: absolute; top: 8px; width: 6px; height: 20px; margin-left: -3px; border-radius: 3px; background: var(--ink); }
+.s30 .mk-filler { position: absolute; top: 6px; width: 6px; height: 24px; margin-left: -3px; border-radius: 3px; background: var(--data-1); box-shadow: 0 0 0 2px var(--surface); }
+.s30 .mk-pause { position: absolute; top: 11px; height: 14px; min-width: 8px; border-radius: 4px; background: var(--data-2); box-shadow: 0 0 0 2px var(--surface); }
+.s30 .key { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); }
+.s30 .key::before { content: ""; width: 6px; height: 14px; border-radius: 3px; background: var(--data-1); }
+.s30 .key.is-pause::before { width: 12px; height: 10px; border-radius: 4px; background: var(--data-2); }
+.s30 .moment { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border: 0; border-radius: 14px; background: var(--surface); color: var(--ink); font-size: 14px; text-decoration: none; cursor: pointer; }
+.s30 .card .moment { background: var(--track); }
+.s30 button.moment, .s30 a.moment { width: 100%; padding: 8px 14px; line-height: 1.35; text-align: left; }
+.s30 .moment .timecode { min-width: 45px; color: var(--ink-3); }
+.s30 .moment::before { content: ""; width: 6px; height: 16px; flex: 0 0 auto; margin: 0 2px; border-radius: 3px; background: var(--data-1); }
+.s30 .moment.is-pause::before { width: 10px; height: 10px; margin: 0; border-radius: 4px; background: var(--data-2); }
+
+/* ───────── 9. Numbers and charts ───────── */
+.s30 .stat { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.s30 .stat-value { font: 700 28px/1.05 var(--f-text); letter-spacing: -.025em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.s30 .stat-value small { font: 500 13px/1 var(--f-text); letter-spacing: 0; color: var(--ink-3); }
+.s30 .stat-note { font-size: 13px; line-height: 1.4; color: var(--ink-2); }
+.s30 .meter { height: 6px; overflow: hidden; border-radius: 3px; background: var(--track); }
+.s30 .meter > i { display: block; height: 100%; border-radius: 3px; background: var(--ink); }
+.s30 .gauge { position: relative; height: 22px; }
+.s30 .gauge-track { position: absolute; left: 0; right: 0; top: 8px; height: 6px; border-radius: 3px; background: var(--track); }
+.s30 .gauge-zone { position: absolute; top: 8px; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 26%, transparent); }
+.s30 .gauge-dot { position: absolute; top: 2px; width: 18px; height: 18px; margin-left: -9px; border: 0; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 3px var(--surface); }
+/* Charts carry no grid or axis lines: tick labels and the marks are enough. A target is a soft track
+   at its level, the same shape as the meter and gauge tracks, never a thin or dotted line. */
+.s30 .chart { display: block; width: 100%; height: auto; overflow: visible; }
+.s30 .ch-grid, .s30 .ch-axis { stroke: none; }
+.s30 .ch-target { fill: color-mix(in srgb, var(--ink) 13%, transparent); }
+.s30 .ch-line { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.s30 .ch-dot { fill: var(--ink); stroke: var(--surface); stroke-width: 2; }
+.s30 .ch-dot.is-now { fill: var(--accent); }
+.s30 .ch-bar { fill: var(--ink); }
+.s30 .ch-bar.is-now { fill: var(--accent); }
+.s30 .ch-tick { fill: var(--ink-3); font: 500 10.5px var(--f-text); }
+.s30 .ch-value { fill: var(--ink); font: 600 12px var(--f-text); }
+
+/* ───────── 10. Lists and folds (separate tiles, never ruled rows) ───────── */
+.s30 .list { display: flex; flex-direction: column; gap: 2px; }
+.s30 .list > * { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 12px 16px; border: 0; border-radius: 6px; background: var(--surface); color: var(--ink); text-decoration: none; }
+.s30 .list > *:first-child { border-top-left-radius: 18px; border-top-right-radius: 18px; }
+.s30 .list > *:last-child { border-bottom-left-radius: 18px; border-bottom-right-radius: 18px; }
+.s30 .fold { padding: 0 18px; border: 0; border-radius: 18px; background: var(--surface); }
+.s30 .fold + .fold { margin-top: 8px; }
+.s30 .fold > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 58px; padding: 10px 0; cursor: pointer; list-style: none; font-weight: 600; text-wrap: balance; }
+.s30 .fold > summary::-webkit-details-marker { display: none; }
+.s30 .fold[open] > summary > .ic:last-child { transform: rotate(180deg); }
+.s30 .fold > .fold-body { padding: 0 0 18px; }
+.s30 .index { display: grid; place-items: center; width: 26px; height: 26px; flex: 0 0 auto; border-radius: 50%; background: var(--ink); color: var(--bg); font: 600 12.5px/1 var(--f-text); }
+.s30 .quote { padding: 10px 14px; border: 0; border-radius: 12px; background: var(--track); color: var(--ink-2); font-size: 14.5px; line-height: 1.55; }
+.s30 .notice { display: flex; gap: 10px; padding: 14px 16px; border: 0; border-radius: 16px; background: var(--track); font-size: 14px; line-height: 1.5; color: var(--ink-2); }
+.s30 .avatar { display: grid; place-items: center; width: 52px; height: 52px; flex: 0 0 auto; border-radius: 50%; background: var(--ink); color: var(--bg); font: 600 18px/1 var(--f-text); letter-spacing: -.02em; }
+
+/* Actions on a list item sit behind a quiet three-dot button. It opens a dialog of choices,
+   and a choice that cannot be undone asks once more. Both dialogs use .confirm */
+.s30 .more { color: var(--ink-3); }
+.s30 .confirm { position: absolute; inset: 0; z-index: 30; display: flex; align-items: flex-end; justify-content: center; padding: 12px; background: rgb(0 0 0 / .44); }
+.s30 .confirm.is-center { align-items: center; padding: 24px; }
+.s30 .confirm-tile { display: flex; flex-direction: column; gap: 20px; width: 100%; max-width: 440px; padding: 26px 22px 22px; border-radius: 32px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow-2); }

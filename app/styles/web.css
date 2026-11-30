@@ -1,0 +1,146 @@
+/* 30speaks.app — marketing pages (landing, pricing) and wide app screens, clean modern direction.
+   No borders and no rules: bands alternate white, light gray and black; content sits in rounded tiles.
+   Layout responds to the width of the .s30 root (a size container), so the same markup lays out
+   for a 1440 desktop frame and a 390 phone frame. */
+
+.s30 .w-wrap { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 32px; }
+.s30 .w-band { padding: 120px 0; }
+.s30 .w-band.is-tight { padding: 72px 0; }
+.s30 .w-h1 { font-size: clamp(42px, 6.2cqw, 88px); line-height: 1.05; letter-spacing: -.04em; }
+.s30 .w-h2 { font-size: clamp(31px, 4cqw, 56px); line-height: 1.08; letter-spacing: -.036em; }
+.s30 .w-h3 { font-size: clamp(21px, 1.9cqw, 26px); line-height: 1.2; font-weight: 700; letter-spacing: -.022em; }
+.s30 .w-lead { max-width: 33em; font-size: clamp(18px, 1.55cqw, 22px); line-height: 1.45; letter-spacing: -.01em; color: var(--ink-3); }
+.s30 .w-tone { color: var(--ink-3); }
+.s30 .w-head { display: flex; flex-direction: column; gap: 16px; max-width: 800px; margin-bottom: 56px; }
+.s30 .w-head.is-center { align-items: center; margin-left: auto; margin-right: auto; text-align: center; }
+
+/* Navigation */
+.s30 .w-nav { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 64px; }
+.s30 .w-nav-links { display: flex; align-items: center; gap: 36px; }
+.s30 .w-nav-links a { font-size: 14px; font-weight: 500; color: var(--ink-2); text-decoration: none; }
+.s30 .w-nav-links a[aria-current="page"] { color: var(--ink); font-weight: 700; }
+.s30 .w-nav-actions { display: flex; align-items: center; gap: 4px; }
+
+/* Hero: centered copy, then one large black stage */
+.s30 .w-hero { display: flex; flex-direction: column; align-items: center; gap: 26px; padding: 64px 0 0; text-align: center; }
+.s30 .w-hero-title { max-width: 12.5em; }
+.s30 .w-facts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 28px; font-size: 14px; color: var(--ink-3); }
+.s30 .w-facts li { display: inline-flex; align-items: center; gap: 7px; }
+.s30 .w-stage { position: relative; width: min(100%, 940px); margin: 30px auto 0; text-align: left; }
+.s30 .w-monitor { padding: 18px; border-radius: 40px; }
+.s30 .w-cam { aspect-ratio: 16 / 9; border-radius: 26px; }
+.s30 .w-cam-fig { inset: auto 0 0 0; height: 66%; }
+.s30 .w-cam-top { left: 20px; right: 20px; top: 20px; }
+.s30 .w-cam-prompter { left: 17%; right: 17%; top: 70px; font-size: 26px; }
+.s30 .w-cam-bottom { left: 20px; right: 20px; bottom: 20px; gap: 14px; color: #FFFFFF; }
+.s30 .w-note { position: absolute; right: -36px; bottom: 56px; z-index: 3; display: flex; flex-direction: column; gap: 8px; width: 330px; padding: 22px 24px; border-radius: 26px; background: #FFFFFF; color: #1D1D1F; box-shadow: var(--shadow-2); }
+
+/* Audiences */
+.s30 .w-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.s30 .w-tab { display: inline-flex; align-items: center; min-height: 46px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--surface); color: var(--ink-2); font: 600 15px/1.2 var(--f-text); cursor: pointer; }
+.s30 .w-tab.is-on { background: var(--ink); color: var(--bg); }
+.s30 .w-sheet { display: flex; flex-direction: column; gap: 18px; max-width: 840px; margin: 32px auto 0; padding: 48px; border-radius: var(--r-xl); background: var(--surface); }
+
+/* One session in three tiles */
+.s30 .w-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.s30 .w-step { display: flex; flex-direction: column; gap: 14px; padding: 28px; border-radius: 28px; background: var(--surface); }
+.s30 .w-step-art { display: flex; flex-direction: column; justify-content: center; gap: 12px; min-height: 184px; margin-bottom: 6px; padding: 22px; border-radius: 20px; background: #FFFFFF; }
+.s30 .w-step-art.is-studio { background: #000000; }
+
+/* The 30 days */
+.s30 .w-weeks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.s30 .w-week { display: flex; flex-direction: column; gap: 16px; padding: 28px; border-radius: 28px; background: var(--surface); }
+.s30 .w-week .strip { gap: 8px; }
+.s30 .w-week .cell { border-radius: 14px; font-size: 15px; }
+
+/* Two-column feature, tiles, placeholder */
+.s30 .w-duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 72px; align-items: center; }
+.s30 .w-points { display: flex; flex-direction: column; gap: 20px; }
+.s30 .w-points li { display: flex; gap: 14px; align-items: flex-start; font-size: 17px; line-height: 1.5; color: var(--ink-2); }
+.s30 .w-points .ic { margin-top: 3px; color: var(--accent-text); }
+.s30 .w-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.s30 .w-tile { display: flex; flex-direction: column; gap: 10px; padding: 30px; border-radius: 28px; background: var(--surface); }
+.s30 .w-proof { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.s30 .w-proof-cam { aspect-ratio: 4 / 3; border-radius: var(--r-xl); }
+.s30 .w-placeholder { display: grid; place-items: center; gap: 12px; min-height: 300px; padding: 48px; border-radius: var(--r-xl); background: var(--surface); text-align: center; }
+
+/* Plans */
+.s30 .w-plans { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: stretch; }
+.s30 .w-plan { display: flex; flex-direction: column; gap: 24px; padding: 40px; border-radius: var(--r-xl); background: var(--surface); }
+.s30 .w-price { font-size: clamp(42px, 4.6cqw, 64px); line-height: 1; letter-spacing: -.04em; }
+.s30 .w-list { display: flex; flex-direction: column; gap: 12px; }
+.s30 .w-list li { display: flex; gap: 12px; align-items: flex-start; line-height: 1.5; }
+.s30 .w-list .ic { margin-top: 2px; color: var(--accent-text); }
+/* Comparison without rules: every row is its own rounded tile */
+.s30 .w-table { width: 100%; border-collapse: separate; border-spacing: 0 6px; font-size: 16px; }
+.s30 .w-table th, .s30 .w-table td { padding: 18px 22px; background: var(--surface); text-align: left; vertical-align: middle; line-height: 1.4; }
+.s30 .w-table thead th { padding-top: 0; padding-bottom: 6px; background: transparent; font: 600 13px/1.3 var(--f-text); color: var(--ink-3); }
+.s30 .w-table tbody th { border-radius: 16px 0 0 16px; font-weight: 500; color: var(--ink); }
+.s30 .w-table tbody td { color: var(--ink-2); }
+.s30 .w-table tbody td:last-child { border-radius: 0 16px 16px 0; font-weight: 600; color: var(--ink); }
+
+/* Questions, final call, footer */
+.s30 .w-faq { display: grid; grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr); gap: 56px; align-items: start; }
+.s30 .w-faq .fold { padding: 0 24px; border-radius: 22px; }
+.s30 .w-faq .fold > summary { min-height: 68px; font-size: 18px; letter-spacing: -.01em; }
+.s30 .w-faq .fold-body { max-width: 40em; padding-bottom: 22px; color: var(--ink-2); }
+.s30 .w-final { display: flex; flex-direction: column; align-items: center; gap: 24px; padding: 96px 32px; border-radius: 40px; text-align: center; }
+.s30 .w-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; padding: 32px 0 44px; font-size: 13px; color: var(--ink-3); }
+.s30 .w-footer nav { display: flex; gap: 24px; }
+.s30 .w-footer nav a { text-decoration: none; }
+
+/* Wide app shell (desktop screens of the product) */
+.s30 .a-top { display: flex; align-items: center; gap: 32px; min-height: 68px; padding: 0 32px; }
+.s30 .a-tabs { display: flex; align-items: center; gap: 4px; flex: 1 1 auto; }
+.s30 .a-tabs a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border-radius: 999px; font-size: 15px; font-weight: 600; color: var(--ink-3); text-decoration: none; }
+.s30 .a-tabs a.is-active { background: var(--track); color: var(--accent-text); }
+.s30 .a-top a.chip { position: relative; }
+.s30 .a-top a.chip::after { content: ""; position: absolute; inset: -9px -8px; }
+.s30 .a-main { width: 100%; max-width: 1240px; margin: 0 auto; padding: 16px 32px 56px; }
+.s30 .a-cols { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+/* The black journey tile of the wide app pages: as tall as its content */
+.s30 .a-tile { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 40px; padding: 40px; border-radius: 32px; }
+.s30 .a-tile-title { padding-right: 36px; font-size: clamp(34px, 3.6cqw, 52px); line-height: 1.06; letter-spacing: -.036em; }
+.s30 .a-tile-go { align-self: flex-start; min-width: 280px; }
+.s30 .a-tile-more { position: absolute; top: 20px; right: 20px; }
+
+/* ───────── Narrow layouts ───────── */
+@container (max-width: 900px) {
+  .s30 .w-wrap { padding: 0 20px; }
+  .s30 .w-band { padding: 72px 0; }
+  .s30 .w-band.is-tight { padding: 48px 0; }
+  .s30 .w-head { margin-bottom: 36px; }
+  .s30 .w-nav { gap: 8px; min-height: 56px; }
+  .s30 .w-nav .brand { font-size: 16px; }
+  .s30 .w-nav-actions .btn-sm { padding: 0 12px; font-size: 14px; }
+  .s30 .w-nav-links, .s30 .w-nav .is-wide { display: none; }
+  .s30 .w-hero { gap: 22px; padding-top: 36px; }
+  .s30 .w-monitor { padding: 10px; border-radius: 30px; }
+  .s30 .w-cam { aspect-ratio: 4 / 4.9; border-radius: 22px; }
+  .s30 .w-cam-fig { height: 56%; }
+  .s30 .w-cam-top { left: 12px; right: 12px; top: 12px; }
+  .s30 .w-cam-prompter { left: 12px; right: 12px; top: 52px; font-size: 19px; }
+  .s30 .w-cam-bottom { left: 12px; right: 12px; bottom: 12px; }
+  .s30 .w-note { position: relative; right: auto; bottom: auto; width: auto; margin: -28px 14px 0; }
+  .s30 .w-sheet { margin-top: 24px; padding: 28px 22px; border-radius: 28px; }
+  .s30 .w-steps, .s30 .w-trio, .s30 .w-plans, .s30 .w-weeks, .s30 .w-proof { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .s30 .w-proof-cam { border-radius: 24px; }
+  .s30 .w-step, .s30 .w-week, .s30 .w-tile { padding: 22px; border-radius: 24px; }
+  .s30 .w-week .strip { gap: 6px; }
+  .s30 .w-week .cell { font-size: 13px; }
+  .s30 .w-duo, .s30 .w-faq { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .s30 .w-plan { padding: 28px 22px; border-radius: 28px; }
+  .s30 .w-plan .btn-lg { padding: 0 16px; font-size: 15px; }
+  .s30 .w-table { font-size: 14px; }
+  .s30 .w-table th, .s30 .w-table td { padding: 14px 12px; }
+  .s30 .w-final { padding: 64px 22px; border-radius: 32px; }
+  .s30 .a-top { flex-wrap: wrap; gap: 0 16px; min-height: 56px; padding: 0 16px; }
+  .s30 .a-top .brand { flex: 1 1 auto; min-height: 56px; }
+  .s30 .a-tabs { order: 3; flex: 1 0 100%; justify-content: space-between; padding-bottom: 8px; }
+  .s30 .a-tabs a { padding: 0 12px; }
+  .s30 .a-main { padding: 12px 16px 40px; }
+  .s30 .a-cols { grid-template-columns: minmax(0, 1fr); }
+  .s30 .a-tile { gap: 28px; padding: 26px 22px 22px; border-radius: 28px; }
+  .s30 .a-tile-go { align-self: stretch; min-width: 0; }
+  .s30 .a-tile-more { top: 10px; right: 10px; }
+}

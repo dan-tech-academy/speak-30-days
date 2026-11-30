@@ -1,0 +1,10 @@
+/* Rules of the Progress.dc.html artboard. */
+.s30 .pg-hide{display:none}
+.s30 .pg-chart{display:flex;flex-direction:column;gap:10px;padding:18px 18px 12px}
+.s30 .pg-name{font:600 15px/1.35 var(--f-text);letter-spacing:-.005em}
+.s30 .pg-end{text-anchor:end}
+.s30 .pg-mid{text-anchor:middle}
+.s30 .pg-total{padding:16px 12px;border-radius:20px}
+.s30 .chart text{font-variant-numeric:tabular-nums}
+.s30 .notice .link{position:relative}
+.s30 .notice .link::after{content:"";position:absolute;inset:-13px -8px}
