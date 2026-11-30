@@ -1,6 +1,6 @@
 import type { ShareCardView } from "@/lib/journeys";
 import { ArrowRightIcon } from "./ui/icons";
-import { perMinute, rating } from "./journeys-share";
+import { perMinute, rating, shareCardSize } from "./journeys-share";
 
 /** How the arrow between two figures reads aloud: "down to" or "up to", plain "to" when they are equal. */
 function direction(first: number | null, last: number | null): string {
@@ -9,23 +9,27 @@ function direction(first: number | null, last: number | null): string {
 }
 
 /**
- * ShareCard: the 1080 by 1350 card of a finished journey. It is the page `/journeys/<id>/share-card`,
- * the preview in the share card sheet of Complete, and what "Save image" draws (journeys-share-image.ts).
+ * ShareCard: the 1080 by 1350 card of a finished journey, and ShareCardLong for 60 and 90 days. It is the
+ * page `/journeys/<id>/share-card`, the preview in the share card sheet of Complete, and what "Save image"
+ * draws (journeys-share-image.ts).
  */
 export function ShareCardScreen({ view }: { view: ShareCardView }) {
   const { journey } = view;
   const days = journey.days;
   const recorded = view.recorded_days === days ? `all ${days}` : `${view.recorded_days} of ${days}`;
+  // A long journey's title and tiles carry its size class; the 30-day card's markup has none.
+  const size = shareCardSize(days);
+  const sized = (classes: string) => (size ? `${classes} ${size}` : classes);
   return (
     <div className="s30 is-studio" style={{ width: "1080px", height: "1350px", padding: "72px 72px 64px", display: "flex", flexDirection: "column" }}>
       <header className="row">
         <span className="brand" style={{ gap: "16px", fontSize: "40px" }}><span className="tally" style={{ width: "18px", height: "18px" }}></span>30speaks.app</span>
       </header>
 
-      <p className="num sc-num" style={{ marginTop: "84px" }}>{view.recorded_days}<span>{`/${days}`}</span></p>
+      <p className={sized("num sc-num")} style={{ marginTop: "84px" }}>{view.recorded_days}<span className={size ? "sc-of" : undefined}>{`/${days}`}</span></p>
       {view.name && <p className="display sc-name" style={{ marginTop: "56px" }}>{view.name}</p>}
 
-      <div className="sc-sheet" style={{ marginTop: "auto" }} role="img" aria-label={`${days} day tiles, ${recorded} days recorded`}>
+      <div className={sized("sc-sheet")} style={{ marginTop: "auto" }} role="img" aria-label={`${days} day tiles, ${recorded} days recorded`}>
         {Array.from({ length: days }, (_, index) => (
           <span key={index} className={index === days - 1 ? "cell is-last" : "cell"} aria-hidden="true">{index + 1}</span>
         ))}
