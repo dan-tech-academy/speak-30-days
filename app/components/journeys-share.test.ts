@@ -1,7 +1,33 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { CompleteView } from "@/lib/journeys";
-import { perMinute, rating, shareCardDescription, shareCardFileName, shareCardOf } from "./journeys-share";
+import { JOURNEY_DAYS } from "@/lib/journey-rules";
+import {
+  perMinute, rating, shareCardDescription, shareCardFileName, shareCardOf, shareCardSize, type ShareCardSize,
+} from "./journeys-share";
 import { cornerRadii, graphemes } from "./journeys-share-image";
+
+/** The rules of ShareCard and ShareCardLong, as the app loads them (app/styles/screens/). */
+const CARD_CSS = ["share-card.css", "share-card-long.css"]
+  .map((file) => readFileSync(new URL(`../styles/screens/${file}`, import.meta.url), "utf8"))
+  .join("\n");
+
+/** The declarations of the last rule for exactly this selector, as the cascade applies the later one. */
+function declarations(selector: string): string {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const rules = Array.from(CARD_CSS.matchAll(new RegExp(`^${escaped}\\{([^}]*)\\}`, "gm")), (match) => match[1]);
+  const last = rules.at(-1);
+  if (last === undefined) throw new Error(`No rule for ${selector}`);
+  return last;
+}
+
+/** The tile columns and the title size a card of this size class gets. */
+function cardLayout(size: ShareCardSize | null): { columns: number; title: number } {
+  const suffix = size ? `.${size}` : "";
+  const columns = /grid-template-columns:repeat\((\d+),/.exec(declarations(`.s30 .sc-sheet${suffix}`))?.[1];
+  const title = /font-size:(\d+)px/.exec(declarations(`.s30 .sc-num${suffix}`))?.[1];
+  return { columns: Number(columns), title: Number(title) };
+}
 
 /** The finished journey of the design's sample content (Complete, ShareCard). */
 function complete(overrides: Partial<CompleteView> = {}): CompleteView {
@@ -63,6 +89,36 @@ describe("shareCardDescription", () => {
     expect(shareCardDescription(card)).toBe(
       "Share card: 60 of 60 days, 1 minute on camera, filler words a minute – to 0.5, confidence 3 to –",
     );
+  });
+});
+
+describe("the card's layout for each journey length", () => {
+  it("keeps the 30-day card as drawn and gives longer journeys ShareCardLong's size classes", () => {
+    expect(shareCardSize(30)).toBeNull();
+    expect(shareCardSize(60)).toBe("is-60");
+    expect(shareCardSize(90)).toBe("is-90");
+  });
+
+  it("puts the days in rows of 10, 15 or 18, every row full, so the facts and footer keep their place", () => {
+    const rows = JOURNEY_DAYS.map((days) => {
+      const { columns } = cardLayout(shareCardSize(days));
+      return { days, columns, rows: days / columns };
+    });
+    expect(rows).toEqual([
+      { days: 30, columns: 10, rows: 3 },
+      { days: 60, columns: 15, rows: 4 },
+      { days: 90, columns: 18, rows: 5 },
+    ]);
+  });
+
+  it("sets the title at 321 px for 30 days, 314 px for 60 and 312 px for 90", () => {
+    expect(JOURNEY_DAYS.map((days) => cardLayout(shareCardSize(days)).title)).toEqual([321, 314, 312]);
+  });
+
+  it("gives a length between the three the next larger layout, which holds it", () => {
+    expect(shareCardSize(1)).toBeNull();
+    expect(shareCardSize(31)).toBe("is-60");
+    expect(shareCardSize(61)).toBe("is-90");
   });
 });
 
