@@ -1,0 +1,5 @@
+/* Rules of the DayDetail.dc.html artboard. */
+.s30 .dd-take{display:flex;align-items:center;gap:14px;width:100%;padding:10px 18px 10px 10px;border:0;border-radius:24px;background:var(--surface);color:var(--ink);text-align:left;cursor:pointer}
+.s30 .dd-name{font:600 15px/1.35 var(--f-text);font-variant-numeric:tabular-nums}
+.s30 .dd-time{font-variant-numeric:tabular-nums}
+.s30 .dd-acts .btn-quiet{padding:0 12px}

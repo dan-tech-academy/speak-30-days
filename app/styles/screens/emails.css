@@ -1,0 +1,9 @@
+/* Rules of the Emails.dc.html artboard. */
+.s30 .em{display:flex;flex-direction:column;gap:8px}
+.s30 .em-head{display:flex;flex-direction:column;gap:14px;padding:18px 20px;border-radius:24px;background:var(--surface)}
+.s30 .em-mark{display:grid;place-items:center;width:40px;height:40px;flex:0 0 auto;border-radius:50%;background:var(--ink)}
+.s30 .em-subject{font:600 17px/1.35 var(--f-text);letter-spacing:-.01em}
+.s30 .em-time{font-variant-numeric:tabular-nums}
+.s30 .em-card{display:flex;flex-direction:column;gap:20px;padding:24px;border-radius:28px;background:var(--surface)}
+.s30 .em-link{display:inline-flex;align-items:center;min-height:44px}
+.s30 .em-code{padding:30px 16px;border-radius:20px;background:var(--track);color:var(--ink);font:700 42px/1 var(--f-text);font-variant-numeric:tabular-nums;letter-spacing:.02em;text-align:center}

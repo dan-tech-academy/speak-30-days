@@ -1,3 +1,5 @@
+/* Icons of the previous design, kept only for screens that are not ported yet. Ported screens use
+   the canvas icon set in ./ui/icons.tsx; delete this file with its last caller. */
 import type { ReactNode } from "react";
 
 type IconProps = { size?: number; className?: string };

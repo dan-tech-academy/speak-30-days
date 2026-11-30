@@ -5,10 +5,10 @@ import { useState } from "react";
 import type { CoachingStatus, ViewerSummary } from "@/lib/practice-data";
 import { fromPersonaDraft, toPersonaDraft, type Persona, type PersonaDraft } from "@/lib/persona";
 import { formatBytes, languageName } from "@/lib/format";
-import { useLocale, useSetLocale, useT } from "./app-providers";
+import { useLocale, useT } from "./app-providers";
 import { useConfirm } from "./confirm-dialog";
 import { PersonaFields } from "./persona-fields";
-import { BellIcon, GlobeIcon, LogoutIcon, ScrollTextIcon, SparkleIcon, UserIcon } from "./icons";
+import { BellIcon, LogoutIcon, ScrollTextIcon, SparkleIcon, UserIcon } from "./icons";
 
 type PlanSummary = { language: string; start_date: string; completed: number; total: number } | null;
 
@@ -27,7 +27,6 @@ export function Account({
 }) {
   const t = useT();
   const locale = useLocale();
-  const setLocale = useSetLocale();
   const confirm = useConfirm();
   const [reminderEnabled, setReminderEnabled] = useState(viewer.reminder_enabled);
   const [reminderHour, setReminderHour] = useState(viewer.reminder_hour);
@@ -147,20 +146,6 @@ export function Account({
           </select>
         </div>
         <p className={`save-status${reminderState === "error" ? " is-error" : ""}`} role="status">{statusText(reminderState)}</p>
-      </section>
-
-      <section className="card card-pad account-section" aria-labelledby="language-title">
-        <div className="account-section-head">
-          <span className="account-icon"><GlobeIcon size={19} /></span>
-          <div>
-            <h2 id="language-title" className="card-title">{t("Ngôn ngữ giao diện", "Interface language")}</h2>
-            <p className="muted">{t("Áp dụng cho giao diện và nhận xét AI. Ngôn ngữ kịch bản thuộc về từng lộ trình.", "Applies to the interface and AI feedback. Script language belongs to each plan.")}</p>
-          </div>
-        </div>
-        <div className="segmented" role="group" aria-label={t("Ngôn ngữ giao diện", "Interface language")}>
-          <button type="button" aria-pressed={locale === "vi"} onClick={() => setLocale("vi")}>Tiếng Việt</button>
-          <button type="button" aria-pressed={locale === "en"} onClick={() => setLocale("en")}>English</button>
-        </div>
       </section>
 
       <section className="card card-pad account-section" aria-labelledby="profile-title">

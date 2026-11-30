@@ -1,0 +1,34 @@
+/* Rules of the DeskStudio.dc.html artboard. */
+.s30 .st-shell{display:flex;flex-direction:column;min-height:900px}
+.s30 .st-top{display:flex;align-items:center;gap:32px;min-height:68px;padding:0 24px}
+.s30 .st-top .rundown{flex:1 1 auto;max-width:520px;margin:0 auto;padding:0}
+.s30 .st-body{flex:1 1 auto;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;padding:4px 24px 24px}
+.s30 .st-stage{min-height:520px;border-radius:32px}
+.s30 .st-stage .st-prompter{left:13%;right:13%;top:28px;padding:22px 30px 26px;border-radius:26px;font-size:30px;line-height:1.4}
+.s30 .st-stage .st-prompter .said{color:rgb(255 255 255 / .5)}
+.s30 .st-stage .st-live{left:24px;right:24px;bottom:24px;--gap:16px;color:#F5F5F7}
+.s30 .st-live .wave{color:var(--ink-2)}
+.s30 .st-rail{display:flex;flex-direction:column;gap:26px;padding:28px;border-radius:32px;background:var(--surface)}
+.s30 .st-clock{font-size:72px}
+.s30 .st-target{font-size:20px}
+.s30 .st-rail .recbtn{text-decoration:none}
+.s30 .st-stop{margin:auto}
+.s30 .st-sets{display:flex;flex-direction:column;gap:6px}
+.s30 .st-set{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;padding:8px 8px 8px 18px;border-radius:18px;background:var(--track);font-size:15px}
+.s30 .st-set > span:first-child{white-space:nowrap}
+.s30 .st-set.is-stack{flex-direction:column;align-items:stretch;justify-content:center;gap:10px;padding:14px 8px 8px}
+.s30 .st-set.is-stack > span:first-child{padding-left:10px}
+.s30 .st-step{display:inline-flex;align-items:center;gap:14px;font-weight:600}
+@container (max-width: 900px){
+.s30 .st-top{flex-wrap:wrap;gap:6px 16px;padding:8px 16px}
+.s30 .st-top .rundown{order:3;flex:1 0 100%;max-width:none;margin:0}
+.s30 .st-top > .label{margin-left:auto}
+.s30 .st-body{grid-template-columns:minmax(0,1fr);padding:8px 16px 16px}
+.s30 .st-stage{min-height:460px;border-radius:26px}
+.s30 .st-stage .st-prompter{left:14px;right:14px;top:14px;padding:16px 18px 18px;border-radius:20px;font-size:20px}
+.s30 .st-stage .st-live{left:14px;right:14px;bottom:14px;--gap:8px;flex-wrap:wrap}
+.s30 .st-live .wave{order:-1;flex:1 0 100%}
+.s30 .st-live > .chip:last-child{margin-left:auto}
+.s30 .st-rail{padding:22px;border-radius:26px}
+.s30 .st-clock{font-size:60px}
+}
