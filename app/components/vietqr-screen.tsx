@@ -1,28 +1,88 @@
+import Link from "next/link";
 import type { BillingPlan } from "@/lib/billing/plans";
+import { ChevronLeftIcon } from "./ui/icons";
 import { SessionBar } from "./ui/session-bar";
-import { VietQrPayment } from "./vietqr-payment";
+import { VietQrCode, VietQrNote, VietQrPayment } from "./vietqr-payment";
+
+function Steps({ style }: { style?: { marginTop: string } }) {
+  return (
+    <ol className="list vq-steps" style={style} aria-label="Three steps to pay">
+      <li><span className="index" aria-hidden="true">1</span>Open your banking app and scan the code.</li>
+      <li><span className="index" aria-hidden="true">2</span>Check the amount and the note.</li>
+      <li><span className="index" aria-hidden="true">3</span>Confirm. Pro turns on in seconds.</li>
+    </ol>
+  );
+}
 
 /**
- * The VietQR artboard, shown only to visitors in Vietnam. Drawn for the phone only, so a large window
- * shows it in the centred phone column.
+ * The VietQR screen, shown only to visitors in Vietnam: VietQR below 900px and DeskVietQR from 900px,
+ * with only the back link to Pro. On a large screen the code and the amount are on the left, the
+ * transfer note, the waiting status and the steps on the right.
  */
 export function VietQrScreen({ plan, amount, term }: { plan: BillingPlan; amount: string; term: string }) {
   return (
-    <div className="s30 phone phone-column">
-      <SessionBar backHref="/pro" backLabel="Pro" />
+    // Keyed by period: another period is another order, so it starts afresh.
+    <VietQrPayment key={plan} plan={plan}>
+      <div className="s30 phone only-phone">
+        <SessionBar backHref="/pro" backLabel="Pro" />
 
-      <main className="screen" style={{ "--gap": "22px", paddingTop: "4px", paddingBottom: "20px" }}>
-        <h1 className="display d-m">Scan to pay.</h1>
+        <main className="screen" style={{ "--gap": "22px", paddingTop: "4px", paddingBottom: "20px" }}>
+          <h1 className="display d-m">Scan to pay.</h1>
 
-        {/* Keyed by period: another period is another order, so it starts afresh. */}
-        <VietQrPayment key={plan} plan={plan} amount={amount} term={term} />
+          <div className="stack" style={{ "--gap": "16px", alignItems: "center" }}>
+            <VietQrCode />
+            <div className="stack center" style={{ "--gap": "4px" }}>
+              <p className="num" style={{ fontSize: "44px" }}>{amount}</p>
+              <p className="small muted">{term}</p>
+            </div>
+          </div>
 
-        <ol className="list vq-steps" style={{ marginTop: "auto" }} aria-label="Three steps to pay">
-          <li><span className="index" aria-hidden="true">1</span>Open your banking app and scan the code.</li>
-          <li><span className="index" aria-hidden="true">2</span>Check the amount and the note.</li>
-          <li><span className="index" aria-hidden="true">3</span>Confirm. Pro turns on in seconds.</li>
-        </ol>
-      </main>
-    </div>
+          <VietQrNote size="phone" />
+
+          <div className="row" style={{ "--gap": "12px" }} role="status">
+            <span className="vq-dot"></span>
+            <p className="strong">Waiting for payment</p>
+          </div>
+
+          <Steps style={{ marginTop: "auto" }} />
+        </main>
+      </div>
+
+      <div className="s30 only-desk">
+        <div className="vq-page">
+          <header className="pv-top">
+            <Link className="btn btn-quiet btn-sm" href="/pro">
+              <ChevronLeftIcon className="is-s" />
+              Pro
+            </Link>
+          </header>
+
+          <main className="a-main stack" style={{ "--gap": "28px" }}>
+            <h1 className="display" style={{ fontSize: "40px" }}>Scan to pay.</h1>
+
+            <div className="vq-cols">
+              <div className="stack" style={{ "--gap": "20px" }}>
+                <VietQrCode />
+                <div className="stack" style={{ "--gap": "4px" }}>
+                  <p className="num" style={{ fontSize: "52px" }}>{amount}</p>
+                  <p className="small muted">{term}</p>
+                </div>
+              </div>
+
+              <div className="stack" style={{ "--gap": "22px" }}>
+                <VietQrNote size="desk" />
+
+                <div className="row" style={{ "--gap": "12px", paddingLeft: "4px" }} role="status">
+                  <span className="vq-dot"></span>
+                  <p className="strong">Waiting for payment</p>
+                </div>
+
+                <Steps />
+              </div>
+            </div>
+          </main>
+        </div>
+      </div>
+    </VietQrPayment>
   );
 }

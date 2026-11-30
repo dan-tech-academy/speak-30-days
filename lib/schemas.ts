@@ -22,6 +22,24 @@ export const personaSchema = z.object({
 
 const trimmedText = (max: number) => z.string().trim().min(1).max(max);
 
+/** The longest name, and the longest work, audience or goal, that a person can give the speaker profile. */
+export const MAX_PROFILE_NAME_LENGTH = 80;
+export const MAX_PROFILE_TEXT_LENGTH = 300;
+const MAX_PROFILE_GOALS = 10;
+
+/**
+ * Body of PATCH /api/persona: one or more of the speaker profile fields that Me shows (the name, the
+ * work, the audience and the goals), each replacing the stored value. The profile's other fields keep
+ * theirs. Every value is required to be non-empty, as the setup questions that first ask for them are.
+ */
+export const personaUpdateSchema = z.object({
+  display_name: trimmedText(MAX_PROFILE_NAME_LENGTH),
+  profession: trimmedText(MAX_PROFILE_TEXT_LENGTH),
+  audience: trimmedText(MAX_PROFILE_TEXT_LENGTH),
+  goals: z.array(trimmedText(MAX_PROFILE_TEXT_LENGTH)).min(1).max(MAX_PROFILE_GOALS),
+}).partial().strict().refine((fields) => Object.keys(fields).length > 0, "Name at least one field to change");
+export type PersonaUpdate = z.infer<typeof personaUpdateSchema>;
+
 /**
  * What the AI returns for a new journey: its name, a title for each week and a title and skill for each
  * day, sized to the journey's length.

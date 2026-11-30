@@ -1,4 +1,5 @@
-import { personaSchema } from "@/lib/schemas";
+import { updatePersona } from "@/lib/persona-update";
+import { personaSchema, personaUpdateSchema } from "@/lib/schemas";
 import { appEnv, getUserFromRequest, json } from "@/lib/server";
 
 export async function GET(request: Request) {
@@ -22,4 +23,19 @@ export async function PUT(request: Request) {
        profile_json = excluded.profile_json, updated_at = excluded.updated_at`,
   ).bind(user.id, rawText, JSON.stringify(parsed.data), Date.now()).run();
   return json({ ok: true, persona: parsed.data });
+}
+
+/**
+ * Changes some fields of the speaker profile, as the profile dialog on Me edits them. Body: one or more
+ * of { display_name, profession, audience, goals }, non-empty; the other fields are kept.
+ * 200 { ok }; 400 invalid_persona; 404 persona_not_found (journey setup writes the first profile).
+ */
+export async function PATCH(request: Request) {
+  const user = await getUserFromRequest(request);
+  if (!user) return json({ error: "unauthorized" }, 401);
+  const body = await request.json().catch(() => null);
+  const parsed = personaUpdateSchema.safeParse(body);
+  if (!parsed.success) return json({ error: "invalid_persona" }, 400);
+  if (!(await updatePersona(appEnv().DB, user.id, parsed.data, Date.now()))) return json({ error: "persona_not_found" }, 404);
+  return json({ ok: true });
 }

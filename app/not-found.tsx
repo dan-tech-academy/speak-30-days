@@ -1,19 +1,48 @@
-"use client";
-
+import type { Metadata } from "next";
 import Link from "next/link";
-import { useSession } from "./components/app-providers";
+import { getCurrentUser } from "@/lib/server";
+import { AppBar, Brand } from "./components/ui/app-bar";
 
-/** A minimal page in the kit, with the existing copy, until a design for it is approved. */
-export default function NotFound() {
-  const { signedIn } = useSession();
+export const metadata: Metadata = { title: "Page not found" };
+
+/**
+ * NotFound below 900px and DeskNotFound from 900px: the black tile under a bar with only the brand, and
+ * one way home, to Today when signed in and to the landing page otherwise. The large screen's title has
+ * its own id, as both markups are on the page.
+ */
+export default async function NotFound() {
+  const signedIn = (await getCurrentUser()) !== null;
+  const home = signedIn ? "/today" : "/";
+  const action = signedIn ? "Go to Today" : "Go to 30speaks.app";
   return (
-    <div className="s30 phone phone-column">
-      <main className="screen">
-        <h1 className="display d-l">This page doesn&apos;t exist</h1>
-        <Link className="btn btn-air btn-lg btn-block" href={signedIn ? "/today" : "/"}>
-          {signedIn ? "Back to my plan" : "Back to home"}
-        </Link>
-      </main>
-    </div>
+    <>
+      <div className="s30 phone only-phone">
+        <AppBar brandHref={home} />
+
+        <main className="screen" style={{ "--gap": "14px", paddingTop: "6px", paddingBottom: "16px" }}>
+          <section className="slate is-studio stack" style={{ "--gap": "18px" }} aria-labelledby="nf-title">
+            <h1 id="nf-title" className="display d-m">This page doesn’t exist.</h1>
+            <Link className="btn btn-air btn-lg btn-block" href={home}>{action}</Link>
+          </section>
+        </main>
+      </div>
+
+      <div className="s30 only-desk">
+        <div className="sys-page">
+          <header className="a-top">
+            <Brand href={home} />
+          </header>
+
+          <main className="a-main">
+            <div className="sys-tiles">
+              <section className="slate is-studio a-tile" aria-labelledby="dnf-title">
+                <h1 id="dnf-title" className="display a-tile-title">This page doesn’t exist.</h1>
+                <Link className="btn btn-air btn-lg a-tile-go" href={home}>{action}</Link>
+              </section>
+            </div>
+          </main>
+        </div>
+      </div>
+    </>
   );
 }
