@@ -79,6 +79,7 @@ describe("parseDraft", () => {
     goals: ["create_content", "personal_brand", "nonsense"],
     about: dan,
     choices: { days: 60, take_seconds: 120, language: "ja", focus: "Pitch my side project.", reminder_enabled: false, reminder_hour: 7 },
+    request_id: "6f9c0c3e-8f5a-4c3b-9a7e-2d1f4b6a8c90",
   };
 
   it("keeps a well-formed draft, goals in screen order", () => {
@@ -94,12 +95,13 @@ describe("parseDraft", () => {
     expect(parseDraft({ ...stored, choices: { ...stored.choices, days: 45 } }).choices).toBeNull();
     expect(parseDraft({ ...stored, choices: { ...stored.choices, language: "xx" } }).choices).toBeNull();
     expect(parseDraft({ ...stored, choices: { ...stored.choices, reminder_hour: 24 } }).choices).toBeNull();
+    expect(parseDraft({ ...stored, request_id: "not-a-key" }).request_id).toBeNull();
   });
 });
 
 describe("missingStep", () => {
   const choices = defaultChoices({ enabled: true, hour: 20 });
-  const ready: JourneyDraft = { goals: ["personal_brand"], about: dan, choices };
+  const ready: JourneyDraft = { goals: ["personal_brand"], about: dan, choices, request_id: null };
 
   it("asks for a goal first", () => {
     expect(missingStep("new", { ...ready, goals: [] }, true)).toBe("goal");
@@ -122,12 +124,12 @@ describe("missingStep", () => {
 
 describe("journeyRequestBody", () => {
   it("is a body the journey route accepts", () => {
-    const draft: JourneyDraft = { goals: ["personal_brand"], about: dan, choices: null };
+    const draft: JourneyDraft = { goals: ["personal_brand"], about: dan, choices: null, request_id: "6f9c0c3e-8f5a-4c3b-9a7e-2d1f4b6a8c90" };
     const choices = { ...defaultChoices({ enabled: true, hour: 20 }), focus: "  Explaining code on camera.  " };
     const body = journeyRequestBody(draft, choices, "Asia/Ho_Chi_Minh");
     expect(body).toEqual({
       goals: ["personal_brand"], days: 30, take_seconds: 90, language: "en", focus: "Explaining code on camera.",
-      reminder_enabled: true, reminder_hour: 20, timezone: "Asia/Ho_Chi_Minh",
+      reminder_enabled: true, reminder_hour: 20, timezone: "Asia/Ho_Chi_Minh", request_id: "6f9c0c3e-8f5a-4c3b-9a7e-2d1f4b6a8c90",
     });
     expect(journeyCreateSchema.safeParse(body).success).toBe(true);
     expect(journeyCreateSchema.safeParse(journeyRequestBody(draft, choices, null)).success).toBe(true);
@@ -169,6 +171,13 @@ describe("safeNextPath and pathAfterSignIn", () => {
     expect(safeNextPath("https://evil.example/", origin)).toBeNull();
     expect(safeNextPath("//evil.example/", origin)).toBeNull();
     expect(safeNextPath("/\\evil.example/", origin)).toBeNull();
+  });
+
+  it("refuses paths whose dot segments collapse into another site", () => {
+    for (const value of ["/.//evil.example", "/..//evil.example", "/%2e//evil.example", "/./\\evil.example", "/x/..//evil.example/path", "/pro/..//evil.example"]) {
+      expect(safeNextPath(value, origin)).toBeNull();
+    }
+    expect(safeNextPath("/pro/../today", origin)).toBe("/today");
   });
 
   it("sends a running journey to Today and a new account to journey setup", () => {
