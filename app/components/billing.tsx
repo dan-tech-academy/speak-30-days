@@ -270,7 +270,7 @@ export function Billing({
           {(Object.keys(PLANS) as BillingPlan[]).map((period) => (
             <button key={period} type="button" className={plan === period ? "active" : ""} aria-pressed={plan === period} onClick={() => setPlan(period)}>
               <strong>{vi ? (period === "monthly" ? "1 tháng" : "12 tháng") : (period === "monthly" ? "1 month" : "12 months")}{period === "yearly" && <em className="badge badge-brand">{vi ? `Tiết kiệm ${yearlySavingsPercent("vnd")}%` : `Save ${yearlySavingsPercent("usd")}%`}</em>}</strong>
-              <span>{formatVnd(PLANS[period].vnd, locale)} · {formatUsd(PLANS[period].usd)}</span>
+              <span>{formatVnd(PLANS[period].vnd)} · {formatUsd(PLANS[period].usd)}</span>
             </button>
           ))}
         </div>
@@ -279,7 +279,7 @@ export function Billing({
             {startingCheckout ? (vi ? "Đang chuyển…" : "Opening…") : (vi ? `Thanh toán thẻ · ${formatUsd(PLANS[plan].usd)}` : `Pay by card · ${formatUsd(PLANS[plan].usd)}`)}
           </button>}
           {sepayEnabled && !user.polarSubscriptionActive && <button className="button button-secondary" type="button" disabled={creatingOrder} onClick={() => void createOrder(plan)}>
-            {creatingOrder ? (vi ? "Đang tạo mã…" : "Preparing QR…") : (vi ? `Tạo QR VietQR · ${formatVnd(PLANS[plan].vnd, locale)}` : `Create VietQR · ${formatVnd(PLANS[plan].vnd, locale)}`)}
+            {creatingOrder ? (vi ? "Đang tạo mã…" : "Preparing QR…") : (vi ? `Tạo QR VietQR · ${formatVnd(PLANS[plan].vnd)}` : `Create VietQR · ${formatVnd(PLANS[plan].vnd)}`)}
           </button>}
           {!polarEnabled && !sepayEnabled && <p className="coming-soon">{vi ? "Thanh toán Pro sắp ra mắt." : "Pro payments are coming soon."}</p>}
         </div>
@@ -291,7 +291,7 @@ export function Billing({
           <h2>{order.status === "paid" ? (vi ? "Đã thanh toán" : "Paid") : (vi ? "Quét mã để thanh toán" : "Scan to pay")}</h2>
           <p className="muted">{vi ? "Thời hạn trả trước sẽ được cộng dồn vào gói hiện tại." : "Prepaid time stacks on top of your current plan."}</p>
           {order.status === "pending" ? <img className="sepay-qr" src={order.qr_url} alt={vi ? "Mã VietQR thanh toán Speak 30 Days" : "Speak 30 Days VietQR payment code"} /> : <p className="billing-success">{vi ? "Gói Pro đã được kích hoạt." : "Pro has been activated."}</p>}
-          <p className="sepay-amount">{formatVnd(order.amount_vnd, locale)}</p>
+          <p className="sepay-amount">{formatVnd(order.amount_vnd)}</p>
           <div className="transfer-reference">
             <div><span>{vi ? "Nội dung chuyển khoản" : "Transfer reference"}</span><strong>{order.reference}</strong></div>
             <button type="button" className="button button-secondary" onClick={() => void copyReference()}>{copied ? (vi ? "Đã sao chép" : "Copied") : (vi ? "Sao chép" : "Copy")}</button>

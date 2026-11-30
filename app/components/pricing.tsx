@@ -73,10 +73,10 @@ export function Pricing({ polarEnabled, sepayEnabled, mediaAvailable }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const selection = PLANS[plan];
-  const primaryPrice = locale === "vi" ? formatVnd(selection.vnd, locale) : formatUsd(selection.usd);
-  const secondaryPrice = locale === "vi" ? formatUsd(selection.usd) : formatVnd(selection.vnd, locale);
+  const primaryPrice = locale === "vi" ? formatVnd(selection.vnd) : formatUsd(selection.usd);
+  const secondaryPrice = locale === "vi" ? formatUsd(selection.usd) : formatVnd(selection.vnd);
   const perMonth = plan === "yearly"
-    ? (locale === "vi" ? formatVnd(Math.round(selection.vnd / 12 / 1000) * 1000, locale) : formatUsd(Math.round(selection.usd / 12 * 100) / 100))
+    ? (locale === "vi" ? formatVnd(Math.round(selection.vnd / 12 / 1000) * 1000) : formatUsd(Math.round(selection.usd / 12 * 100) / 100))
     : null;
 
   async function startPolarCheckout() {
@@ -157,7 +157,7 @@ export function Pricing({ polarEnabled, sepayEnabled, mediaAvailable }: {
               )}
               {sepayEnabled && (
                 <Link className={`button button-block ${polarEnabled ? "button-secondary" : "button-primary"}`} href={session.signedIn ? `/billing?pay=sepay&plan=${plan}` : `/login?next=${encodeURIComponent(`/billing?pay=sepay&plan=${plan}`)}`}>
-                  {t(`Chuyển khoản VietQR · ${formatVnd(selection.vnd, locale)}`, `VietQR transfer · ${formatVnd(selection.vnd, locale)}`)}
+                  {t(`Chuyển khoản VietQR · ${formatVnd(selection.vnd)}`, `VietQR transfer · ${formatVnd(selection.vnd)}`)}
                 </Link>
               )}
             </div>

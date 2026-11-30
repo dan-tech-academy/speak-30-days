@@ -5,6 +5,12 @@ export type Completion = {
 
 export type Availability = "locked" | "available" | "completed";
 
+/**
+ * How a journey's plan shows a day: recorded ("done"), the day to record today ("today"), the day that
+ * opens at the next local midnight ("midnight") or locked.
+ */
+export type DayState = "done" | "today" | "midnight" | "locked";
+
 export function dateInTimezone(date: Date, timezone: string): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: timezone,
@@ -16,50 +22,46 @@ export function dateInTimezone(date: Date, timezone: string): string {
   return `${values.year}-${values.month}-${values.day}`;
 }
 
-function calendarDay(date: string): number {
+/** The calendar date `days` after a YYYY-MM-DD date. */
+export function addDays(date: string, days: number): string {
   const [year, month, day] = date.split("-").map(Number);
-  return Math.floor(Date.UTC(year, month - 1, day) / 86_400_000);
+  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
 }
 
+/**
+ * Days open one after another: day 1 from the journey's start date, any later day from the date after
+ * the previous day was recorded. A recorded day stays open for more takes; a missed day simply waits.
+ */
 export function getDayAvailability(
   dayNumber: number,
   startDate: string,
   completions: Completion[],
   today: string,
+  totalDays: number,
 ): Availability {
   if (completions.some((entry) => entry.day_number === dayNumber && entry.completed_local_date)) return "completed";
-  if (today < startDate || dayNumber < 1 || dayNumber > 30) return "locked";
+  if (today < startDate || dayNumber < 1 || dayNumber > totalDays) return "locked";
   if (dayNumber === 1) return "available";
   const previous = completions.find((entry) => entry.day_number === dayNumber - 1);
   if (!previous?.completed_local_date || today <= previous.completed_local_date) return "locked";
   return "available";
 }
 
-export function getCurrentStreak(completions: Completion[], today: string): number {
-  const completed = completions
-    .filter((entry): entry is Completion & { completed_local_date: string } => Boolean(entry.completed_local_date))
-    .sort((a, b) => b.day_number - a.day_number);
-  const latest = completed[0];
-  if (!latest) return 0;
-  const latestDay = calendarDay(latest.completed_local_date);
-  const todayDay = calendarDay(today);
-  if (todayDay - latestDay > 1 || todayDay < latestDay) return 0;
-
-  let streak = 1;
-  let expectedDay = latestDay;
-  for (let index = 1; index < completed.length; index += 1) {
-    const item = completed[index];
-    if (item.day_number !== completed[index - 1].day_number - 1) break;
-    expectedDay -= 1;
-    if (calendarDay(item.completed_local_date) !== expectedDay) break;
-    streak += 1;
+/**
+ * The state of every day of a journey, day 1 first. The first day not yet recorded is "today" when it
+ * is open; the day after it reads "midnight", since it opens at midnight once today's day is recorded.
+ * When nothing is open because a day was recorded today, the next day reads "midnight" itself.
+ */
+export function dayStates(startDate: string, completions: Completion[], today: string, totalDays: number): DayState[] {
+  const done = new Set(completions.filter((entry) => entry.completed_local_date).map((entry) => entry.day_number));
+  const states: DayState[] = Array.from({ length: totalDays }, (_, index) => (done.has(index + 1) ? "done" : "locked"));
+  const first = states.indexOf("locked") + 1;
+  if (first === 0) return states;
+  if (getDayAvailability(first, startDate, completions, today, totalDays) === "available") {
+    states[first - 1] = "today";
+    if (first < totalDays && states[first] === "locked") states[first] = "midnight";
+  } else if (getDayAvailability(first, startDate, completions, addDays(today, 1), totalDays) === "available") {
+    states[first - 1] = "midnight";
   }
-  return streak;
-}
-
-export function weekTheme(dayNumber: number): "self" | "story" | "opinion" | "persuade" {
-  if (dayNumber <= 7) return "self";
-  if (dayNumber <= 14) return "story";
-  if (dayNumber <= 21) return "opinion";
-  return "persuade";
+  return states;
 }

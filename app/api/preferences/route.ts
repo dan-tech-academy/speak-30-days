@@ -6,11 +6,7 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => null) as Record<string, unknown> | null;
   if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "invalid_preferences" }, 400);
 
-  const updates: Array<{ column: string; value: string | number }> = [];
-  if ("ui_locale" in body) {
-    if (body.ui_locale !== "vi" && body.ui_locale !== "en") return json({ error: "invalid_locale" }, 400);
-    updates.push({ column: "ui_locale", value: body.ui_locale });
-  }
+  const updates: Array<{ column: string; value: number }> = [];
   if ("reminder_enabled" in body) {
     if (typeof body.reminder_enabled !== "boolean") return json({ error: "invalid_reminder_enabled" }, 400);
     updates.push({ column: "reminder_enabled", value: Number(body.reminder_enabled) });

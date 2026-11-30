@@ -4,14 +4,12 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { DashboardData, PlanDay } from "@/lib/practice-data";
 import { getDayAvailability } from "@/lib/progress";
-import { WEEK_THEMES, formatCountdown, languageName, msUntilLocalMidnight, type WeekTheme } from "@/lib/format";
+import { formatCountdown, languageName, msUntilLocalMidnight } from "@/lib/format";
 import { useLocale, useT } from "./app-providers";
 import { usePrefetchScript } from "./use-prefetch-script";
 import {
-  ArrowRightIcon, BellIcon, CameraIcon, CheckIcon, ChevronDownIcon, ClockIcon, FlameIcon, LockIcon, ScrollTextIcon, SparkleIcon, TrophyIcon,
+  ArrowRightIcon, BellIcon, CameraIcon, CheckIcon, ChevronDownIcon, ClockIcon, LockIcon, ScrollTextIcon, SparkleIcon, TrophyIcon,
 } from "./icons";
-
-const THEME_ORDER: WeekTheme[] = ["self", "story", "opinion", "persuade"];
 
 function ProgressRing({ value, total }: { value: number; total: number }) {
   const radius = 26;
@@ -42,12 +40,11 @@ function UnlockCountdown({ timezone }: { timezone: string }) {
     return () => window.clearInterval(timer);
   }, [timezone]);
   if (remaining === null) return null;
-  return <>{locale === "vi" ? ` · còn ${formatCountdown(remaining, locale)}` : ` · in ${formatCountdown(remaining, locale)}`}</>;
+  return <>{locale === "vi" ? ` · còn ${formatCountdown(remaining)}` : ` · in ${formatCountdown(remaining)}`}</>;
 }
 
 function TodayCard({ data }: { data: DashboardData }) {
   const t = useT();
-  const locale = useLocale();
   const { next_day: nextDay, upcoming_day: upcomingDay } = data;
   const finishedPlan = data.completed_count >= data.days.length && data.days.length > 0;
   const todayDay = data.days.find((day) => day.completed_local_date === data.today);
@@ -75,13 +72,12 @@ function TodayCard({ data }: { data: DashboardData }) {
   }
 
   if (nextDay) {
-    const theme = WEEK_THEMES[nextDay.week_theme];
     return (
       <section className="today-card" aria-labelledby="today-title">
         <div className="today-body">
           <div className="today-meta">
             <span className="badge badge-brand">{t(`Hôm nay · Ngày ${nextDay.day_number}`, `Today · Day ${nextDay.day_number}`)}</span>
-            <span className="badge">{t(`Tuần ${theme.week} · ${theme.vi}`, `Week ${theme.week} · ${theme.en}`)}</span>
+            <span className="badge">{`Week ${nextDay.week_number}: ${nextDay.week_title}`}</span>
           </div>
           <h2 id="today-title">{nextDay.title}</h2>
           <p className="today-goal"><strong>{t("Kỹ năng hôm nay:", "Today's skill:")}</strong> {nextDay.goal}</p>
@@ -131,7 +127,7 @@ function TodayCard({ data }: { data: DashboardData }) {
           `Lộ trình bắt đầu ngày ${data.plan.start_date} theo múi giờ ${data.viewer.timezone}.`,
           `Your plan starts on ${data.plan.start_date} in ${data.viewer.timezone}.`,
         )}</p>
-        <p className="muted">{languageName(data.plan.language, locale)}</p>
+        <p className="muted">{languageName(data.plan.language)}</p>
       </div>
     </section>
   );
@@ -163,8 +159,7 @@ function DayCell({ day, status, isToday }: { day: PlanDay; status: ReturnType<ty
 
 export function Dashboard({ data }: { data: DashboardData }) {
   const t = useT();
-  const locale = useLocale();
-  const statusOf = (day: PlanDay) => getDayAvailability(day.day_number, data.plan.start_date, data.days, data.today);
+  const statusOf = (day: PlanDay) => getDayAvailability(day.day_number, data.plan.start_date, data.days, data.today, data.plan.days);
   const focusDay = data.next_day?.day_number ?? data.upcoming_day?.day_number ?? data.days.find((day) => !day.completed_local_date)?.day_number ?? 30;
   const coaching = data.coaching;
   const storageRatio = data.viewer.storage_quota_bytes ? data.viewer.storage_used_bytes / data.viewer.storage_quota_bytes : 0;
@@ -176,7 +171,7 @@ export function Dashboard({ data }: { data: DashboardData }) {
     <main className="content dashboard">
       <header className="dash-head">
         <div>
-          <span className="eyebrow">{t("Lộ trình 30 ngày", "30-day plan")} · {languageName(data.plan.language, locale)}</span>
+          <span className="eyebrow">{t("Lộ trình 30 ngày", "30-day plan")} · {languageName(data.plan.language)}</span>
           <h1 className="section-title">{greetingName ? t(`Chào ${greetingName}, sẵn sàng chưa?`, `Hi ${greetingName}, ready?`) : t("Sẵn sàng luyện nói chưa?", "Ready to practise?")}</h1>
         </div>
       </header>
@@ -184,10 +179,6 @@ export function Dashboard({ data }: { data: DashboardData }) {
       <div className="dash-grid">
         <TodayCard data={data} />
         <aside className="dash-stats" aria-label={t("Thống kê", "Stats")}>
-          <div className="stat-tile">
-            <span className="stat-icon is-flame"><FlameIcon size={20} /></span>
-            <div><strong>{data.streak}</strong><span>{t("ngày liên tiếp", "day streak")}</span></div>
-          </div>
           <div className="stat-tile">
             <span className="stat-ring"><ProgressRing value={data.completed_count} total={data.days.length || 30} /></span>
             <div><strong>{data.completed_count}/{data.days.length || 30}</strong><span>{t("ngày hoàn thành", "days completed")}</span></div>
@@ -220,19 +211,16 @@ export function Dashboard({ data }: { data: DashboardData }) {
       )}
 
       <section className="weeks" aria-label={t("Các tuần trong lộ trình", "Plan weeks")}>
-        {THEME_ORDER.map((theme) => {
-          const days = data.days.filter((day) => day.week_theme === theme);
-          if (!days.length) return null;
-          const info = WEEK_THEMES[theme];
+        {[...new Set(data.days.map((day) => day.week_number))].map((week) => {
+          const days = data.days.filter((day) => day.week_number === week);
           const done = days.filter((day) => day.completed_local_date).length;
           const open = days.some((day) => day.day_number === focusDay);
           return (
-            <details key={theme} className="week" open={open}>
+            <details key={week} className="week" open={open}>
               <summary>
-                <span className="week-number">{info.week}</span>
+                <span className="week-number">{week}</span>
                 <span className="week-text">
-                  <strong>{t(`Tuần ${info.week} · ${info.vi}`, `Week ${info.week} · ${info.en}`)}</strong>
-                  <span>{t(info.viHint, info.enHint)}</span>
+                  <strong>{`Week ${week}: ${days[0].week_title}`}</strong>
                 </span>
                 <span className="week-count">{done}/{days.length}</span>
                 <ChevronDownIcon className="week-chevron" />
