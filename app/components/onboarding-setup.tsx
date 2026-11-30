@@ -5,13 +5,11 @@ import { useRouter } from "next/navigation";
 import type { MouseEvent } from "react";
 import { MAX_FOCUS_LENGTH, type JourneyDays, type TakeSeconds } from "@/lib/journey-rules";
 import {
-  SCRIPT_LANGUAGES, defaultChoices, missingStep, stepPath, type JourneyChoices, type JourneyFlow,
+  SCRIPT_LANGUAGES, defaultChoices, missingStep, setupBar, stepPath, type JourneyChoices, type JourneyFlow,
 } from "@/lib/onboarding-flow";
 import { useJourneyDraft } from "./onboarding-draft";
-import { byWidth, SetupTop, useWideLayout } from "./onboarding-layout";
-import { AppBar } from "./ui/app-bar";
+import { byWidth, SetupPhoneTop, SetupTop, useWideLayout } from "./onboarding-layout";
 import { ChevronDownIcon } from "./ui/icons";
-import { Rundown, SETUP_STEPS } from "./ui/rundown";
 import { Seg, type SegOption } from "./ui/seg";
 import { Switch } from "./ui/switch";
 
@@ -28,8 +26,9 @@ const LENGTH_OPTIONS: ReadonlyArray<SegOption<string>> = [
 ];
 
 /**
- * OnbSetup and DeskOnbSetup: the journey's days, take length, script language and focus, and the daily reminder.
- * "Create my N-day journey" opens the device check, which writes the journey.
+ * OnbSetup and DeskOnbSetup, and NewSetup and DeskNewSetup for a later journey: the journey's days, take
+ * length, script language and focus, and the daily reminder. "Create my N-day journey" opens the device
+ * check, which writes the journey.
  */
 export function OnbSetupScreen({
   flow,
@@ -150,11 +149,11 @@ export function OnbSetupScreen({
 
   const create = <span>{`Create my ${choices.days}-day journey`}</span>;
   const check = stepPath(flow, "check");
+  const bar = setupBar(flow, "setup");
 
   const phone = (
     <div className="s30 phone only-phone">
-      <AppBar><span className="label">Step 3 of 3</span></AppBar>
-      <Rundown steps={SETUP_STEPS} current={2} label="Step 3 of 3" />
+      <SetupPhoneTop bar={bar} />
 
       <main className="screen" style={{ "--gap": "12px", paddingTop: "30px" }}>
         <h1 className="display d-l" style={{ marginBottom: "12px" }}>Set up your journey.</h1>
@@ -171,7 +170,7 @@ export function OnbSetupScreen({
   const desk = (
     <div className="s30 only-desk">
       <div className="ob-page">
-        <SetupTop current={2} label="Step 3 of 3" step="Step 3 of 3" />
+        <SetupTop bar={bar} />
 
         <main className="a-main ob-main">
           <div className="a-cols ob-cols">

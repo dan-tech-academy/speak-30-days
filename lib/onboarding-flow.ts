@@ -23,6 +23,61 @@ export function stepPath(flow: JourneyFlow, step: FlowStep): string {
   return `${FLOW_ROOTS[flow]}/${step}`;
 }
 
+// ---------------------------------------------------------------- The step bar
+
+type BarStep = "goal" | "about" | "setup";
+
+/** The steps named in the bar of each flow, in order: a later journey skips About, so its bar has two. */
+const BAR_STEPS: Record<JourneyFlow, readonly BarStep[]> = { first: ["goal", "about", "setup"], new: ["goal", "setup"] };
+const BAR_NAMES: Record<BarStep, string> = { goal: "Goal", about: "About you", setup: "Journey" };
+
+/** The bar of a setup screen: the steps under the app bar, the label beside them and the way back. */
+export type SetupBar = {
+  steps: readonly string[];
+  /** The step in progress; the number of steps marks every step done (the device check and Ready). */
+  current: number;
+  /** The label beside the steps ("Step 1 of 3", "Done 2 of 2"); the device check shows none. */
+  label: string | null;
+  /** The accessible name of the steps. */
+  name: string;
+  /** "‹ Today" takes the brand's place: on the goal and setup steps of a later journey. */
+  back: boolean;
+};
+
+/**
+ * The bar each setup screen draws. The first journey has three steps, a later journey two (Goal and
+ * Journey). The device check and Ready come after the steps, so they show every step done.
+ */
+export function setupBar(flow: "first", step: FlowStep): SetupBar;
+export function setupBar(flow: JourneyFlow, step: Exclude<FlowStep, "about">): SetupBar;
+export function setupBar(flow: JourneyFlow, step: FlowStep): SetupBar {
+  const order: readonly FlowStep[] = BAR_STEPS[flow];
+  const steps = BAR_STEPS[flow].map((barStep) => BAR_NAMES[barStep]);
+  const total = steps.length;
+  const index = order.indexOf(step);
+  if (index >= 0) {
+    const label = `Step ${index + 1} of ${total}`;
+    return { steps, current: index, label, name: label, back: flow === "new" };
+  }
+  return {
+    steps,
+    current: total,
+    label: step === "ready" ? `Done ${total} of ${total}` : null,
+    name: total === 2 ? "Both setup steps done" : `All ${total} setup steps done`,
+    back: false,
+  };
+}
+
+/**
+ * The line read to the camera during the device check, with the speaker's name when there is one:
+ * the first journey is the first day on camera, a later journey starts its own day 1.
+ */
+export function checkLine(flow: JourneyFlow, name: string): string {
+  const speaker = name.trim();
+  const greeting = speaker ? `Hello, I'm ${speaker}.` : "Hello.";
+  return `${greeting} ${flow === "first" ? "This is my first day on camera." : "This is day 1 of my new journey."}`;
+}
+
 // ---------------------------------------------------------------- About you
 
 export type AboutAnswers = { name: string; work: string; audience: string; story: string; opinion: string };

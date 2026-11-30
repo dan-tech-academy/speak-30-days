@@ -3,19 +3,21 @@
 import Link from "next/link";
 import type { MouseEvent } from "react";
 import { JOURNEY_GOAL_KEYS, JOURNEY_GOALS, type JourneyGoal } from "@/lib/journey-rules";
-import { stepPath, type JourneyFlow } from "@/lib/onboarding-flow";
+import { setupBar, stepPath, type JourneyFlow } from "@/lib/onboarding-flow";
 import { useJourneyDraft } from "./onboarding-draft";
-import { byWidth, SetupTop, useWideLayout } from "./onboarding-layout";
-import { AppBar } from "./ui/app-bar";
+import { byWidth, SetupPhoneTop, SetupTop, useWideLayout } from "./onboarding-layout";
 import { CheckIcon } from "./ui/icons";
-import { Rundown, SETUP_STEPS } from "./ui/rundown";
 
-/** OnbGoal and DeskOnbGoal: what the person wants to be on camera for, one or more goals. */
+/**
+ * OnbGoal and DeskOnbGoal, and NewGoal for a later journey (its large screen follows DeskNewSetup's
+ * bar): what the person wants to be on camera for, one or more goals.
+ */
 export function OnbGoalScreen({ flow }: { flow: JourneyFlow }) {
   const wide = useWideLayout();
   const { draft, update } = useJourneyDraft();
   const goals = draft.goals;
   const next = stepPath(flow, flow === "first" ? "about" : "setup");
+  const bar = setupBar(flow, "goal");
 
   function toggle(goal: JourneyGoal) {
     const on = goals.includes(goal);
@@ -51,8 +53,7 @@ export function OnbGoalScreen({ flow }: { flow: JourneyFlow }) {
 
   const phone = (
     <div className="s30 phone only-phone">
-      <AppBar><span className="label">Step 1 of 3</span></AppBar>
-      <Rundown steps={SETUP_STEPS} current={0} label="Step 1 of 3" />
+      <SetupPhoneTop bar={bar} />
 
       <main className="screen" style={{ "--gap": "24px", paddingTop: "30px" }}>
         <div className="stack" style={{ "--gap": "10px" }}>
@@ -72,7 +73,7 @@ export function OnbGoalScreen({ flow }: { flow: JourneyFlow }) {
   const desk = (
     <div className="s30 only-desk">
       <div className="ob-page">
-        <SetupTop current={0} label="Step 1 of 3" step="Step 1 of 3" />
+        <SetupTop bar={bar} />
 
         <main className="a-main ob-main">
           <div className="a-cols ob-cols">
