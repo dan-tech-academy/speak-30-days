@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { useConfirm } from "./confirm-dialog";
 import { ChevronDownIcon, DownloadIcon, PlayIcon } from "./ui/icons";
 import { CamFigure } from "./journeys-cam";
+import { CleanupControl, useCleanedCopy } from "./journeys-day-cleanup";
 
 /** One take of a day, with its text formatted on the server in the person's time zone. */
 export type DayTakeItem = {
@@ -24,12 +25,39 @@ export type DayTakeItem = {
   feedbackHref: string;
 };
 
-const mediaUrl = (id: string) => `/api/recordings/${encodeURIComponent(id)}/media`;
+/** The open take's measures on DayDetail (phone) and DeskDayDetail (large screen). */
+type Layout = {
+  article: { className: string; style: CSSProperties };
+  cam: CSSProperties;
+  /** The play button sits this far from the picture's bottom-left corner, the clean-up from its top-right. */
+  inset: string;
+  playSize: string;
+  body: CSSProperties;
+};
+
+const LAYOUTS: Record<"phone" | "desk", Layout> = {
+  phone: {
+    article: { className: "card stack", style: { "--gap": "14px", padding: "10px 10px 12px" } },
+    cam: { aspectRatio: "16 / 10", borderRadius: "14px" },
+    inset: "10px",
+    playSize: "44px",
+    body: { "--gap": "12px", padding: "0 6px" },
+  },
+  desk: {
+    article: { className: "card stack ddd-take", style: { "--gap": "16px" } },
+    cam: { aspectRatio: "16 / 9", borderRadius: "18px" },
+    inset: "14px",
+    playSize: "52px",
+    body: { "--gap": "12px", padding: "0 8px" },
+  },
+};
+
+const mediaUrl = (id: string, cleaned: boolean) => `/api/recordings/${encodeURIComponent(id)}/media${cleaned ? "?version=cleaned" : ""}`;
 
 /** Saves the take's file; the route answers with an attachment, so the page stays where it is. */
-function download(id: string) {
+function download(id: string, cleaned: boolean) {
   const link = document.createElement("a");
-  link.href = `${mediaUrl(id)}?download=1`;
+  link.href = `/api/recordings/${encodeURIComponent(id)}/media?download=1${cleaned ? "&version=cleaned" : ""}`;
   link.download = "";
   document.body.appendChild(link);
   link.click();
@@ -38,9 +66,16 @@ function download(id: string) {
 
 /**
  * The takes of a day, newest first: one take is open with its player, figures, coach note and
- * actions; the others are rows that open in its place.
+ * actions; the others are rows that open in its place. `layout` picks the phone or large-screen
+ * measures; `headingId` keeps the ids of the two layouts apart.
  */
-export function DayTakes({ heading, takes, journeyHref }: { heading: string; takes: DayTakeItem[]; journeyHref: string }) {
+export function DayTakes({ layout, heading, headingId, takes, journeyHref }: {
+  layout: "phone" | "desk";
+  heading: string;
+  headingId: string;
+  takes: DayTakeItem[];
+  journeyHref: string;
+}) {
   const router = useRouter();
   const confirm = useConfirm();
   const [openId, setOpenId] = useState<string | null>(takes[0]?.id ?? null);
@@ -48,6 +83,8 @@ export function DayTakes({ heading, takes, journeyHref }: { heading: string; tak
   const [deletingId, setDeletingId] = useState<string | null>(null);
   // After a delete the open take may be gone; the newest take opens in its place.
   const shownId = takes.some((take) => take.id === openId) ? openId : (takes[0]?.id ?? null);
+  const cleaned = useCleanedCopy(shownId);
+  const measures = LAYOUTS[layout];
 
   async function remove(take: DayTakeItem) {
     if (deletingId) return;
@@ -62,6 +99,7 @@ export function DayTakes({ heading, takes, journeyHref }: { heading: string; tak
     setDeletingId(take.id);
     try {
       const response = await fetch(`/api/recordings/${encodeURIComponent(take.id)}`, { method: "DELETE" });
+      await response.body?.cancel();
       // A take that is already gone counts as deleted; any other failure leaves the take in place.
       if (!response.ok && response.status !== 404) return;
       if (playingId === take.id) setPlayingId(null);
@@ -76,16 +114,16 @@ export function DayTakes({ heading, takes, journeyHref }: { heading: string; tak
   }
 
   return (
-    <section className="stack" style={{ "--gap": "10px" }} aria-labelledby="takes-title">
-      <h2 id="takes-title" className="title" style={{ padding: "0 4px" }}>{heading}</h2>
+    <section className="stack" style={{ "--gap": "10px" }} aria-labelledby={headingId}>
+      <h2 id={headingId} className="title" style={{ padding: "0 4px" }}>{heading}</h2>
 
       {takes.map((take) => take.id === shownId ? (
-        <article key={take.id} className="card stack" style={{ "--gap": "14px", padding: "10px 10px 12px" }} aria-label={`Take ${take.number}`}>
-          <div className="cam" style={{ aspectRatio: "16 / 10", borderRadius: "14px" }}>
+        <article key={take.id} className={measures.article.className} style={measures.article.style} aria-label={`Take ${take.number}`}>
+          <div className="cam" style={measures.cam}>
             {playingId === take.id && take.kind === "video" ? (
               // The browser's own controls play the take, as the previous player did.
               <video
-                src={mediaUrl(take.id)}
+                src={mediaUrl(take.id, cleaned)}
                 controls
                 autoPlay
                 playsInline
@@ -96,7 +134,7 @@ export function DayTakes({ heading, takes, journeyHref }: { heading: string; tak
                 <CamFigure fit="meet" />
                 {playingId === take.id ? (
                   <audio
-                    src={mediaUrl(take.id)}
+                    src={mediaUrl(take.id, cleaned)}
                     controls
                     autoPlay
                     style={{ position: "absolute", left: "10px", right: "10px", bottom: "10px", width: "calc(100% - 20px)" }}
@@ -106,7 +144,7 @@ export function DayTakes({ heading, takes, journeyHref }: { heading: string; tak
                     className="playbtn over"
                     type="button"
                     aria-label={`Play take ${take.number}`}
-                    style={{ left: "10px", bottom: "10px", width: "44px", height: "44px" }}
+                    style={{ left: measures.inset, bottom: measures.inset, width: measures.playSize, height: measures.playSize }}
                     onClick={() => setPlayingId(take.id)}
                   >
                     <PlayIcon />
@@ -114,8 +152,9 @@ export function DayTakes({ heading, takes, journeyHref }: { heading: string; tak
                 )}
               </>
             )}
+            <CleanupControl takeId={take.id} takeNumber={take.number} inset={measures.inset} />
           </div>
-          <div className="stack" style={{ "--gap": "12px", padding: "0 6px" }}>
+          <div className="stack" style={measures.body}>
             <p className="row is-base wrap" style={{ "--gap": "12px" }}>
               <span className="dd-name">{`Take ${take.number}`}</span>
               <span className="small muted dd-time">{take.length}</span>
@@ -129,7 +168,7 @@ export function DayTakes({ heading, takes, journeyHref }: { heading: string; tak
             {take.coach && <p className="card is-inset strong" style={{ padding: "12px 14px" }}>{take.coach}</p>}
             <div className="row dd-acts" style={{ "--gap": "4px" }}>
               <Link className="btn btn-line btn-sm" href={take.feedbackHref}>See feedback</Link>
-              <button className="btn btn-quiet btn-sm" type="button" onClick={() => download(take.id)}>
+              <button className="btn btn-quiet btn-sm" type="button" onClick={() => download(take.id, cleaned)}>
                 <DownloadIcon className="is-s" />Download
               </button>
               <button
