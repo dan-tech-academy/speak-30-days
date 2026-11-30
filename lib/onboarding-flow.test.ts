@@ -1,0 +1,238 @@
+import { describe, expect, it } from "vitest";
+import {
+  ABOUT_QUESTIONS, CODE_LENGTH, EMPTY_ANSWERS, EMPTY_DRAFT, SCRIPT_LANGUAGES, composeProfileText, defaultChoices,
+  enterDigits, firstMissingAnswer, journeyRequestBody, missingStep, parseDraft, parseProfileText, pathAfterFailure,
+  pathAfterSignIn, profileTextFits, safeNextPath, stepPath, type AboutAnswers, type JourneyDraft,
+} from "./onboarding-flow";
+import { journeyCreateSchema } from "./schemas";
+
+const dan: AboutAnswers = {
+  name: "Dan",
+  work: "Software engineer for 8 years, training to become a tech influencer.",
+  audience: "Developers who want to learn faster and build in public.",
+  story: "",
+  opinion: "",
+};
+
+describe("stepPath", () => {
+  it("puts the first journey under onboarding and later ones under journeys/new", () => {
+    expect(stepPath("first", "about")).toBe("/onboarding/about");
+    expect(stepPath("new", "check")).toBe("/journeys/new/check");
+  });
+});
+
+describe("composeProfileText and parseProfileText", () => {
+  it("writes the goals, then each answered question with its answer", () => {
+    expect(composeProfileText(["personal_brand", "create_content"], dan)).toBe(
+      "What do you want to be on camera for?\nBuild a personal brand, Create content\n\n"
+      + "What should we call you?\nDan\n\n"
+      + "What do you do, and what are you working on?\nSoftware engineer for 8 years, training to become a tech influencer.\n\n"
+      + "Who are you talking to, and what do they need?\nDevelopers who want to learn faster and build in public.",
+    );
+  });
+
+  it("leaves out empty answers and the goal block when no goal is picked", () => {
+    const text = composeProfileText([], { ...EMPTY_ANSWERS, name: "  Dan  ", opinion: "Ship small." });
+    expect(text).toBe("What should we call you?\nDan\n\nA belief you hold\nShip small.");
+  });
+
+  it("reads the answers back, skipping the goals", () => {
+    const answers = { ...dan, story: "The demo broke.\n\nI told the story instead.", opinion: "Ship small." };
+    expect(parseProfileText(composeProfileText(["speak_up_in_meetings"], answers))).toEqual(answers);
+  });
+
+  it("reads the seeded profile text, which has no goal block", () => {
+    const seeded = "What should we call you?\nDan\n\nWhat do you do, and what are you working on?\n"
+      + "Software engineer for 8 years, training to become a tech influencer.\n\n"
+      + "Who are you talking to, and what do they need?\nDevelopers who want to learn faster and build in public.";
+    expect(parseProfileText(seeded)).toEqual(dan);
+  });
+
+  it("gives empty answers for text in another shape", () => {
+    expect(parseProfileText("I am Dan, an engineer.\nI post about code.")).toEqual(EMPTY_ANSWERS);
+    expect(parseProfileText("")).toEqual(EMPTY_ANSWERS);
+  });
+
+  it("only treats a question as a heading at the start of a block", () => {
+    const text = "What should we call you?\nDan\nWhat should we call you?";
+    expect(parseProfileText(text).name).toBe("Dan\nWhat should we call you?");
+  });
+});
+
+describe("firstMissingAnswer and profileTextFits", () => {
+  it("names the first empty required answer in screen order", () => {
+    expect(firstMissingAnswer(dan)).toBeNull();
+    expect(firstMissingAnswer({ ...dan, work: "   " })).toBe("work");
+    expect(firstMissingAnswer(EMPTY_ANSWERS)).toBe("name");
+    expect(ABOUT_QUESTIONS.filter((question) => !question.required).map(({ key }) => key)).toEqual(["story", "opinion"]);
+  });
+
+  it("accepts a profile text between 200 and 30,000 characters", () => {
+    expect(profileTextFits(composeProfileText(["personal_brand"], dan))).toBe(true);
+    expect(profileTextFits(composeProfileText([], { ...EMPTY_ANSWERS, name: "D", work: "dev", audience: "devs" }))).toBe(false);
+    expect(profileTextFits("x".repeat(30_001))).toBe(false);
+  });
+});
+
+describe("parseDraft", () => {
+  const stored = {
+    goals: ["create_content", "personal_brand", "nonsense"],
+    about: dan,
+    choices: { days: 60, take_seconds: 120, language: "ja", focus: "Pitch my side project.", reminder_enabled: false, reminder_hour: 7 },
+  };
+
+  it("keeps a well-formed draft, goals in screen order", () => {
+    expect(parseDraft(stored)).toEqual({ ...stored, goals: ["personal_brand", "create_content"] });
+  });
+
+  it("drops what is malformed instead of trusting it", () => {
+    expect(parseDraft(null)).toEqual(EMPTY_DRAFT);
+    expect(parseDraft("draft")).toEqual(EMPTY_DRAFT);
+    expect(parseDraft([stored])).toEqual(EMPTY_DRAFT);
+    expect(parseDraft({ ...stored, goals: "personal_brand" }).goals).toEqual([]);
+    expect(parseDraft({ ...stored, about: { name: "Dan" } }).about).toBeNull();
+    expect(parseDraft({ ...stored, choices: { ...stored.choices, days: 45 } }).choices).toBeNull();
+    expect(parseDraft({ ...stored, choices: { ...stored.choices, language: "xx" } }).choices).toBeNull();
+    expect(parseDraft({ ...stored, choices: { ...stored.choices, reminder_hour: 24 } }).choices).toBeNull();
+  });
+});
+
+describe("missingStep", () => {
+  const choices = defaultChoices({ enabled: true, hour: 20 });
+  const ready: JourneyDraft = { goals: ["personal_brand"], about: dan, choices };
+
+  it("asks for a goal first", () => {
+    expect(missingStep("new", { ...ready, goals: [] }, true)).toBe("goal");
+    expect(missingStep("first", EMPTY_DRAFT, false)).toBe("goal");
+  });
+
+  it("asks a first journey for the About answers unless a profile is stored", () => {
+    expect(missingStep("first", { ...ready, about: null }, false)).toBe("about");
+    expect(missingStep("first", { ...ready, about: { ...dan, audience: "" } }, false)).toBe("about");
+    expect(missingStep("first", { ...ready, about: null }, true)).toBeNull();
+    expect(missingStep("new", { ...ready, about: null }, false)).toBeNull();
+  });
+
+  it("asks for the setup choices last", () => {
+    expect(missingStep("first", { ...ready, choices: null }, false)).toBe("setup");
+    expect(missingStep("new", { ...ready, choices: null }, true)).toBe("setup");
+    expect(missingStep("first", ready, false)).toBeNull();
+  });
+});
+
+describe("journeyRequestBody", () => {
+  it("is a body the journey route accepts", () => {
+    const draft: JourneyDraft = { goals: ["personal_brand"], about: dan, choices: null };
+    const choices = { ...defaultChoices({ enabled: true, hour: 20 }), focus: "  Explaining code on camera.  " };
+    const body = journeyRequestBody(draft, choices, "Asia/Ho_Chi_Minh");
+    expect(body).toEqual({
+      goals: ["personal_brand"], days: 30, take_seconds: 90, language: "en", focus: "Explaining code on camera.",
+      reminder_enabled: true, reminder_hour: 20, timezone: "Asia/Ho_Chi_Minh",
+    });
+    expect(journeyCreateSchema.safeParse(body).success).toBe(true);
+    expect(journeyCreateSchema.safeParse(journeyRequestBody(draft, choices, null)).success).toBe(true);
+    expect("timezone" in journeyRequestBody(draft, choices, null)).toBe(false);
+  });
+
+  it("starts from 30 days, 90 seconds and English, with the account's reminder", () => {
+    expect(defaultChoices({ enabled: false, hour: 7 })).toEqual({
+      days: 30, take_seconds: 90, language: "en", focus: "", reminder_enabled: false, reminder_hour: 7,
+    });
+    expect(defaultChoices({ enabled: true, hour: 31 }).reminder_hour).toBe(20);
+  });
+});
+
+describe("pathAfterFailure", () => {
+  it("opens the upgrade screen when Free has no free slot", () => {
+    expect(pathAfterFailure("new", "journey", 402, "journey_limit")).toBe("/pro");
+  });
+
+  it("returns refused profile answers to About", () => {
+    expect(pathAfterFailure("first", "profile", 400, "invalid_persona_length")).toBe("/onboarding/about");
+    expect(pathAfterFailure("new", "journey", 400, "persona_required")).toBe("/onboarding/about");
+  });
+
+  it("returns everything else to the setup screen of the same flow", () => {
+    expect(pathAfterFailure("first", "profile", 503, "ai_unavailable")).toBe("/onboarding/setup");
+    expect(pathAfterFailure("first", "journey", 503, "ai_unavailable")).toBe("/onboarding/setup");
+    expect(pathAfterFailure("new", "journey", 429, "ai_rate_limited")).toBe("/journeys/new/setup");
+    expect(pathAfterFailure("new", "journey", 0, null)).toBe("/journeys/new/setup");
+  });
+});
+
+describe("safeNextPath and pathAfterSignIn", () => {
+  const origin = "https://30speaks.app";
+
+  it("keeps same-origin paths only", () => {
+    expect(safeNextPath("/journeys/abc?tab=takes#day-8", origin)).toBe("/journeys/abc?tab=takes#day-8");
+    expect(safeNextPath(null, origin)).toBeNull();
+    expect(safeNextPath("https://evil.example/", origin)).toBeNull();
+    expect(safeNextPath("//evil.example/", origin)).toBeNull();
+    expect(safeNextPath("/\\evil.example/", origin)).toBeNull();
+  });
+
+  it("sends a running journey to Today and a new account to journey setup", () => {
+    expect(pathAfterSignIn(null, true)).toBe("/today");
+    expect(pathAfterSignIn(null, false)).toBe("/onboarding/goal");
+  });
+
+  it("follows next with a running journey, or to a payment page for anyone", () => {
+    expect(pathAfterSignIn("/journeys/abc", true)).toBe("/journeys/abc");
+    expect(pathAfterSignIn("/journeys/abc", false)).toBe("/onboarding/goal");
+    expect(pathAfterSignIn("/pro", false)).toBe("/pro");
+    expect(pathAfterSignIn("/pro?plan=yearly", false)).toBe("/pro?plan=yearly");
+    expect(pathAfterSignIn("/pro/vietqr?plan=yearly", false)).toBe("/pro/vietqr?plan=yearly");
+    expect(pathAfterSignIn("/billing", false)).toBe("/billing");
+    expect(pathAfterSignIn("/pricing", false)).toBe("/pricing");
+  });
+
+  it("does not take a path that only starts like a payment page for one", () => {
+    expect(pathAfterSignIn("/progress", false)).toBe("/onboarding/goal");
+    expect(pathAfterSignIn("/products", false)).toBe("/onboarding/goal");
+    expect(pathAfterSignIn("/pricingx", false)).toBe("/onboarding/goal");
+  });
+
+  it("goes to a payment page that came through safeNextPath", () => {
+    expect(pathAfterSignIn(safeNextPath("/pro/vietqr?plan=yearly", origin), false)).toBe("/pro/vietqr?plan=yearly");
+    expect(pathAfterSignIn(safeNextPath("//evil.example/pro", origin), false)).toBe("/onboarding/goal");
+  });
+});
+
+describe("enterDigits", () => {
+  const empty = Array<string>(CODE_LENGTH).fill("");
+
+  it("fills one box and moves on", () => {
+    expect(enterDigits(empty, 0, "4")).toEqual({ digits: ["4", "", "", "", "", ""], focus: 1 });
+  });
+
+  it("keeps every digit of the code as the mail writes it", () => {
+    expect(enterDigits(empty, 0, "481 902")).toEqual({ digits: ["4", "8", "1", "9", "0", "2"], focus: 5 });
+    expect(enterDigits(empty, 0, " 481 902\n")).toEqual({ digits: ["4", "8", "1", "9", "0", "2"], focus: 5 });
+    expect(enterDigits(empty, 0, "Code: 481-902")).toEqual({ digits: ["4", "8", "1", "9", "0", "2"], focus: 5 });
+  });
+
+  it("fills every box with a whole code pasted into any box", () => {
+    expect(enterDigits(["7", "7", "", "", "", ""], 2, "481 902")).toEqual({ digits: ["4", "8", "1", "9", "0", "2"], focus: 5 });
+    expect(enterDigits(empty, 5, "4819023")).toEqual({ digits: ["4", "8", "1", "9", "0", "2"], focus: 5 });
+  });
+
+  it("fills the boxes from the box typed in with part of a code", () => {
+    expect(enterDigits(["4", "8", "", "", "", ""], 2, "19")).toEqual({ digits: ["4", "8", "1", "9", "", ""], focus: 4 });
+    expect(enterDigits(["4", "8", "1", "9", "", ""], 4, "0 2 3")).toEqual({ digits: ["4", "8", "1", "9", "0", "2"], focus: 5 });
+  });
+
+  it("clears the box when nothing usable was typed", () => {
+    expect(enterDigits(["4", "8", "", "", "", ""], 1, "")).toEqual({ digits: ["4", "", "", "", "", ""], focus: 1 });
+    expect(enterDigits(["4", "8", "", "", "", ""], 1, "x")).toEqual({ digits: ["4", "", "", "", "", ""], focus: 1 });
+  });
+});
+
+describe("SCRIPT_LANGUAGES", () => {
+  it("offers the twenty script languages once each, English first", () => {
+    const codes = SCRIPT_LANGUAGES.map(({ code }) => code);
+    expect(codes).toHaveLength(20);
+    expect(new Set(codes).size).toBe(20);
+    expect(codes[0]).toBe("en");
+    expect(codes).toContain("vi");
+  });
+});

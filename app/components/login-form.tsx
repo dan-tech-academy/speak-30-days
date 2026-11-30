@@ -1,46 +1,51 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { useT } from "./app-providers";
-import { ArrowLeftIcon, CheckIcon, ShieldIcon } from "./icons";
+import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from "react";
+import { CODE_LENGTH, enterDigits, pathAfterSignIn, safeNextPath } from "@/lib/onboarding-flow";
+import { clearJourneyDraft } from "./onboarding-draft";
+import { Brand } from "./ui/app-bar";
+import { CheckIcon, ChevronLeftIcon } from "./ui/icons";
 
+/** The server sends a new code at most every 30 seconds. */
 const RESEND_SECONDS = 30;
+const NO_DIGITS: readonly string[] = Array<string>(CODE_LENGTH).fill("");
 
-function safeNextPath(value: string | null): string | null {
-  if (!value || !value.startsWith("/") || value.startsWith("//")) return null;
-  try {
-    const url = new URL(value, window.location.origin);
-    return url.origin === window.location.origin ? `${url.pathname}${url.search}${url.hash}` : null;
-  } catch {
-    return null;
-  }
-}
+const titleStyle = { fontSize: "40px", lineHeight: "1.08", letterSpacing: "-.032em" };
+const slateStyle = { flex: "1 1 auto", justifyContent: "flex-end", padding: "26px 22px" };
 
+/**
+ * Sign-in (Login artboard): the email first, then the 6-digit code sent to it. A failed request keeps
+ * the screen as it is; the error states are not drawn yet.
+ */
 export function LoginForm() {
-  const t = useT();
+  const [step, setStep] = useState<"email" | "code">("email");
   const [email, setEmail] = useState("");
-  const [code, setCode] = useState("");
-  const [sent, setSent] = useState(false);
+  const [digits, setDigits] = useState<readonly string[]>(NO_DIGITS);
+  const [focused, setFocused] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
   const [cooldown, setCooldown] = useState(0);
-  const codeRef = useRef<HTMLInputElement>(null);
-  const submittedCodeRef = useRef("");
+  // Until the page is interactive the form would submit natively, putting the address in the URL and
+  // losing `next`; its action stays disabled until then (the kit draws a disabled button unchanged).
+  const [interactive, setInteractive] = useState(false);
+  const boxes = useRef<Array<HTMLInputElement | null>>([]);
+  // The code last sent for checking; a refused code is not sent again until it changes.
+  const submitted = useRef("");
+
+  useEffect(() => setInteractive(true), []);
 
   useEffect(() => {
     if (cooldown <= 0) return;
-    const timer = window.setTimeout(() => setCooldown((value) => value - 1), 1000);
+    const timer = window.setTimeout(() => setCooldown((seconds) => seconds - 1), 1000);
     return () => window.clearTimeout(timer);
   }, [cooldown]);
 
   useEffect(() => {
-    if (sent) codeRef.current?.focus();
-  }, [sent]);
+    if (step === "code") boxes.current[0]?.focus();
+  }, [step]);
 
-  async function requestCode(address = email) {
+  async function requestCode(address: string) {
+    if (busy) return;
     setBusy(true);
-    setError("");
     try {
       const response = await fetch("/api/auth/request", {
         method: "POST",
@@ -48,126 +53,181 @@ export function LoginForm() {
         body: JSON.stringify({ email: address }),
       });
       const result = await response.json().catch(() => ({})) as { error?: string };
-      if (!response.ok) {
-        setError(result.error === "rate_limited" ? "rate_limited" : result.error === "invalid_email" ? "invalid_email" : "request_error");
-        if (result.error === "rate_limited") { setSent(true); setCooldown(RESEND_SECONDS); }
-        return;
+      // A code sent less than 30 seconds ago is still valid, so the code step opens for it too.
+      if (response.ok || result.error === "rate_limited") {
+        setEmail(address);
+        setDigits(NO_DIGITS);
+        submitted.current = "";
+        setCooldown(RESEND_SECONDS);
+        setStep("code");
       }
-      setSent(true);
-      setCode("");
-      submittedCodeRef.current = "";
-      setCooldown(RESEND_SECONDS);
     } catch {
-      setError("network");
+      // Offline: the screen stays as it is and the person can send again.
     } finally {
       setBusy(false);
     }
   }
 
-  async function verify(value: string) {
-    if (busy || value.length !== 6 || submittedCodeRef.current === value) return;
-    submittedCodeRef.current = value;
+  async function verify(code: string) {
+    if (busy || code.length !== CODE_LENGTH || submitted.current === code) return;
+    submitted.current = code;
     setBusy(true);
-    setError("");
     try {
       const response = await fetch("/api/auth/verify", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ email, code: value }),
+        body: JSON.stringify({ email, code }),
       });
-      const result = await response.json().catch(() => ({})) as { error?: string; has_plan?: boolean };
+      const result = await response.json().catch(() => ({})) as { has_plan?: boolean };
       if (!response.ok) {
-        if (response.status >= 500) {
-          // Server trouble, not a wrong code: allow the same code to be submitted again.
-          submittedCodeRef.current = "";
-          setError("request_error");
-        } else {
-          setError(result.error === "code_expired" ? "code_expired" : "invalid_code");
-        }
+        // A server failure says nothing about the code, so the same code may be sent again.
+        if (response.status >= 500) submitted.current = "";
         setBusy(false);
+        boxes.current[CODE_LENGTH - 1]?.focus();
         return;
       }
-      const next = safeNextPath(new URLSearchParams(window.location.search).get("next"));
-      const billingPath = next?.startsWith("/billing") || next?.startsWith("/pricing");
-      const target = next && (result.has_plan || billingPath) ? next : result.has_plan ? "/dashboard" : "/onboarding";
-      window.location.assign(target);
+      // A draft left in this tab belongs to whoever set it up; the account signing in starts afresh.
+      clearJourneyDraft();
+      const next = safeNextPath(new URLSearchParams(window.location.search).get("next"), window.location.origin);
+      window.location.assign(pathAfterSignIn(next, Boolean(result.has_plan)));
     } catch {
-      submittedCodeRef.current = "";
-      setError("network");
+      submitted.current = "";
       setBusy(false);
     }
   }
 
-  const errorText = {
-    rate_limited: t("Mã vừa được gửi. Vui lòng đợi 30 giây trước khi yêu cầu mã mới.", "A code was just sent. Please wait 30 seconds before requesting another."),
-    invalid_email: t("Email chưa đúng định dạng.", "That email address doesn't look right."),
-    invalid_code: t("Mã không đúng. Kiểm tra lại 6 chữ số trong email.", "That code isn't right. Check the 6 digits in the email."),
-    code_expired: t("Mã đã hết hạn hoặc nhập sai quá 5 lần. Hãy gửi mã mới.", "The code expired or had too many attempts. Request a new one."),
-    network: t("Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.", "Couldn't reach the server. Check your connection and retry."),
-    request_error: t("Không gửi được mã. Kiểm tra email và thử lại.", "Couldn't send a code. Check the email and try again."),
-  }[error] ?? "";
+  function enter(index: number, typed: string) {
+    const result = enterDigits(digits, index, typed);
+    setDigits(result.digits);
+    boxes.current[result.focus]?.focus();
+    const code = result.digits.join("");
+    if (code.length === CODE_LENGTH) void verify(code);
+  }
+
+  function onDigitKey(event: KeyboardEvent<HTMLInputElement>, index: number) {
+    if (/^\d$/.test(event.key)) {
+      // A digit typed over a filled box replaces it, wherever the caret stands in the box.
+      event.preventDefault();
+      enter(index, event.key);
+    } else if (event.key === "Backspace" && !digits[index] && index > 0) {
+      event.preventDefault();
+      enter(index - 1, "");
+    } else if (event.key === "ArrowLeft" && index > 0) {
+      event.preventDefault();
+      boxes.current[index - 1]?.focus();
+    } else if (event.key === "ArrowRight" && index < CODE_LENGTH - 1) {
+      event.preventDefault();
+      boxes.current[index + 1]?.focus();
+    }
+  }
+
+  function onDigitPaste(event: ClipboardEvent<HTMLInputElement>, index: number) {
+    event.preventDefault();
+    enter(index, event.clipboardData.getData("text"));
+  }
+
+  function onSend(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    // Read from the form, so an address typed before the page finished loading still counts.
+    const address = String(new FormData(event.currentTarget).get("email") ?? "").trim();
+    if (address) void requestCode(address);
+  }
+
+  function onConfirm(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const empty = digits.findIndex((digit) => !digit);
+    if (empty >= 0) boxes.current[empty]?.focus();
+    else void verify(digits.join(""));
+  }
+
+  // The box being typed in; while none has focus, the next empty box shows where typing goes on.
+  const firstEmpty = digits.findIndex((digit) => !digit);
+  const active = focused ?? (firstEmpty >= 0 ? firstEmpty : null);
 
   return (
-    <main className="auth-wrap">
-      <section className="auth-card card">
-        {!sent ? (
-          <form onSubmit={(event: FormEvent<HTMLFormElement>) => {
-            event.preventDefault();
-            // Read from the form so text typed before hydration still counts.
-            const value = String(new FormData(event.currentTarget).get("email") ?? "").trim();
-            setEmail(value);
-            void requestCode(value);
-          }}>
-            <span className="eyebrow">{t("Chào mừng bạn", "Welcome")}</span>
-            <h1>{t("Bắt đầu 30 ngày luyện nói", "Start your 30 days of speaking")}</h1>
-            <p className="muted">{t("Nhập email để nhận mã đăng nhập. Không cần mật khẩu, không cần thẻ thanh toán.", "Enter your email to get a sign-in code. No password, no card needed.")}</p>
-            {errorText && <p className="error" role="alert">{errorText}</p>}
-            <label className="label" htmlFor="email">{t("Địa chỉ email", "Email address")}</label>
-            <input className="input" id="email" name="email" type="email" autoComplete="email" inputMode="email" required defaultValue={email} placeholder="you@example.com" />
-            <button className="button button-primary button-lg button-block auth-submit" disabled={busy}>
-              {busy ? <span className="spinner" /> : null}{t("Gửi mã đăng nhập", "Send sign-in code")}
-            </button>
-            <ul className="auth-points">
-              <li><CheckIcon size={16} />{t("Lộ trình 30 ngày viết riêng cho bạn", "A 30-day plan written for you")}</li>
-              <li><CheckIcon size={16} />{t("Nhận xét AI cho bản ghi đầu tiên — miễn phí", "AI feedback on your first take — free")}</li>
-              <li><ShieldIcon size={16} />{t("Bản ghi riêng tư, chỉ bạn xem được", "Recordings stay private to you")}</li>
+    <div className="s30 phone phone-column">
+      <header className="appbar">
+        <Brand href="/" />
+        {step === "code" && (
+          <button className="btn btn-quiet btn-sm" type="button" onClick={() => setStep("email")} style={{ marginRight: "-12px" }}>
+            <ChevronLeftIcon className="is-s" />Use another email
+          </button>
+        )}
+      </header>
+
+      <main className="screen" style={{ paddingTop: "6px" }}>
+        {step === "email" && (
+          <form className="login-step" onSubmit={onSend}>
+            <section className="slate is-studio stack" style={slateStyle} aria-labelledby="login-title">
+              <h1 id="login-title" className="display" style={titleStyle}>Day 1 starts with an email.</h1>
+            </section>
+
+            <div className="field">
+              <label className="field-label" htmlFor="email">Email</label>
+              <input className="input" id="email" name="email" type="email" inputMode="email" autoComplete="email" required defaultValue={email} />
+            </div>
+
+            <button className="btn btn-air btn-lg btn-block" type="submit" disabled={!interactive || busy}>Send sign-in code</button>
+
+            <ul className="card stack login-facts" style={{ "--gap": "12px", padding: "18px 20px" }}>
+              <li><CheckIcon />A journey written for you</li>
+              <li><CheckIcon />AI feedback on your first take, free</li>
+              <li><CheckIcon />Private recordings, only you can watch</li>
             </ul>
           </form>
-        ) : (
-          <form onSubmit={(event: FormEvent) => { event.preventDefault(); void verify(code); }}>
-            <button type="button" className="back-link auth-back" onClick={() => { setSent(false); setCode(""); setError(""); }}>
-              <ArrowLeftIcon size={16} />{t("Dùng email khác", "Use another email")}
-            </button>
-            <h1>{t("Kiểm tra email của bạn", "Check your inbox")}</h1>
-            <p className="muted">{t(`Mã 6 số đã được gửi tới ${email}. Mã có hiệu lực 10 phút — nếu không thấy, hãy xem mục Spam/Quảng cáo.`, `We sent a 6-digit code to ${email}. It's valid for 10 minutes — check Spam or Promotions if you don't see it.`)}</p>
-            {errorText && <p className="error" role="alert">{errorText}</p>}
-            <label className="label" htmlFor="code">{t("Mã gồm 6 chữ số", "6-digit code")}</label>
-            <input
-              ref={codeRef}
-              className="input code-input"
-              id="code"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              pattern="[0-9]{6}"
-              maxLength={6}
-              required
-              value={code}
-              onChange={(event) => {
-                const value = event.target.value.replace(/\D/g, "").slice(0, 6);
-                setCode(value);
-                if (value.length === 6) void verify(value);
-              }}
-            />
-            <button className="button button-primary button-lg button-block auth-submit" disabled={busy || code.length !== 6}>
-              {busy ? <span className="spinner" /> : null}{t("Xác nhận và tiếp tục", "Verify and continue")}
-            </button>
-            <button type="button" className="button button-quiet button-block" disabled={busy || cooldown > 0} onClick={() => void requestCode()}>
-              {cooldown > 0 ? t(`Gửi lại mã sau ${cooldown} giây`, `Resend code in ${cooldown}s`) : t("Gửi lại mã", "Resend code")}
-            </button>
+        )}
+
+        {step === "code" && (
+          <form className="login-step" onSubmit={onConfirm}>
+            <section className="slate is-studio stack" style={slateStyle} aria-labelledby="code-title">
+              <h1 id="code-title" className="display" style={titleStyle}>Check your inbox.</h1>
+            </section>
+
+            <p className="muted">We sent a 6-digit code to <span className="strong">{email}</span>. It is valid for 10 minutes.</p>
+
+            <div className="field">
+              <p className="field-label" id="code-label">Sign-in code</p>
+              {/* The boxes take any text and keep its digits, one per box: a one-character limit
+                  would cut a filled-in or pasted "481 902" down to its first digit. */}
+              <div className="otp login-code" role="group" aria-labelledby="code-label">
+                {digits.map((digit, index) => (
+                  <input
+                    key={index}
+                    ref={(element) => { boxes.current[index] = element; }}
+                    className={index === active ? "is-on" : undefined}
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete={index === 0 ? "one-time-code" : undefined}
+                    aria-label={`Digit ${index + 1}`}
+                    value={digit}
+                    onChange={(event) => enter(index, event.target.value)}
+                    onKeyDown={(event) => onDigitKey(event, index)}
+                    onPaste={(event) => onDigitPaste(event, index)}
+                    onFocus={(event) => {
+                      setFocused(index);
+                      event.target.select();
+                    }}
+                    onBlur={() => setFocused((current) => (current === index ? null : current))}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <div className="stack" style={{ "--gap": "4px" }}>
+              <button className="btn btn-air btn-lg btn-block" type="submit" disabled={busy}>Confirm and continue</button>
+              <button
+                className="btn btn-quiet btn-block"
+                type="button"
+                disabled={cooldown > 0 || busy}
+                style={cooldown > 0 ? { color: "var(--ink-3)", cursor: "default" } : undefined}
+                onClick={() => void requestCode(email)}
+              >
+                {cooldown > 0 ? `Resend in ${cooldown} ${cooldown === 1 ? "second" : "seconds"}` : "Resend code"}
+              </button>
+            </div>
           </form>
         )}
-        <Link className="auth-home" href="/">{t("← Về trang chủ", "← Back to home")}</Link>
-      </section>
-    </main>
+      </main>
+    </div>
   );
 }
