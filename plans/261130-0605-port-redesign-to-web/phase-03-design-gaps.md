@@ -1,7 +1,7 @@
 ---
 phase: 3
 title: Draw the missing large-screen screens and states on the canvas
-status: pending
+status: done
 ---
 
 # Phase 3: Draw what the design does not show yet
