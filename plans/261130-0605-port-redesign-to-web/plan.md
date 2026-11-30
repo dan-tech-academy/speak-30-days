@@ -152,11 +152,13 @@ The owner approved every proposal of the review round ("Đồng ý hết các đ
 
 The review of phase 4 is closed: its fourth important finding was question 16, and the old files and the loaders only they used are gone.
 
-## Waiting for the owner
+## Settled after phase 8
 
-The 19 boards of canvas version 39 and the six proposals sent with them were approved on 2026-11-30 ("Đồng ý hết, làm tiếp cho xong em nhé"). Phase 8 built them (canvas version 40). Four small questions remain, each with a proposal in brackets:
+The 19 boards of canvas version 39 and the six proposals sent with them were approved on 2026-11-30 ("Đồng ý hết, làm tiếp cho xong em nhé"). Phase 8 built them (canvas version 40). The owner then accepted the four proposals that remained ("OK", "OK", "ok", "ok"):
 
-1. **Other sign-in failures.** No connection or a server error while sending the code shows nothing. (Show "We couldn’t send the code. Try again in a minute.", as for a mail not sent.)
-2. **A refused microphone on an audio-only take** reads "Camera and mic are blocked." (Say "Microphone is blocked." on an audio-only take, with the same board.)
-3. **Complete for a 60- or 90-day journey.** Its strip of day ticks wraps into two or three rows of 30. No board draws it. (Keep.)
-4. **VietQR's error on a large screen** has no board. The line and "Try again" sit in the right column, where the transfer note goes. (Keep.)
+1. **Other sign-in failures.** Any failure to send the code, a lost connection or a server error included, now shows "We couldn’t send the code. Try again in a minute.", as for a mail not sent. Built.
+2. **A refused microphone on an audio-only take** now reads "Microphone is blocked." / "Allow it in your browser settings." on the same boards (canvas version 41, the boards' `device` prop). Built.
+3. **Complete for a 60- or 90-day journey.** Its strip of day ticks wraps into two or three rows of 30. Kept.
+4. **VietQR's error on a large screen.** The line and "Try again" sit in the right column, where the transfer note goes. Kept.
+
+The checks of these two changes are in `phase-08-approved-states.md`, "The owner's last answers".

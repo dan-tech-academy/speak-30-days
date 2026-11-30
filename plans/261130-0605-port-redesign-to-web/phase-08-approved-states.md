@@ -28,7 +28,7 @@ The proposals are now on the boards (canvas version 40, pages "Phone app" and "L
 - **`app/components/ui/error-line.tsx`.** `ErrorLine` is the one error line: LoginCodeError's notice with the boards' alert icon. Sign-in already uses it. Every group draws its error lines with it.
 - **`app/components/media-device-error.ts`.** It has a test.
   - `deviceProblem(error, video, inputs)` tells a refusal (`blocked`) from a missing or busy device, and the camera from the microphone. `inputs` are the kinds from `enumerateDevices()`.
-  - `NO_DEVICE_WORDS` holds the boards' words.
+  - `DEVICE_WORDS` holds the boards' words, by device and reason; `deviceWords(problem)` picks them.
   - Groups 1 and 2 use both instead of their own lists.
 - **Starting points.** `$S/port/gen/<Board>.tsx` exist for the 19 boards.
 
@@ -94,3 +94,14 @@ All four groups are merged on `claude/friendly-einstein-y2swef`. Their reports a
   - The microphone probe may prompt again in a browser that asks on every request.
   - An unrecognised failure after "Try again" shows the studio with its screen-reader line, as a first failure does.
   - Back or Forward onto Pro after "Manage" shows ProError's line again.
+
+## The owner's last answers (2026-11-30)
+
+The owner accepted the four proposals of `plan.md`, "Settled after phase 8". Two of them change the app; the other two keep it as built.
+
+- **Sign-in.** Any failure to send the code shows the line of a mail not sent: a server error, an unknown answer and a lost connection alike. A rate limit keeps its countdown. The email field points at the line (`aria-describedby`), and an address the server refused is also marked invalid (`aria-invalid`).
+- **A refused microphone.** On an audio-only take, the device check and the studio say "Microphone is blocked." / "Allow it in your browser settings.". A video take keeps "Camera and mic are blocked.". The boards OnbCheckBlocked, StudioBlocked and their large-screen twins take the `device` prop (canvas version 41), and the check boards show the Audio only segment for the microphone.
+- **Checks.**
+  - Screens: the blocked boards at both prop values, phone and large screen, 8/8 at 0.00%; the sign-in boards with every failure, 8/8.
+  - Flows: sign-in and setup 85/85, phase 8 sign-in and setup 191/191, phase 8 recording 80/80, recording 77/77. The recording walk first missed its take-length check by one millisecond (60,999 ms against 61,000 to 62,000), then passed on a rerun.
+  - `npx tsc --noEmit`, `npx vitest run` (60 files, 513 tests) and `npm run build` pass.
