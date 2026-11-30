@@ -81,9 +81,14 @@ All six groups are merged on `claude/friendly-einstein-y2swef`. Their reports ar
   - MainRename and MeEditProfile (0.71%), and DeskTodayRename and DeskMeEditProfile (0.21%), show the focus ring of the focused name field.
   - MeFree differs by 0.35%, because the seeded Free account has its own address and storage.
   - The 404 entries answer 404, as they should.
-  - From Vietnam (`DEV_COUNTRY=VN`): runs after the walk.
+  - The review fixes came after this comparison. They change no markup a board draws (the large-screen Free result's new alert renders nothing unless a save fails), so it stands.
+  - From Vietnam (`DEV_COUNTRY=VN`), after the review fixes:
+    - PricingVietnam, ProVietnam and DeskProVietnam match at 0.00%.
+    - VietQR (9.93%) and DeskVietQR (3.84%) differ by the real QR code and transfer note. With those masked, both match at 0.00%.
+    - The Me and Pro walk (15/15) and the marketing walk (24/24) pass.
+    - A paid order opens Me with a full load, with the Pro chip.
 - **Flows.** Every group's script walked the merged app, each on a fresh seed (`$S/port/run-all-flows.sh`).
-  - The first walk failed five checks. Each was a script written for the code before the merge:
+  - In the first walk, three checks failed and two scripts stopped. Each was a script written for the code before the merge:
     - a `select` where the reminder dialog now has hour buttons;
     - `/billing` where a running card subscription now goes to `/pro`;
     - the path of a worktree that no longer exists;
@@ -96,7 +101,7 @@ All six groups are merged on `claude/friendly-einstein-y2swef`. Their reports ar
     - Journeys 86/86, the share card 29/29, long plans as expected;
     - Me and Pro 81/81;
     - the marketing pages 23/23.
-  - After the review fixes, the walk is running again; sign-in and setup (85/85) and recording (77/77) pass so far.
+  - After the review fixes, the whole walk passed again: 548 checks, none failed.
 - **Checks.** `npx tsc --noEmit`, `npx vitest run` (54 files, 431 tests) and `npm run build` pass.
 - **Review.** `plans/reports/code-reviewer-261130-1140-phase-06-review.md` found no critical defect, one important and seven minor.
   - **Fixed, each with a test where a rule changed:**
