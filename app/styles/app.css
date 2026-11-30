@@ -1,0 +1,57 @@
+/* Adaptations of the canvas kit to a real browser window.
+   kit.css, web.css and the artboards' own rules in screens/ are byte-for-byte copies of the
+   canvas and are never edited here. Every place where a browser window differs from an
+   artboard frame is handled below, with its reason. */
+
+/* The canvas draws each artboard on a page with no margin. In the app the window around and
+   below a screen shows the app's page tone, and any text outside a screen root (a screen that
+   is not ported yet, a framework page) still uses the one typeface of the kit. */
+html,
+body {
+  margin: 0;
+  background: #F5F5F7;
+  font-family: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+/* Form controls do not take the page's typeface on their own. Inside a screen root the kit's
+   ".s30 button" rules already make them inherit it; this covers controls outside a root. */
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+/* The kit draws a phone screen as a 390 by 844 frame; in the app the phone screen is the window. */
+.s30.phone {
+  width: 100%;
+  min-height: 100dvh;
+}
+
+/* On an artboard the dialog overlay covers the frame, which is the whole screen. A window
+   scrolls, so the overlay covers the viewport instead; otherwise a long page would push the
+   tile out of view. */
+.s30 .confirm {
+  position: fixed;
+}
+
+/* A screen drawn at both sizes renders both markups and the window width shows one of them:
+   the phone markup below 900px, the large-screen markup from 900px. The switch has to win over
+   any display rule of the kit or of a screen, hence !important. */
+@media (max-width: 899.98px) {
+  .only-desk {
+    display: none !important;
+  }
+}
+
+@media (min-width: 900px) {
+  .only-phone {
+    display: none !important;
+  }
+
+  /* A screen drawn only for the phone sits in a centred column as wide as the phone frame. */
+  .s30.phone.phone-column {
+    width: 390px;
+    margin-inline: auto;
+  }
+}

@@ -1,0 +1,6 @@
+/* Rules of the Takes.dc.html artboard. */
+.s30 .tk-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 10px}
+.s30 .tk-take{display:flex;flex-direction:column;gap:3px;color:var(--ink);text-decoration:none}
+.s30 .tk-shot{display:block;aspect-ratio:4 / 5;margin-bottom:6px;border-radius:18px}
+.s30 .tk-name{font:600 14px/1.35 var(--f-text);text-wrap:balance}
+.s30 .tk-shot .chip{font-variant-numeric:tabular-nums}

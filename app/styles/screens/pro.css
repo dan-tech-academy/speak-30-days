@@ -1,0 +1,11 @@
+/* Rules of the Pro.dc.html artboard. */
+.s30 .pr-cmp{width:100%;border-collapse:separate;border-spacing:0 3px;table-layout:fixed}
+.s30 .pr-cmp th,.s30 .pr-cmp td{padding:12px 6px;background:var(--surface);font-size:13px;font-weight:400;line-height:1.35;text-align:center;vertical-align:middle;color:var(--ink-2)}
+.s30 .pr-cmp thead th{padding-top:0;padding-bottom:5px;background:transparent;font:600 12.5px/1.3 var(--f-text);color:var(--ink-3)}
+.s30 .pr-cmp thead .is-pro{color:var(--accent-text)}
+.s30 .pr-cmp tbody th{padding-left:14px;border-radius:14px 0 0 14px;font-size:14px;font-weight:500;text-align:left;text-wrap:balance;color:var(--ink)}
+.s30 .pr-cmp td.is-pro{border-radius:0 14px 14px 0;background:var(--accent-soft);font-weight:600;color:var(--ink)}
+.s30 .pr-cmp td.is-pro .ic{color:var(--accent-text)}
+.s30 .pr-cmp .ic{vertical-align:middle}
+.s30 .pr-fold > summary{padding:12px 0;text-wrap:balance}
+.s30 .pr-fold > summary > .ic{color:var(--ink-3)}

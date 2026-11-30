@@ -1,0 +1,13 @@
+/* Rules of the ShareCard.dc.html artboard. */
+.s30 .sc-num{margin-left:-.06em;font-size:321px;line-height:.86;letter-spacing:-.06em;white-space:nowrap}
+.s30 .sc-num span{color:var(--ink-3)}
+.s30 .sc-name{font-size:92px;line-height:1.05;letter-spacing:-.035em}
+.s30 .sc-sheet{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:12px}
+.s30 .sc-sheet .cell{aspect-ratio:1 / 1.06;border-radius:20px;background:var(--surface-2);color:var(--ink);font-size:28px;letter-spacing:-.02em}
+.s30 .sc-sheet .cell.is-last{background:var(--accent);color:#FFFFFF}
+.s30 .sc-facts{display:grid;grid-template-columns:8fr 13fr 9fr;gap:12px}
+.s30 .sc-facts > div{display:flex;flex-direction:column-reverse;justify-content:flex-end;gap:16px;padding:30px 30px 28px;border-radius:32px;background:var(--surface)}
+.s30 .sc-facts dt{font:600 22px/1.3 var(--f-text);color:var(--ink-3)}
+.s30 .sc-facts dd{display:flex;align-items:center;gap:14px;font:700 60px/1 var(--f-text);letter-spacing:-.035em;color:var(--ink)}
+.s30 .sc-facts dd small{align-self:flex-end;padding-bottom:6px;font:500 28px/1 var(--f-text);letter-spacing:-.01em;color:var(--ink-2)}
+.s30 .sc-facts dd .ic{width:38px;height:38px;stroke-width:2.2;color:var(--ink-3)}

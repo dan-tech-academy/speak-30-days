@@ -1,0 +1,12 @@
+/* Rules of the Review.dc.html artboard. */
+.s30 .rv-scrub{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:0 16px;border-radius:999px;background:rgb(0 0 0 / .5);color:#FFFFFF;-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4)}
+.s30 .rv-scrub .timecode{min-width:40px}
+.s30 .rv-scrub .timecode:last-child{text-align:right}
+.s30 .rv-range{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:transparent;cursor:pointer}
+.s30 .rv-range::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:rgb(255 255 255 / .28)}
+.s30 .rv-range::-moz-range-track{height:6px;border-radius:3px;background:rgb(255 255 255 / .28)}
+.s30 .rv-range::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-6px;border-radius:50%;background:#FFFFFF;box-shadow:0 1px 4px rgb(0 0 0 / .4)}
+.s30 .rv-range::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:#FFFFFF;box-shadow:0 1px 4px rgb(0 0 0 / .4)}
+.s30 .vs90{position:relative;padding-top:22px}
+.s30 .vs90-label{position:absolute;top:0;transform:translateX(-50%);font:600 11.5px/1 var(--f-text);color:var(--ink-3)}
+.s30 .vs90-target{position:absolute;top:17px;width:6px;height:16px;margin-left:-3px;border-radius:3px;background:var(--ink);box-shadow:0 0 0 2px var(--surface)}

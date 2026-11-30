@@ -1,0 +1,5 @@
+/* Rules of the Journeys.dc.html artboard. */
+.s30 .jl-item{position:relative}
+.s30 .jl-open{display:inline-flex;align-items:center;gap:6px;color:inherit;text-decoration:none}
+.s30 .jl-open::after{content:"";position:absolute;inset:0;border-radius:inherit}
+.s30 .jl-more{position:relative;z-index:1;margin:-10px -12px -10px 0}

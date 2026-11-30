@@ -1,5 +1,35 @@
-@import "tailwindcss";
-@import "./styles/base.css";
-@import "./styles/practice.css";
-@import "./styles/marketing.css";
-@import "./styles/account.css";
+/* The design kit and the wide-page rules, copied unchanged from the canvas. */
+@import "./styles/kit.css";
+@import "./styles/web.css";
+/* Adaptations for a real browser window. */
+@import "./styles/app.css";
+/* Each artboard's own rules, copied unchanged from the canvas. */
+@import "./styles/screens/complete.css";
+@import "./styles/screens/day-detail.css";
+@import "./styles/screens/desk-feedback.css";
+@import "./styles/screens/desk-journey.css";
+@import "./styles/screens/desk-studio.css";
+@import "./styles/screens/desk-today.css";
+@import "./styles/screens/done.css";
+@import "./styles/screens/emails.css";
+@import "./styles/screens/feedback.css";
+@import "./styles/screens/flow.css";
+@import "./styles/screens/free-result.css";
+@import "./styles/screens/journey.css";
+@import "./styles/screens/journeys.css";
+@import "./styles/screens/login.css";
+@import "./styles/screens/main.css";
+@import "./styles/screens/me.css";
+@import "./styles/screens/onb-check.css";
+@import "./styles/screens/onb-ready.css";
+@import "./styles/screens/onb-setup.css";
+@import "./styles/screens/prep.css";
+@import "./styles/screens/pricing.css";
+@import "./styles/screens/pro.css";
+@import "./styles/screens/progress.css";
+@import "./styles/screens/review.css";
+@import "./styles/screens/share-card.css";
+@import "./styles/screens/studio.css";
+@import "./styles/screens/system.css";
+@import "./styles/screens/takes.css";
+@import "./styles/screens/viet-q-r.css";

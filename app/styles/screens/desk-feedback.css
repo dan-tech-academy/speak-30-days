@@ -1,0 +1,36 @@
+/* Rules of the DeskFeedback.dc.html artboard. */
+.s30 .df-top{display:flex;align-items:center;gap:32px;min-height:68px;padding:0 24px}
+.s30 .df-top .rundown{flex:1 1 auto;max-width:520px;margin:0 auto;padding:0}
+.s30 .df-hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:20px;align-items:stretch}
+.s30 .df-lead{display:flex;flex-direction:column;gap:20px;padding:12px 20px 12px 0}
+.s30 .df-summary{font-size:26px;line-height:1.38;font-weight:600;letter-spacing:-.02em;color:var(--ink);text-wrap:pretty}
+.s30 .df-one{display:flex;flex-direction:column;justify-content:flex-end;min-height:240px;padding:36px;border-radius:32px}
+.s30 .df-one-title{font-size:clamp(27px,3cqw,40px);line-height:1.12;letter-spacing:-.032em}
+.s30 .df-cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:20px;align-items:start}
+.s30 .df-player{display:flex;flex-direction:column;gap:14px;padding:14px 14px 22px;border-radius:32px}
+.s30 .df-moments{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.s30 .df-moments li{display:flex}
+.s30 .df-moments .moment{flex:1 1 auto;text-align:left}
+.s30 .df-moments .moment .grow{text-wrap:balance}
+.s30 .df-moments .moment .ic{color:var(--accent-text)}
+.s30 .df-moments .moment::before{margin:0 2px}
+.s30 .df-moments .moment.is-pause::before{margin:0}
+.s30 .df-moments .timecode{min-width:45px}
+.s30 .fold > summary{padding:10px 0;text-wrap:balance}
+.s30 .fb-drill{padding:12px 14px;border-radius:12px;background:var(--accent-soft)}
+.s30 .fb-chev{color:var(--ink-3);transition:transform .15s ease}
+.s30 .fb-viz{display:flex;align-items:center;gap:5px;height:22px}
+.s30 .fb-tick{display:block;width:6px;height:16px;border-radius:3px;background:var(--data-1)}
+.s30 .fb-block{display:block;width:12px;height:10px;border-radius:4px;background:var(--data-2)}
+.s30 .fb-said{padding:1px 5px;border-radius:5px;background:color-mix(in srgb,var(--data-1) 22%,transparent);color:inherit}
+.s30 .fb-gap{padding:1px 5px;border-radius:5px;background:color-mix(in srgb,var(--data-2) 20%,transparent);color:inherit}
+@container (max-width: 900px){
+.s30 .df-top{flex-wrap:wrap;gap:6px 16px;padding:8px 16px}
+.s30 .df-top .rundown{order:3;flex:1 0 100%;max-width:none;margin:0}
+.s30 .df-top > .label{margin-left:auto}
+.s30 .df-hero,.s30 .df-cols,.s30 .df-moments{grid-template-columns:minmax(0,1fr)}
+.s30 .df-lead{padding:4px 0}
+.s30 .df-summary{font-size:21px}
+.s30 .df-one{min-height:0;padding:26px 22px;border-radius:28px}
+.s30 .df-player{padding:10px 10px 18px;border-radius:26px}
+}
