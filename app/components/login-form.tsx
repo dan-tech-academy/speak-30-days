@@ -103,6 +103,13 @@ export function LoginForm() {
     if (sends) boxes.current[0]?.focus();
   }, [sends]);
 
+  function refuse(target: string, refusal: EmailRefusal) {
+    setAddress(target);
+    startLimit(0);
+    setEmailRefusal(refusal);
+    setStep("email");
+  }
+
   async function requestCode(target: string) {
     if (busy) return;
     setBusy(true);
@@ -114,7 +121,6 @@ export function LoginForm() {
       });
       const result: unknown = await response.json().catch(() => null);
       const error = response.ok ? null : errorOf(result);
-      const refusedAddress = refusedEmail(error);
       if (response.ok) {
         setEmail(target);
         setDigits(NO_DIGITS);
@@ -134,17 +140,14 @@ export function LoginForm() {
         setLimitSeconds(wait);
         startLimit(wait);
         setStep("email");
-      } else if (refusedAddress) {
-        // An address the server does not accept, or a mail it could not send: the email step says so
-        // under the address, which stays as typed. A resend refused this way returns there too.
-        setAddress(target);
-        startLimit(0);
-        setEmailRefusal(refusedAddress);
-        setStep("email");
+      } else {
+        // An address the server does not accept, or a code it did not send for any other reason: the
+        // email step says so under the address, which stays as typed. A failed resend returns there too.
+        refuse(target, refusedEmail(error) ?? "unsent");
       }
-      // Any other failure is not drawn: the screen stays as it is.
     } catch {
-      // Offline: the screen stays as it is and the person can send again.
+      // No connection: no code was sent either (owner, 2026-11-30).
+      refuse(target, "unsent");
     } finally {
       setBusy(false);
     }

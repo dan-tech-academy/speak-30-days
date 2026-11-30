@@ -331,14 +331,14 @@ describe("refusedEmail", () => {
     expect(refusedEmail("invalid_email")).toBe("invalid");
   });
 
-  it("names a mail that could not be sent", () => {
+  it("says the code was not sent for a mail that failed, a server error or an answer with no code", () => {
     expect(refusedEmail("email_unavailable")).toBe("unsent");
+    expect(refusedEmail("server_error")).toBe("unsent");
+    expect(refusedEmail(null)).toBe("unsent");
   });
 
-  it("draws no other answer", () => {
+  it("leaves too many requests to its own line", () => {
     expect(refusedEmail("rate_limited")).toBeNull();
-    expect(refusedEmail("unauthorized")).toBeNull();
-    expect(refusedEmail(null)).toBeNull();
   });
 });
 
