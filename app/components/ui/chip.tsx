@@ -33,11 +33,4 @@ export function Chip({
   );
 }
 
-/** The Pro chip of the app bar and the top bar, linking to the membership screen. */
-export function ProChip() {
-  return (
-    <Chip tone="ink" href="/pro">
-      Pro
-    </Chip>
-  );
-}
+export { ProChip } from "./pro-chip";
