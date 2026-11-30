@@ -16,6 +16,8 @@ export function weekTitle(week: { week_number: number; title: string }): string 
  * the glyphs.
  */
 export function deleteNoteParts(takes: number): [before: string, count: string, after: string] {
+  // A journey with no take has nothing else to lose; its line keeps only the warning (owner, 2026-11-30)
+  if (takes === 0) return ["", "", "This can’t be undone."];
   return ["Its ", countLabel(takes, "take"), ` ${takes === 1 ? "is" : "are"} deleted too. This can’t be undone.`];
 }
 

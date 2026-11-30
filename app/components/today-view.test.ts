@@ -97,7 +97,7 @@ describe("Today copy", () => {
   it("states what the delete confirmation removes, in three parts", () => {
     expect(deleteNoteParts(12)).toEqual(["Its ", "12 takes", " are deleted too. This can’t be undone."]);
     expect(deleteNoteParts(1).join("")).toBe("Its 1 take is deleted too. This can’t be undone.");
-    expect(deleteNoteParts(0).join("")).toBe("Its 0 takes are deleted too. This can’t be undone.");
+    expect(deleteNoteParts(0).join("")).toBe("This can’t be undone.");
   });
 });
 
