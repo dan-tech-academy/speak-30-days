@@ -1,11 +1,15 @@
 "use client";
 
-import { useEffect, useRef, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { MAX_JOURNEY_NAME_LENGTH } from "@/lib/journey-rules";
 import { Dialog } from "./ui/dialog";
+import { ErrorLine } from "./ui/error-line";
 import { deleteNoteParts } from "./journeys-text";
-import { journeyAnswer, renameStep, type JourneyAnswer } from "./journey-dialogs-view";
+import {
+  DELETE_FAILED, RENAME_ERRORS, errorAfterAnswer, errorAfterTyping, errorOnSave, journeyAnswer, renameStep,
+  type DialogError, type JourneyAnswer,
+} from "./journey-dialogs-view";
 
 export type JourneyDialogStep = "options" | "rename" | "delete";
 
@@ -15,9 +19,16 @@ export type DialogJourney = { id: string; name: string; takes: number };
 const TITLE_STYLE = { fontSize: "19px", lineHeight: "1.3", textWrap: "pretty" } as const;
 
 /**
+ * The error line a dialog shows: the dialog it belongs to, and the attempt that drew it. Each attempt that
+ * ends in a line draws a new one, so a repeated failure is announced again.
+ */
+type ShownError = { step: JourneyDialogStep; reason: DialogError; attempt: number };
+
+/**
  * The dialog of choices behind a journey's three dots and the two dialogs it leads to, as drawn on
  * MainMenu, MainRename and MainDelete, and centred on DeskTodayMenu, DeskTodayRename and
- * DeskTodayDelete. Today and Journeys open them from their own buttons.
+ * DeskTodayDelete. Today and Journeys open them from their own buttons. A failed rename or delete keeps
+ * its dialog open with the line of MainRenameError or MainDeleteError.
  */
 export function JourneyDialogs({
   journey,
@@ -53,33 +64,61 @@ export function JourneyDialogs({
     };
   }, []);
   const [noteBefore, noteCount, noteAfter] = deleteNoteParts(journey.takes);
+  const [error, setError] = useState<ShownError | null>(null);
+  const attempts = useRef(0);
+  // A line belongs to the dialog that drew it.
+  const shown = error?.step === step ? error : null;
 
-  /**
-   * Sends one request about the journey at a time; a second click while it runs is ignored, as no busy
-   * state is drawn. A signed-out person goes to sign in. Any other failure keeps the dialog open and is
-   * logged, because the design draws no failure state; both routes are safe to send again.
-   */
-  async function send(method: "PATCH" | "DELETE", body: unknown, onAnswer: (answer: JourneyAnswer) => void) {
-    if (sending.current) return;
-    sending.current = true;
+  /** Draws a new error line in the open dialog, or takes the line away. */
+  function showError(reason: DialogError | null) {
+    if (!reason) {
+      setError(null);
+      return;
+    }
+    attempts.current += 1;
+    setError({ step, reason, attempt: attempts.current });
+  }
+
+  /** Sends the request and reads its answer. A failure, answered or not, is logged and read as "failed". */
+  async function request(method: "PATCH" | "DELETE", body: unknown): Promise<JourneyAnswer> {
+    const failure = method === "DELETE" ? "Deleting the journey failed" : "Renaming the journey failed";
     try {
       const response = await fetch(`/api/journeys/${encodeURIComponent(journey.id)}`, {
         method,
         ...(body === undefined ? {} : { headers: { "content-type": "application/json" }, body: JSON.stringify(body) }),
       });
       const answer = journeyAnswer(response.status);
-      if (!mounted.current) return;
-      if (answer === "sign-in") {
-        router.push(`/login?next=${encodeURIComponent(pathname)}`);
-        return;
-      }
-      if (answer === "failed") throw new Error(`${method} /api/journeys/${journey.id} answered ${response.status}`);
-      onAnswer(answer);
-    } catch (error) {
-      console.error(method === "DELETE" ? "Deleting the journey failed" : "Renaming the journey failed", error);
+      if (answer === "failed") console.error(failure, `${method} /api/journeys/${journey.id} answered ${response.status}`);
+      return answer;
+    } catch (cause) {
+      console.error(failure, cause);
+      return "failed";
+    }
+  }
+
+  /**
+   * Sends one request about the journey at a time; a second click while it runs is ignored, as no busy
+   * state is drawn. A new attempt takes the last one's line away. A signed-out person goes to sign in; any
+   * other failure keeps the dialog open with its failed line, and both routes are safe to send again.
+   */
+  async function send(method: "PATCH" | "DELETE", body: unknown, onAnswer: (answer: JourneyAnswer) => void) {
+    if (sending.current) return;
+    sending.current = true;
+    showError(null);
+    let answer: JourneyAnswer;
+    try {
+      answer = await request(method, body);
     } finally {
       sending.current = false;
     }
+    if (!mounted.current) return;
+    if (answer === "sign-in") {
+      router.push(`/login?next=${encodeURIComponent(pathname)}`);
+      return;
+    }
+    const line = errorAfterAnswer(answer);
+    if (line) showError(line);
+    else onAnswer(answer);
   }
 
   function leave() {
@@ -96,19 +135,30 @@ export function JourneyDialogs({
   }
 
   function rename() {
+    // A Save while a request runs is ignored, whatever the field holds by then.
+    if (sending.current) return;
     const next = renameStep(nameField.current?.value ?? "", journey.name);
     if (next.kind === "unchanged") {
       onClose();
       return;
     }
-    // An empty name has no drawn error: the dialog stays open, as after a refused save.
-    if (next.kind === "invalid") return;
+    if (next.kind !== "save") {
+      // An empty name shows its line under the field, and a name the route refuses shows the failed line,
+      // as the route's 400 would. Each Save draws its line anew; the dialog stays open and sends nothing.
+      showError(errorOnSave(next));
+      return;
+    }
     return send("PATCH", { name: next.name }, (answer) => {
       onClose();
       // The screen loads again and shows the new name; a journey deleted meanwhile has left it.
       if (answer === "gone") leave();
       else router.refresh();
     });
+  }
+
+  function renameTyped() {
+    // Typing fixes an empty name, so its line goes; a failed save's line stays until the next Save.
+    if (shown && !errorAfterTyping(shown.reason)) setError(null);
   }
 
   function renameOnEnter(event: KeyboardEvent<HTMLInputElement>) {
@@ -135,18 +185,24 @@ export function JourneyDialogs({
       <Dialog key="rename" onClose={onClose} labelledBy="ren-title" center={center}>
         <h2 id="ren-title" className="display" style={TITLE_STYLE}>Rename journey</h2>
         {/* The dialog moves focus here, so the name can be typed at once. The browser's own suggestions
-            would draw a list the design does not have. */}
+            would draw a list the design does not have. While a line shows, the field points at it, and
+            only an empty name marks the field invalid (MainRenameError). */}
         <input
           ref={nameField}
           className="input mr-input"
           type="text"
           name="name"
           aria-labelledby="ren-title"
+          aria-invalid={shown ? shown.reason === "empty" : undefined}
+          aria-describedby={shown ? "ren-error" : undefined}
           defaultValue={journey.name}
           maxLength={MAX_JOURNEY_NAME_LENGTH}
           autoComplete="off"
+          onChange={renameTyped}
           onKeyDown={renameOnEnter}
         />
+        {/* Under the field and above Save, where both of MainRenameError's lines sit. */}
+        {shown && <ErrorLine key={shown.attempt} id="ren-error">{RENAME_ERRORS[shown.reason]}</ErrorLine>}
         <div className="stack" style={{ "--gap": "10px" }}>
           <button className="btn btn-air btn-lg btn-block" type="button" onClick={() => void rename()}>Save</button>
           <button className="btn btn-line btn-lg btn-block" type="button" onClick={onClose}>Cancel</button>
@@ -160,6 +216,8 @@ export function JourneyDialogs({
         <h2 id="del-title" className="display" style={TITLE_STYLE}>Delete {journey.name}?</h2>
         <p id="del-note" className="muted">{noteBefore}{noteCount}{noteAfter}</p>
       </div>
+      {/* Above "Delete journey", which tries again (MainDeleteError). */}
+      {shown && <ErrorLine key={shown.attempt}>{DELETE_FAILED}</ErrorLine>}
       <div className="stack" style={{ "--gap": "10px" }}>
         <button className="btn btn-ink btn-lg btn-block" type="button" onClick={() => void remove()}>Delete journey</button>
         {/* A choice that cannot be undone starts on Cancel. */}
