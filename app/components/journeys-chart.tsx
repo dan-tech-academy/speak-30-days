@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { ChartPoint, ProgressChart, ProgressView } from "@/lib/journeys";
-import { chartGeometry, type ChartGeometry, type ChartHeight, type ChartKind } from "@/lib/journey-charts";
+import { chartGeometry, type ChartGeometry, type ChartHeight, type ChartInput, type ChartKind } from "@/lib/journey-charts";
 import { formatDuration, rateUnitLabel } from "@/lib/format";
 
 /** How a chart's accessible name reads its values: "Day 1 is 2" or "2 on Day 1", as each artboard words it. */
@@ -53,7 +53,7 @@ export function progressCharts(view: ProgressView, board: "phone" | "desk"): Cha
     show: (value: number) => string,
     header: (latest: number) => ReactNode,
     prefix: string,
-    options: { target?: { value: number; label: string } | null; suffix?: string; ai?: boolean } = {},
+    options: { target?: ChartInput["target"]; suffix?: string; ai?: boolean } = {},
   ): ChartTile => {
     const firstTakeOnly = Boolean(options.ai && view.ai_first_take_only);
     const say = (point: ChartPoint) => settings.labels[kind] === "is"
@@ -80,6 +80,9 @@ export function progressCharts(view: ProgressView, board: "phone" | "desk"): Cha
   const whole = (value: number) => String(Math.round(value));
   const percent = (value: number) => `${Math.round(value)}%`;
   const pace = view.pace.target;
+  // With the first take only (Free) no curve ends beside the label, and the Free state of the
+  // Progress artboard keeps "target 140" below the track.
+  const paceSide = view.ai_first_take_only ? "below" : undefined;
 
   return [
     tile("confidence", "Confidence", view.confidence, confidence,
@@ -93,7 +96,7 @@ export function progressCharts(view: ProgressView, board: "phone" | "desk"): Cha
     tile("pace", "Pace against target", view.pace, whole,
       (latest) => <>{`${whole(latest)} `}<small>{unit}</small></>,
       `Pace in ${unitWords(view.pace.unit, view.journey.language)} per minute`,
-      { target: pace === null ? null : { value: pace, label: `target ${pace}` }, suffix: pace === null ? "" : `, target ${pace}`, ai: true }),
+      { target: pace === null ? null : { value: pace, label: `target ${pace}`, side: paceSide }, suffix: pace === null ? "" : `, target ${pace}`, ai: true }),
     tile("pauses", "Long pauses", view.long_pauses, whole, whole, "Long pauses", { ai: true }),
     tile("coverage", "On script", view.on_script, percent, percent, "On script", { ai: true }),
   ];
