@@ -3,16 +3,16 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import {
-  composeProfileText, failureRedirect, journeyRequestBody, missingStep, stepPath, type JourneyFlow,
+  checkLine, composeProfileText, failureRedirect, journeyRequestBody, missingStep, setupBar, stepPath, type JourneyFlow,
 } from "@/lib/onboarding-flow";
 import { tokenizeScript } from "@/lib/script-align";
+import type { DeviceProblem } from "./media-device-error";
+import { checkProblem, problemWords } from "./onboarding-devices";
 import { useJourneyDraft } from "./onboarding-draft";
-import { byWidth, SetupTop, useWideLayout } from "./onboarding-layout";
+import { byWidth, SetupPhoneTop, SetupTop, useWideLayout } from "./onboarding-layout";
 import { useVoiceFollow } from "./use-voice-follow";
-import { AppBar } from "./ui/app-bar";
 import { CheckIcon, MicIcon, VideoIcon } from "./ui/icons";
 import { Meter } from "./ui/meter";
-import { Rundown, SETUP_STEPS } from "./ui/rundown";
 import { Seg, type SegOption } from "./ui/seg";
 
 type Mode = "video" | "audio";
@@ -37,8 +37,6 @@ const LINE_LANGUAGE = "en";
 const LIVE_VIDEO = { objectFit: "cover", transform: "scaleX(-1)" } as const;
 const PROMPTER_STYLE = { left: "10px", right: "10px", top: "10px", padding: "12px 16px 14px", fontSize: "19px" };
 const CHECKS_STYLE = { left: "10px", right: "10px", bottom: "10px" };
-/** Errors of a camera or microphone request that mean the person or the browser refused it. */
-const REFUSALS = new Set(["NotAllowedError", "SecurityError", "PermissionDeniedError"]);
 
 type ApiResult = { ok: boolean; status: number; data: Record<string, unknown> };
 
@@ -68,7 +66,7 @@ function Mark({ done }: { done: boolean }) {
   return done ? <span className="mark"><CheckIcon /></span> : <span className="mark is-wait"></span>;
 }
 
-/** The crossed-out camera drawn where the picture would be while the devices are blocked. */
+/** The crossed-out camera drawn where the picture would be while the browser gives no devices. */
 function CameraOffIcon() {
   return (
     <svg className="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6.5" width="13" height="11" rx="3"></rect><path d="M16 10.5l5-3v9l-5-3z"></path><path d="M3.5 3.5l17 17"></path></svg>
@@ -78,12 +76,13 @@ function CameraOffIcon() {
 const FIGURE = <><ellipse cx="50" cy="38" rx="12.5" ry="15"></ellipse><rect x="45" y="50" width="10" height="13"></rect><path d="M10 100C10 77 27 62 50 62s40 15 40 38z"></path></>;
 
 /**
- * OnbCheck, OnbCheckBlocked, OnbCheckFailed and their large-screen boards: the camera, microphone and
- * voice-following check that runs while the AI writes the journey. From the choices made in the
- * earlier steps it sends the profile answers (first journey) and the journey request, and moves on to
- * Ready once the journey is written. A refused camera or microphone shows the blocked state, whose
- * "Try again" asks the browser again; a journey that could not be written shows the failure, whose
- * "Try again" sends the same request again while the device check goes on.
+ * OnbCheck, OnbCheckBlocked, OnbCheckNoDevice, OnbCheckFailed and their large-screen boards: the camera,
+ * microphone and voice-following check that runs while the AI writes the journey. From the choices made
+ * in the earlier steps it sends the profile answers (first journey) and the journey request, and moves
+ * on to Ready once the journey is written. A refused camera or microphone shows the blocked state, and a
+ * missing or busy one the no-device state; their "Try again" asks the browser again. A journey that
+ * could not be written shows the failure, whose "Try again" sends the same request again while the
+ * device check goes on. A later journey's bar has two steps, and its line starts a new journey.
  */
 export function OnbCheckScreen({ flow, profile }: { flow: JourneyFlow; profile: { text: string; name: string | null } | null }) {
   const wide = useWideLayout();
@@ -91,8 +90,9 @@ export function OnbCheckScreen({ flow, profile }: { flow: JourneyFlow; profile: 
   const { draft, loaded, update, clear, latest } = useJourneyDraft();
   const [mode, setMode] = useState<Mode>("video");
   const [stream, setStream] = useState<MediaStream | null>(null);
-  const [blocked, setBlocked] = useState(false);
-  // Each "Try again" of the blocked state asks the browser for the devices again.
+  // Why the browser gave no camera or microphone, while it gives none.
+  const [problem, setProblem] = useState<DeviceProblem | null>(null);
+  // Each "Try again" of the blocked or no-device state asks the browser for the devices again.
   const [asks, setAsks] = useState(0);
   const [audioContext, setAudioContext] = useState<AudioContext | null>(null);
   const [cameraOn, setCameraOn] = useState(false);
@@ -199,23 +199,27 @@ export function OnbCheckScreen({ flow, profile }: { flow: JourneyFlow; profile: 
   // ------------------------------------------------ Camera and microphone
 
   useEffect(() => {
-    if (!navigator.mediaDevices?.getUserMedia) return;
+    const devices = navigator.mediaDevices;
+    if (!devices?.getUserMedia) return;
     let disposed = false;
     let opened: MediaStream | null = null;
+    const video = mode === "video";
     const audio = { echoCancellation: true, noiseSuppression: true };
-    navigator.mediaDevices.getUserMedia(mode === "video" ? { video: { facingMode: "user" }, audio } : { audio })
+    devices.getUserMedia(video ? { video: { facingMode: "user" }, audio } : { audio })
       .then((media) => {
         if (disposed) {
           media.getTracks().forEach((track) => track.stop());
           return;
         }
         opened = media;
-        setBlocked(false);
+        setProblem(null);
         setStream(media);
       })
-      .catch((cause: unknown) => {
-        // A refusal shows the blocked state. A missing or busy device has no board, so its checks wait.
-        if (!disposed && cause instanceof DOMException && REFUSALS.has(cause.name)) setBlocked(true);
+      .catch(async (cause: unknown) => {
+        // A refusal shows the blocked state, a missing or busy device the no-device state; any other
+        // failure has no board, so its checks wait.
+        const found = await checkProblem(cause, video, devices);
+        if (!disposed) setProblem(found);
       });
     return () => {
       disposed = true;
@@ -245,7 +249,7 @@ export function OnbCheckScreen({ flow, profile }: { flow: JourneyFlow; profile: 
   // ------------------------------------------------ The line read to the camera
 
   const speaker = (flow === "first" ? draft.about?.name.trim() : "") || profile?.name || "";
-  const line = speaker ? `Hello, I'm ${speaker}. This is my first day on camera.` : "Hello. This is my first day on camera.";
+  const line = checkLine(flow, speaker);
   const tokens = useMemo(() => tokenizeScript(line, LINE_LANGUAGE), [line]);
   const norms = useMemo(() => tokens.map((token) => token.norm), [tokens]);
   const follow = useVoiceFollow({ active: Boolean(stream && audioContext), audioContext, language: LINE_LANGUAGE, scriptNorms: norms, stream });
@@ -289,7 +293,7 @@ export function OnbCheckScreen({ flow, profile }: { flow: JourneyFlow; profile: 
   );
 
   // Only one layout is shown once the page runs, so the stream goes to one picture at a time.
-  const video = mode === "video" && !blocked && (
+  const video = mode === "video" && !problem && (
     <video
       ref={(element) => {
         if (element && element.srcObject !== stream) element.srcObject = stream;
@@ -335,13 +339,18 @@ export function OnbCheckScreen({ flow, profile }: { flow: JourneyFlow; profile: 
     </section>
   );
 
-  const blockedLine = (id: string, gap: string) => (
+  // The panel drawn in place of the picture while the browser gives no devices: blocked, or a device
+  // missing or in use. Its title labels it, with the boards' ids (chk-blocked, oc-nodevice, ...).
+  const note = problem && problemWords(problem);
+  const noteId = (place: "chk" | "oc") => `${place}-${problem?.reason === "blocked" ? "blocked" : "nodevice"}`;
+  const noteLines = (id: string, gap: string) => note && (
     <div className="stack" style={{ "--gap": gap }}>
-      <h2 id={id} className="title">Camera and mic are blocked.</h2>
-      <p className="small muted">Allow them in your browser settings.</p>
+      <h2 id={id} className="title">{note.title}</h2>
+      <p className="small muted">{note.line}</p>
     </div>
   );
   const askAgain = <button className="btn btn-line btn-block" type="button" onClick={() => setAsks((count) => count + 1)}>Try again</button>;
+  const bar = setupBar(flow, "check");
 
   const modes = <Seg options={MODES} value={mode} onChange={setMode} label="Recording mode" />;
 
@@ -362,18 +371,17 @@ export function OnbCheckScreen({ flow, profile }: { flow: JourneyFlow; profile: 
 
   const phone = (
     <div className="s30 phone is-studio only-phone">
-      <AppBar />
-      <Rundown steps={SETUP_STEPS} current={SETUP_STEPS.length} label="All 3 setup steps done" />
+      <SetupPhoneTop bar={bar} />
 
       <main className="screen" style={{ "--gap": "14px", padding: "20px 20px 20px" }}>
         {status({ writing: "10px", failed: "4px" })}
 
         <div className="cam grow" style={{ minHeight: "0" }}>
-          {blocked ? (
+          {note ? (
             <>
               <span className="over cam-off" role="img" aria-label="No camera picture"><CameraOffIcon /></span>
-              <section className="over chk-off" style={CHECKS_STYLE} aria-labelledby="chk-blocked">
-                {blockedLine("chk-blocked", "4px")}
+              <section className="over chk-off" style={CHECKS_STYLE} aria-labelledby={noteId("chk")}>
+                {noteLines(noteId("chk"), "4px")}
                 {askAgain}
               </section>
             </>
@@ -397,11 +405,11 @@ export function OnbCheckScreen({ flow, profile }: { flow: JourneyFlow; profile: 
   const desk = (
     <div className="s30 is-studio only-desk">
       <div className="oc-shell">
-        <SetupTop current={SETUP_STEPS.length} label="All 3 setup steps done" />
+        <SetupTop bar={bar} />
 
         <main className="oc-body">
           <section className="cam oc-stage" aria-label="Your camera">
-            {blocked ? (
+            {note ? (
               <span className="over oc-off" role="img" aria-label="No camera picture"><CameraOffIcon /></span>
             ) : (
               <>
@@ -415,9 +423,9 @@ export function OnbCheckScreen({ flow, profile }: { flow: JourneyFlow; profile: 
           <aside className="oc-rail" aria-label="Device check">
             {status({ writing: "12px", failed: "6px" })}
 
-            {blocked ? (
-              <section className="stack oc-mid" style={{ "--gap": "18px" }} aria-labelledby="oc-blocked">
-                {blockedLine("oc-blocked", "6px")}
+            {note ? (
+              <section className="stack oc-mid" style={{ "--gap": "18px" }} aria-labelledby={noteId("oc")}>
+                {noteLines(noteId("oc"), "6px")}
                 {askAgain}
               </section>
             ) : (

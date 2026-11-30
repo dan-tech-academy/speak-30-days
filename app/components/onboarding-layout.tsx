@@ -1,8 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { Fragment, useSyncExternalStore, type ReactNode } from "react";
-import { Brand } from "./ui/app-bar";
-import { Rundown, SETUP_STEPS } from "./ui/rundown";
+import type { SetupBar } from "@/lib/onboarding-flow";
+import { AppBar, Brand } from "./ui/app-bar";
+import { ChevronLeftIcon } from "./ui/icons";
+import { Rundown } from "./ui/rundown";
+import { SessionBar } from "./ui/session-bar";
+
+/** Where "‹ Today" leads from a later journey's setup. */
+const TODAY = "/today";
 
 /** Sign-in and journey setup take their large-screen boards from this width, as `only-desk` in app.css. */
 const WIDE_QUERY = "(min-width: 900px)";
@@ -41,15 +48,36 @@ export function PhoneOrDesk({ phone, desk }: { phone: ReactNode; desk: ReactNode
 }
 
 /**
- * The large-screen bar of journey setup: the brand, the three steps centred between it and the step
- * label. `current` is the step in progress (3 marks them all done); the device check has no label.
+ * The phone bar of journey setup and its steps: the brand and the step label. On a later journey's
+ * goal and setup, "‹ Today" takes the brand's place, as Prep's session bar draws it.
  */
-export function SetupTop({ current, label, step }: { current: number; label: string; step?: string }) {
+export function SetupPhoneTop({ bar }: { bar: SetupBar }) {
+  return (
+    <>
+      {bar.back ? (
+        <SessionBar backHref={TODAY} backLabel="Today" label={bar.label ?? undefined} />
+      ) : (
+        <AppBar>{bar.label ? <span className="label">{bar.label}</span> : null}</AppBar>
+      )}
+      <Rundown steps={bar.steps} current={bar.current} label={bar.name} />
+    </>
+  );
+}
+
+/**
+ * The large-screen bar of journey setup: the brand, the steps and the step label. On a later journey's
+ * goal and setup, "‹ Today" takes the brand's place; the device check keeps the label's place empty.
+ */
+export function SetupTop({ bar }: { bar: SetupBar }) {
   return (
     <header className="ob-top">
-      <Brand />
-      <Rundown steps={SETUP_STEPS} current={current} label={label} />
-      {step ? <span className="label ob-step">{step}</span> : <span className="ob-step" aria-hidden="true"></span>}
+      {bar.back ? (
+        <Link className="btn btn-quiet btn-sm" href={TODAY}><ChevronLeftIcon className="is-s" />Today</Link>
+      ) : (
+        <Brand />
+      )}
+      <Rundown steps={bar.steps} current={bar.current} label={bar.name} />
+      {bar.label ? <span className="label ob-step">{bar.label}</span> : <span className="ob-step" aria-hidden="true"></span>}
     </header>
   );
 }

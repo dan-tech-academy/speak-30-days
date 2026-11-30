@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
-  ABOUT_QUESTIONS, CODE_LENGTH, CODE_TRIES, EMPTY_ANSWERS, EMPTY_DRAFT, RESEND_SECONDS, SCRIPT_LANGUAGES,
+  ABOUT_QUESTIONS, CODE_LENGTH, CODE_TRIES, EMPTY_ANSWERS, EMPTY_DRAFT, RESEND_SECONDS, SCRIPT_LANGUAGES, checkLine,
   composeProfileText, defaultChoices, enterDigits, failureRedirect, firstMissingAnswer, journeyRequestBody, missingStep,
-  parseDraft, parseProfileText, pathAfterSignIn, profileTextFits, refusedCode, retryAfterSeconds, safeNextPath,
-  sendsAtOnce, stepPath, type AboutAnswers, type JourneyDraft,
+  parseDraft, parseProfileText, pathAfterSignIn, profileTextFits, refusedCode, refusedEmail, retryAfterSeconds,
+  safeNextPath, sendsAtOnce, setupBar, stepPath, type AboutAnswers, type JourneyDraft,
 } from "./onboarding-flow";
 import { journeyCreateSchema } from "./schemas";
 
@@ -19,6 +19,48 @@ describe("stepPath", () => {
   it("puts the first journey under onboarding and later ones under journeys/new", () => {
     expect(stepPath("first", "about")).toBe("/onboarding/about");
     expect(stepPath("new", "check")).toBe("/journeys/new/check");
+  });
+});
+
+describe("setupBar", () => {
+  const first = ["Goal", "About you", "Journey"];
+  const later = ["Goal", "Journey"];
+
+  it("shows the first journey's three steps, each labelled, with the brand", () => {
+    expect(setupBar("first", "goal")).toEqual({ steps: first, current: 0, label: "Step 1 of 3", name: "Step 1 of 3", back: false });
+    expect(setupBar("first", "about")).toEqual({ steps: first, current: 1, label: "Step 2 of 3", name: "Step 2 of 3", back: false });
+    expect(setupBar("first", "setup")).toEqual({ steps: first, current: 2, label: "Step 3 of 3", name: "Step 3 of 3", back: false });
+  });
+
+  it("shows a later journey's two steps, with \"‹ Today\" in the brand's place", () => {
+    expect(setupBar("new", "goal")).toEqual({ steps: later, current: 0, label: "Step 1 of 2", name: "Step 1 of 2", back: true });
+    expect(setupBar("new", "setup")).toEqual({ steps: later, current: 1, label: "Step 2 of 2", name: "Step 2 of 2", back: true });
+  });
+
+  it("marks every step done on the device check, which shows no label", () => {
+    expect(setupBar("first", "check")).toEqual({ steps: first, current: 3, label: null, name: "All 3 setup steps done", back: false });
+    expect(setupBar("new", "check")).toEqual({ steps: later, current: 2, label: null, name: "Both setup steps done", back: false });
+  });
+
+  it("marks every step done on Ready, labelled as done", () => {
+    expect(setupBar("first", "ready")).toEqual({ steps: first, current: 3, label: "Done 3 of 3", name: "All 3 setup steps done", back: false });
+    expect(setupBar("new", "ready")).toEqual({ steps: later, current: 2, label: "Done 2 of 2", name: "Both setup steps done", back: false });
+  });
+});
+
+describe("checkLine", () => {
+  it("keeps the first journey's first day on camera", () => {
+    expect(checkLine("first", "Dan")).toBe("Hello, I'm Dan. This is my first day on camera.");
+    expect(checkLine("first", "")).toBe("Hello. This is my first day on camera.");
+  });
+
+  it("starts day 1 of a later journey", () => {
+    expect(checkLine("new", "Dan")).toBe("Hello, I'm Dan. This is day 1 of my new journey.");
+    expect(checkLine("new", "  ")).toBe("Hello. This is day 1 of my new journey.");
+  });
+
+  it("trims the name", () => {
+    expect(checkLine("new", "  Dan Tran ")).toBe("Hello, I'm Dan Tran. This is day 1 of my new journey.");
   });
 });
 
@@ -281,6 +323,22 @@ describe("refusedCode", () => {
   it("says nothing about the code for other refusals", () => {
     expect(refusedCode(null, 1)).toBeNull();
     expect(refusedCode("unauthorized", 1)).toBeNull();
+  });
+});
+
+describe("refusedEmail", () => {
+  it("names an address the request route does not accept", () => {
+    expect(refusedEmail("invalid_email")).toBe("invalid");
+  });
+
+  it("names a mail that could not be sent", () => {
+    expect(refusedEmail("email_unavailable")).toBe("unsent");
+  });
+
+  it("draws no other answer", () => {
+    expect(refusedEmail("rate_limited")).toBeNull();
+    expect(refusedEmail("unauthorized")).toBeNull();
+    expect(refusedEmail(null)).toBeNull();
   });
 });
 
