@@ -2,18 +2,16 @@ import { describe, expect, it } from "vitest";
 import type { TodayJourney } from "../../lib/journeys";
 import {
   dayLine,
-  deleteNoteParts,
   doneLine,
   doneTitle,
   greeting,
-  newJourneyHref,
   opensLine,
-  prepHref,
   recordLabel,
   scriptPrefetches,
   todayLayout,
   todayTakeHref,
 } from "./today-view";
+import { deleteNoteParts, newJourneyHref, prepHref } from "./journeys-text";
 
 const FIVE_H_TWELVE_MIN = (5 * 60 + 12) * 60_000;
 

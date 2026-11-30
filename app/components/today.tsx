@@ -10,13 +10,12 @@ import { CheckIcon, PlayIcon, PlusIcon } from "./ui/icons";
 import { TabBar } from "./ui/tab-bar";
 import { TopNav } from "./ui/top-nav";
 import { JourneyOptions, MoreButton, OpensIn, ReminderSwitch, ScriptPrefetches, type OptionsJourney } from "./today-actions";
+import { newJourneyHref, prepHref } from "./journeys-text";
 import {
   dayLine,
   doneLine,
   doneTitle,
   greeting,
-  newJourneyHref,
-  prepHref,
   recordLabel,
   scriptPrefetches,
   todayLayout,

@@ -1,7 +1,7 @@
 import { SessionBar } from "./ui/session-bar";
 import { Seg } from "./ui/seg";
 import { JourneyOptions } from "./journeys-options";
-import { deleteJourneyNote, journeyHref } from "./journeys-text";
+import { journeyHref } from "./journeys-text";
 
 export type JourneyViewName = "plan" | "progress" | "takes";
 
@@ -12,8 +12,7 @@ export function JourneyBar({ journey, takes }: { journey: JourneyRef; takes: num
   return (
     <SessionBar backHref="/journeys" backLabel="Journeys">
       <JourneyOptions
-        journey={{ id: journey.id, name: journey.name }}
-        deleteNote={deleteJourneyNote(takes)}
+        journey={{ id: journey.id, name: journey.name, takes }}
         className="btn btn-quiet btn-icon more"
         afterDelete="list"
       />
