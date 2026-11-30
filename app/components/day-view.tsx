@@ -4,11 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { DayData } from "@/lib/practice-data";
-import { WEEK_THEMES, formatCountdown, msUntilLocalMidnight } from "@/lib/format";
+import { formatCountdown, msUntilLocalMidnight } from "@/lib/format";
 import { scriptStats } from "@/lib/speaking-rate";
 import { aiLockedFor } from "@/lib/billing/ai-access";
 import { useConfirm } from "./confirm-dialog";
-import { useLocale, useT } from "./app-providers";
+import { useT } from "./app-providers";
 import { RecordingPlayer } from "./recording-player";
 import { usePrefetchScript } from "./use-prefetch-script";
 import { ArrowLeftIcon, ArrowRightIcon, CameraIcon, ClockIcon, LockIcon, MicrophoneIcon, RefreshIcon, ScrollTextIcon, SparkleIcon } from "./icons";
@@ -25,7 +25,6 @@ function scriptErrorMessage(code: string, t: (vi: string, en: string) => string)
 
 function LockedDay({ data }: { data: DayData }) {
   const t = useT();
-  const locale = useLocale();
   const previous = data.day.day_number - 1;
   const unlocksTonight = Boolean(data.previous_completed_local_date && data.previous_completed_local_date === data.today);
   const [remaining, setRemaining] = useState<number | null>(null);
@@ -44,8 +43,8 @@ function LockedDay({ data }: { data: DayData }) {
         <h1>{t(`Ngày ${data.day.day_number} chưa mở khóa`, `Day ${data.day.day_number} is locked`)}</h1>
         <p className="muted">{unlocksTonight
           ? t(
-            `Mỗi ngày mở một bài để bạn xây thói quen. Bài này mở lúc 00:00${remaining !== null ? ` — còn ${formatCountdown(remaining, locale)}` : ""}.`,
-            `One lesson unlocks per day to build the habit. This one opens at midnight${remaining !== null ? ` — in ${formatCountdown(remaining, locale)}` : ""}.`,
+            `Mỗi ngày mở một bài để bạn xây thói quen. Bài này mở lúc 00:00${remaining !== null ? ` — còn ${formatCountdown(remaining)}` : ""}.`,
+            `One lesson unlocks per day to build the habit. This one opens at midnight${remaining !== null ? ` — in ${formatCountdown(remaining)}` : ""}.`,
           )
           : previous >= 1 && !data.previous_completed_local_date
             ? t(`Hoàn thành Ngày ${previous} trước, bài này sẽ mở vào ngày hôm sau.`, `Finish day ${previous} first; this lesson opens the following day.`)
@@ -67,7 +66,6 @@ export function DayView({ data, autoFeedbackId }: { data: DayData; autoFeedbackI
   const requestedRef = useRef(false);
   const locked = data.status === "locked";
   const dayNumber = data.day.day_number;
-  const theme = WEEK_THEMES[data.day.week_theme];
 
   useEffect(() => {
     try {
@@ -127,7 +125,7 @@ export function DayView({ data, autoFeedbackId }: { data: DayData; autoFeedbackI
       </nav>
 
       <header className="day-head">
-        <span className="eyebrow">{t(`Ngày ${String(dayNumber).padStart(2, "0")} · Tuần ${theme.week} · ${theme.vi}`, `Day ${String(dayNumber).padStart(2, "0")} · Week ${theme.week} · ${theme.en}`)}</span>
+        <span className="eyebrow">{`Day ${dayNumber} · Week ${data.day.week_number}: ${data.day.week_title}`}</span>
         <h1 className="section-title">{data.day.title}</h1>
         <p className="day-goal"><strong>{t("Kỹ năng hôm nay:", "Today's skill:")}</strong> {data.day.goal}</p>
         {data.status === "completed" && <span className="badge badge-brand">{t("Đã hoàn thành", "Completed")}</span>}

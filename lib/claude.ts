@@ -1,8 +1,10 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { DAY_SCRIPT_SYSTEM, FEEDBACK_SYSTEM, PERSONA_NORMALIZE_SYSTEM, PLAN_OUTLINE_SYSTEM } from "./prompts";
+import { DAY_SCRIPT_SYSTEM, FEEDBACK_SYSTEM, JOURNEY_OUTLINE_SYSTEM, PERSONA_NORMALIZE_SYSTEM } from "./prompts";
 import { reviewScriptLength, scriptLengthHint } from "./speaking-rate";
-import { feedbackSchema, personaSchema, planOutlineSchema, scriptSchema } from "./schemas";
-import type { SpeechMetrics, Word } from "./speech-metrics";
+import { feedbackSchema, journeyOutlineSchema, personaSchema, scriptSchema } from "./schemas";
+import { markContext, timelineMarks, type SpeechMetrics, type Word } from "./speech-metrics";
+import { JOURNEY_GOALS, weekRanges, type JourneyGoal } from "./journey-rules";
+import { formatDuration } from "./format";
 import type { z } from "zod";
 import { anthropicKey, appEnv } from "./server";
 
@@ -39,57 +41,110 @@ const personaSpec = (raw: string): StructuredSpec<typeof personaSchema> => ({
   user: raw,
 });
 
-const planSpec = (persona: unknown, language: string): StructuredSpec<typeof planOutlineSchema> => ({
-  name: "save_plan",
-  schema: planOutlineSchema,
-  input_schema: {
-    type: "object",
-    properties: {
-      days: {
-        type: "array",
-        items: {
-          type: "object",
-          properties: {
-            day_number: { type: "integer" },
-            title: { type: "string" },
-            goal: { type: "string" },
+/** What a new journey is written from. */
+export type JourneyRequest = {
+  goals: JourneyGoal[];
+  focus: string;
+  language: string;
+  days: number;
+  take_seconds: number;
+};
+
+export const journeySpec = (persona: unknown, request: JourneyRequest): StructuredSpec<ReturnType<typeof journeyOutlineSchema>> => {
+  const weeks = weekRanges(request.days);
+  return {
+    name: "save_journey",
+    schema: journeyOutlineSchema(request.days),
+    input_schema: {
+      type: "object",
+      properties: {
+        name: { type: "string" },
+        weeks: {
+          type: "array",
+          description: `exactly ${weeks.length} items, one per week in order`,
+          items: { type: "object", properties: { title: { type: "string" } }, required: ["title"], additionalProperties: false },
+        },
+        days: {
+          type: "array",
+          description: `exactly ${request.days} items, day_number 1 to ${request.days} in order`,
+          items: {
+            type: "object",
+            properties: {
+              day_number: { type: "integer" },
+              title: { type: "string" },
+              goal: { type: "string" },
+            },
+            required: ["day_number", "title", "goal"],
+            additionalProperties: false,
           },
-          required: ["day_number", "title", "goal"],
-          additionalProperties: false,
         },
       },
+      required: ["name", "weeks", "days"],
+      additionalProperties: false,
     },
-    required: ["days"],
-    additionalProperties: false,
-  },
-  system: PLAN_OUTLINE_SYSTEM,
-  user: `${JSON.stringify(persona)}\n\nOutput language: ${language}`,
-});
+    system: JOURNEY_OUTLINE_SYSTEM,
+    user: [
+      JSON.stringify(persona),
+      "",
+      `Goals: ${request.goals.map((goal) => JOURNEY_GOALS[goal]).join("; ") || "none"}`,
+      `Focus: ${request.focus.trim() || "none"}`,
+      `Output language: ${request.language}`,
+      `Days: ${request.days}`,
+      `Take length: ${request.take_seconds} seconds`,
+      `Weeks: ${weeks.map((week) => `week ${week.week_number}: days ${week.first_day}-${week.last_day}`).join("; ")}`,
+    ].join("\n"),
+  };
+};
+
+/** The journey a script is written for. */
+export type ScriptJourney = { name: string; focus: string; take_seconds: number };
+/** The day a script is written for. */
+export type ScriptDay = { day_number: number; week_title: string; title: string; goal: string };
 
 const scriptSpec = (
   persona: unknown,
   language: string,
-  day: { day_number: number; week_theme: string; title: string; goal: string },
+  journey: ScriptJourney,
+  day: ScriptDay,
   previousTitles: string[],
 ): StructuredSpec<typeof scriptSchema> => ({
   name: "save_script",
   schema: scriptSchema,
   input_schema: { type: "object", properties: { script: { type: "string" } }, required: ["script"], additionalProperties: false },
   system: DAY_SCRIPT_SYSTEM,
-  user: `${JSON.stringify(persona)}\n\nOutput language: ${language}\nDay: ${day.day_number}\nWeek theme: ${day.week_theme}\nTitle: ${day.title}\nGoal: ${day.goal}\nLength: ${scriptLengthHint(language)}\nPrevious days: ${previousTitles.join("; ")}`,
-  review: (data) => reviewScriptLength(data.script, language),
+  user: [
+    JSON.stringify(persona),
+    "",
+    `Output language: ${language}`,
+    `Journey: ${journey.name}`,
+    `Focus: ${journey.focus.trim() || "none"}`,
+    `Take length: ${journey.take_seconds} seconds`,
+    `Day: ${day.day_number}`,
+    `Week: ${day.week_title}`,
+    `Title: ${day.title}`,
+    `Goal: ${day.goal}`,
+    `Length: ${scriptLengthHint(language, journey.take_seconds)}`,
+    `Previous days: ${previousTitles.join("; ")}`,
+  ].join("\n"),
+  review: (data) => reviewScriptLength(data.script, language, journey.take_seconds),
 });
 
 export const feedbackSpec = (input: {
-  language: "Vietnamese" | "English";
   day: { day_number: number; title: string; goal: string };
+  takeSeconds: number;
   script: string;
   transcript: string;
   words: Word[];
   metrics: SpeechMetrics;
 }): StructuredSpec<typeof feedbackSchema> => {
-  const { fillers, ...metrics } = input.metrics;
+  const { fillers, pauses, ...metrics } = input.metrics;
   const fillerList = fillers.map((filler) => `${filler.text}@${(filler.start_ms / 1000).toFixed(1)}s`).join(", ") || "none";
+  const marks = timelineMarks({ fillers, pauses }, input.words);
+  const markList = marks.map((mark, index) => {
+    const context = markContext(input.words, mark);
+    const what = mark.kind === "filler" ? `filler “${mark.text}”` : `${(mark.duration_ms / 1000).toFixed(1)} s pause`;
+    return `${index + 1}. ${formatDuration(mark.start_ms)} ${what}, after “${context.before}”, before “${context.after}”`;
+  }).join("\n") || "none";
   return {
     name: "speaking_feedback",
     schema: feedbackSchema,
@@ -109,12 +164,16 @@ export const feedbackSpec = (input: {
           },
         },
         next_focus: { type: "string" },
+        moments: { type: "array", description: `exactly ${marks.length} items, one label per mark in order`, items: { type: "string" } },
       },
-      required: ["summary", "strengths", "improvements", "next_focus"],
+      required: ["summary", "strengths", "improvements", "next_focus", "moments"],
       additionalProperties: false,
     },
     system: FEEDBACK_SYSTEM,
-    user: `Feedback language: ${input.language}\nDay ${input.day.day_number}: ${input.day.title}\nGoal: ${input.day.goal}\nScript:\n${input.script}\nTranscript:\n${input.transcript}\nFillers: ${fillerList}\nMetrics: ${JSON.stringify(metrics)}`,
+    user: `Day ${input.day.day_number}: ${input.day.title}\nGoal: ${input.day.goal}\nTake length: ${input.takeSeconds} seconds\nScript:\n${input.script}\nTranscript:\n${input.transcript}\nFillers: ${fillerList}\nMarks:\n${markList}\nMetrics: ${JSON.stringify(metrics)}`,
+    review: (data) => data.moments.length === marks.length
+      ? null
+      : { issue: `Return exactly ${marks.length} moments, one label per mark, in the order listed.`, distance: Math.abs(data.moments.length - marks.length) },
   };
 };
 
@@ -196,17 +255,19 @@ export async function normalizePersona(raw: string) {
   return runStructured(personaSpec(raw));
 }
 
-export async function generatePlan(persona: unknown, language: string) {
-  return runStructured(planSpec(persona, language));
+/** Writes a journey's name, week titles and day titles and skills in one call. */
+export async function generateJourney(persona: unknown, request: JourneyRequest) {
+  return runStructured(journeySpec(persona, request));
 }
 
 export async function generateScript(
   persona: unknown,
   language: string,
-  day: { day_number: number; week_theme: string; title: string; goal: string },
+  journey: ScriptJourney,
+  day: ScriptDay,
   previousTitles: string[],
 ) {
-  return runStructured(scriptSpec(persona, language, day, previousTitles));
+  return runStructured(scriptSpec(persona, language, journey, day, previousTitles));
 }
 
 export async function generateFeedback(input: Parameters<typeof feedbackSpec>[0]) {

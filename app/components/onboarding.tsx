@@ -8,14 +8,13 @@ import {
   GUIDED_QUESTIONS, MAX_PERSONA_CHARS, MIN_PERSONA_CHARS, composeGuidedAnswers, fromPersonaDraft, toPersonaDraft,
   type Persona, type PersonaDraft,
 } from "@/lib/persona";
-import { WEEK_THEMES, type WeekTheme } from "@/lib/format";
 import { useConfirm } from "./confirm-dialog";
 import { useLocale, useT } from "./app-providers";
 import { PersonaFields } from "./persona-fields";
 import { ArrowLeftIcon, ArrowRightIcon, CheckIcon, CopyIcon, SparkleIcon } from "./icons";
 
 type Step = "about" | "review" | "setup" | "generating" | "done";
-type CreatedPlan = { days: Array<{ day_number: number; title: string; week_theme: WeekTheme }> };
+type CreatedPlan = { weeks: Array<{ week_number: number; title: string }>; days: Array<{ day_number: number; title: string }> };
 
 const LANGUAGES: Array<[string, string, string]> = [
   ["vi", "Tiếng Việt", "Vietnamese"], ["en", "Tiếng Anh", "English"], ["ja", "Tiếng Nhật", "Japanese"],
@@ -98,7 +97,7 @@ export function Onboarding({
     return () => window.clearInterval(timer);
   }, [step]);
 
-  const guidedText = useMemo(() => composeGuidedAnswers(answers, locale), [answers, locale]);
+  const guidedText = useMemo(() => composeGuidedAnswers(answers), [answers]);
   const guidedReady = GUIDED_QUESTIONS.filter((question) => question.required).every((question) => answers[question.key]?.trim());
   const sourceText = source === "guided" ? guidedText : pasted;
   const stepIndex = step === "about" ? 0 : step === "review" ? 1 : 2;
@@ -185,8 +184,8 @@ export function Onboarding({
           <span className="eyebrow">{t("Lộ trình đã sẵn sàng", "Your plan is ready")}</span>
           <h1>{t("30 ngày, 4 chặng, viết riêng cho bạn.", "30 days, 4 stages, written for you.")}</h1>
           <div className="plan-ready-weeks">
-            {(Object.keys(WEEK_THEMES) as WeekTheme[]).map((theme) => (
-              <span key={theme} className="chip">{t(`Tuần ${WEEK_THEMES[theme].week} · ${WEEK_THEMES[theme].vi}`, `Week ${WEEK_THEMES[theme].week} · ${WEEK_THEMES[theme].en}`)}</span>
+            {created.weeks.map((week) => (
+              <span key={week.week_number} className="chip">{`Week ${week.week_number}: ${week.title}`}</span>
             ))}
           </div>
           <ol className="plan-ready-days">
@@ -229,10 +228,10 @@ export function Onboarding({
               <p className="muted">{t("Trả lời ngắn gọn, cụ thể. AI chỉ dùng thông tin bạn cung cấp — không bịa thêm.", "Keep answers short and specific. AI only uses what you share — it won't invent facts.")}</p>
               {GUIDED_QUESTIONS.map((question) => (
                 <label key={question.key} className="field">
-                  <span className="label">{t(question.vi, question.en)}{question.required && <span className="required" aria-hidden="true"> *</span>}</span>
+                  <span className="label">{question.question}{question.required && <span className="required" aria-hidden="true"> *</span>}</span>
                   {question.rows > 1
-                    ? <textarea className="input" rows={question.rows} placeholder={t(question.viHint, question.enHint)} value={answers[question.key] ?? ""} onChange={(event) => setAnswers({ ...answers, [question.key]: event.target.value })} />
-                    : <input className="input" placeholder={t(question.viHint, question.enHint)} value={answers[question.key] ?? ""} onChange={(event) => setAnswers({ ...answers, [question.key]: event.target.value })} />}
+                    ? <textarea className="input" rows={question.rows} placeholder={question.hint} value={answers[question.key] ?? ""} onChange={(event) => setAnswers({ ...answers, [question.key]: event.target.value })} />
+                    : <input className="input" placeholder={question.hint} value={answers[question.key] ?? ""} onChange={(event) => setAnswers({ ...answers, [question.key]: event.target.value })} />}
                 </label>
               ))}
             </div>
@@ -244,10 +243,10 @@ export function Onboarding({
                 <li>{t("Dán câu trả lời của AI vào ô thứ hai.", "Paste the AI's answer into the second box.")}</li>
               </ol>
               <div className="prompt-box">
-                <textarea className="input" readOnly rows={6} value={PERSONA_EXPORT_PROMPT[locale]} aria-label={t("Lời nhắc", "Prompt")} />
+                <textarea className="input" readOnly rows={6} value={PERSONA_EXPORT_PROMPT} aria-label={t("Lời nhắc", "Prompt")} />
                 <div className="row">
                   <button type="button" className="button button-secondary button-sm" onClick={async () => {
-                    try { await navigator.clipboard.writeText(PERSONA_EXPORT_PROMPT[locale]); setCopied(true); window.setTimeout(() => setCopied(false), 2000); } catch { /* clipboard blocked */ }
+                    try { await navigator.clipboard.writeText(PERSONA_EXPORT_PROMPT); setCopied(true); window.setTimeout(() => setCopied(false), 2000); } catch { /* clipboard blocked */ }
                   }}>{copied ? <CheckIcon size={15} /> : <CopyIcon />}{copied ? t("Đã sao chép", "Copied") : t("Sao chép lời nhắc", "Copy prompt")}</button>
                   <a className="button button-quiet button-sm" href="https://chatgpt.com" target="_blank" rel="noreferrer">ChatGPT ↗</a>
                   <a className="button button-quiet button-sm" href="https://claude.ai" target="_blank" rel="noreferrer">Claude ↗</a>

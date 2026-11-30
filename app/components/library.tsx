@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import type { CoachingStatus, RecordingSummary } from "@/lib/practice-data";
 import { aiLockedFor } from "@/lib/billing/ai-access";
 import { formatBytes } from "@/lib/format";
-import { useLocale, useT } from "./app-providers";
+import { useT } from "./app-providers";
 import { RecordingPlayer } from "./recording-player";
 import { ArrowRightIcon, LibraryIcon } from "./icons";
 
@@ -62,7 +62,6 @@ export function Library({
   storageQuota: number;
 }) {
   const t = useT();
-  const locale = useLocale();
   const active = recordings.filter((recording) => recording.plan_status === "active");
   const archived = recordings.filter((recording) => recording.plan_status !== "active");
   const dayOne = active.filter((recording) => recording.day_number === 1).at(-1);
@@ -79,7 +78,7 @@ export function Library({
           <p className="muted">{t(`${active.length} bản ghi trong ${days} ngày của lộ trình hiện tại.`, `${active.length} takes across ${days} days of your current plan.`)}</p>
         </div>
         <div className="storage-mini" aria-label={t("Dung lượng lưu trữ", "Storage")}>
-          <span>{formatBytes(storageUsed, locale)} / {formatBytes(storageQuota, locale)}</span>
+          <span>{formatBytes(storageUsed)} / {formatBytes(storageQuota)}</span>
           <div className={`meter${usage >= 0.8 ? " is-warn" : ""}`}><span style={{ width: `${usage * 100}%` }} /></div>
         </div>
       </header>

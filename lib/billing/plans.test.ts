@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { FREE_AI_RECORDINGS, FREE_QUOTA_BYTES, PLANS, PRO_QUOTA_BYTES, formatUsd, isBillingPlan, yearlySavingsPercent } from "./plans";
+import {
+  FREE_ACTIVE_JOURNEYS, FREE_AI_RECORDINGS, FREE_QUOTA_BYTES, PLANS, PRO_QUOTA_BYTES, formatUsd, formatVnd, isBillingPlan, yearlySavingsPercent,
+} from "./plans";
 
 describe("billing plans", () => {
   it("keeps product prices and periods in one source of truth", () => {
@@ -10,6 +12,12 @@ describe("billing plans", () => {
     expect(FREE_QUOTA_BYTES).toBe(1_073_741_824);
     expect(PRO_QUOTA_BYTES).toBe(53_687_091_200);
     expect(FREE_AI_RECORDINGS).toBe(1);
+    expect(FREE_ACTIVE_JOURNEYS).toBe(1);
+  });
+
+  it("writes dong amounts as the design does", () => {
+    expect(formatVnd(500_000)).toBe("500,000₫");
+    expect(formatVnd(2_499_000)).toBe("2,499,000₫");
   });
 
   it("shows prices and yearly savings consistently in both currencies", () => {
