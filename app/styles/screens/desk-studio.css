@@ -32,3 +32,7 @@
 .s30 .st-rail{padding:22px;border-radius:26px}
 .s30 .st-clock{font-size:60px}
 }
+/* App only: the artboard draws the black room as one 900px frame; in a window it is as tall as the
+   window, so a taller window shows no page tone below it and a shorter one scrolls only if the
+   controls need the room. */
+.s30.is-studio > .st-shell{min-height:100dvh}
