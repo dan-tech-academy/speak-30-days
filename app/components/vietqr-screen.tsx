@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { BillingPlan } from "@/lib/billing/plans";
 import { ChevronLeftIcon } from "./ui/icons";
 import { SessionBar } from "./ui/session-bar";
-import { VietQrCode, VietQrNote, VietQrPayment } from "./vietqr-payment";
+import { VietQrCode, VietQrDetails, VietQrNote, VietQrPayment } from "./vietqr-payment";
 
 function Steps({ style }: { style?: { marginTop: string } }) {
   return (
@@ -17,7 +17,10 @@ function Steps({ style }: { style?: { marginTop: string } }) {
 /**
  * The VietQR screen, shown only to visitors in Vietnam: VietQR below 900px and DeskVietQR from 900px,
  * with only the back link to Pro. On a large screen the code and the amount are on the left, the
- * transfer note, the waiting status and the steps on the right.
+ * transfer note, the waiting status and the steps on the right. When the order cannot be created
+ * (VietQRError), the tile shows the crossed-out code, and the line with "Try again" takes the place of
+ * the note, the status and the steps: under the amount on the phone, at the top of the right column on
+ * a large screen.
  */
 export function VietQrScreen({ plan, amount, term }: { plan: BillingPlan; amount: string; term: string }) {
   return (
@@ -37,14 +40,16 @@ export function VietQrScreen({ plan, amount, term }: { plan: BillingPlan; amount
             </div>
           </div>
 
-          <VietQrNote size="phone" />
+          <VietQrDetails>
+            <VietQrNote size="phone" />
 
-          <div className="row" style={{ "--gap": "12px" }} role="status">
-            <span className="vq-dot"></span>
-            <p className="strong">Waiting for payment</p>
-          </div>
+            <div className="row" style={{ "--gap": "12px" }} role="status">
+              <span className="vq-dot"></span>
+              <p className="strong">Waiting for payment</p>
+            </div>
 
-          <Steps style={{ marginTop: "auto" }} />
+            <Steps style={{ marginTop: "auto" }} />
+          </VietQrDetails>
         </main>
       </div>
 
@@ -70,14 +75,16 @@ export function VietQrScreen({ plan, amount, term }: { plan: BillingPlan; amount
               </div>
 
               <div className="stack" style={{ "--gap": "22px" }}>
-                <VietQrNote size="desk" />
+                <VietQrDetails>
+                  <VietQrNote size="desk" />
 
-                <div className="row" style={{ "--gap": "12px", paddingLeft: "4px" }} role="status">
-                  <span className="vq-dot"></span>
-                  <p className="strong">Waiting for payment</p>
-                </div>
+                  <div className="row" style={{ "--gap": "12px", paddingLeft: "4px" }} role="status">
+                    <span className="vq-dot"></span>
+                    <p className="strong">Waiting for payment</p>
+                  </div>
 
-                <Steps />
+                  <Steps />
+                </VietQrDetails>
               </div>
             </div>
           </main>
