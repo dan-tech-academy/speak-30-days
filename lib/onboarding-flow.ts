@@ -1,0 +1,284 @@
+/**
+ * Rules of the sign-in screen and of journey setup (Goal, About you, Journey, the device check and
+ * Ready). Pure functions, shared by the client screens and their tests; nothing here touches the
+ * network, storage or the server.
+ */
+import {
+  JOURNEY_DAYS, JOURNEY_GOAL_KEYS, JOURNEY_GOALS, MAX_FOCUS_LENGTH, TAKE_SECONDS,
+  type JourneyDays, type JourneyGoal, type TakeSeconds,
+} from "./journey-rules";
+import { MAX_PERSONA_CHARS, MIN_PERSONA_CHARS } from "./persona";
+
+// ---------------------------------------------------------------- Flows and steps
+
+/** The first journey, set up right after sign-in, and every later journey. */
+export type JourneyFlow = "first" | "new";
+
+/** The screens of journey setup. A later journey has no About step: the speaker profile is shared. */
+export type FlowStep = "goal" | "about" | "setup" | "check" | "ready";
+
+const FLOW_ROOTS: Record<JourneyFlow, string> = { first: "/onboarding", new: "/journeys/new" };
+
+export function stepPath(flow: JourneyFlow, step: FlowStep): string {
+  return `${FLOW_ROOTS[flow]}/${step}`;
+}
+
+// ---------------------------------------------------------------- About you
+
+export type AboutAnswers = { name: string; work: string; audience: string; story: string; opinion: string };
+export type AboutKey = keyof AboutAnswers;
+
+export const EMPTY_ANSWERS: AboutAnswers = { name: "", work: "", audience: "", story: "", opinion: "" };
+
+/** The questions of "Tell the AI about you.", in the words and order of the screen. */
+export const ABOUT_QUESTIONS: ReadonlyArray<{ key: AboutKey; question: string; required: boolean }> = [
+  { key: "name", question: "What should we call you?", required: true },
+  { key: "work", question: "What do you do, and what are you working on?", required: true },
+  { key: "audience", question: "Who are you talking to, and what do they need?", required: true },
+  { key: "story", question: "A moment you remember", required: false },
+  { key: "opinion", question: "A belief you hold", required: false },
+];
+
+/** The Goal screen's question; the goals picked there tell the AI what the person is on camera for. */
+export const GOAL_QUESTION = "What do you want to be on camera for?";
+
+/**
+ * The text the AI turns into the speaker profile: each answered question followed by its answer,
+ * blocks separated by a blank line, starting with the goals picked on the Goal screen.
+ */
+export function composeProfileText(goals: readonly JourneyGoal[], answers: AboutAnswers): string {
+  const blocks: string[] = [];
+  if (goals.length) blocks.push(`${GOAL_QUESTION}\n${goals.map((goal) => JOURNEY_GOALS[goal]).join(", ")}`);
+  for (const { key, question } of ABOUT_QUESTIONS) {
+    const answer = answers[key].trim();
+    if (answer) blocks.push(`${question}\n${answer}`);
+  }
+  return blocks.join("\n\n");
+}
+
+/**
+ * The answers inside a stored profile text written by `composeProfileText` (or in the same
+ * question-and-answer shape). Unknown blocks, such as the goals, are skipped; an answer may span
+ * several lines. A text in any other shape gives empty answers.
+ */
+export function parseProfileText(text: string): AboutAnswers {
+  const answers: AboutAnswers = { ...EMPTY_ANSWERS };
+  const byQuestion = new Map<string, AboutKey | null>([
+    [GOAL_QUESTION, null],
+    ...ABOUT_QUESTIONS.map(({ question, key }) => [question, key] as [string, AboutKey]),
+  ]);
+  const lines = text.replace(/\r\n?/g, "\n").split("\n");
+  let current: AboutKey | null = null;
+  let collected: string[] = [];
+  const flush = () => {
+    if (current) answers[current] = collected.join("\n").trim();
+    collected = [];
+  };
+  lines.forEach((line, index) => {
+    const startsBlock = index === 0 || lines[index - 1].trim() === "";
+    if (startsBlock && byQuestion.has(line.trim())) {
+      flush();
+      current = byQuestion.get(line.trim()) ?? null;
+      return;
+    }
+    collected.push(line);
+  });
+  flush();
+  return answers;
+}
+
+/** The first required answer that is still empty, in screen order. */
+export function firstMissingAnswer(answers: AboutAnswers): AboutKey | null {
+  return ABOUT_QUESTIONS.find(({ key, required }) => required && !answers[key].trim())?.key ?? null;
+}
+
+/** Whether the profile text has the length the profile API accepts. */
+export function profileTextFits(text: string): boolean {
+  return text.length >= MIN_PERSONA_CHARS && text.length <= MAX_PERSONA_CHARS;
+}
+
+// ---------------------------------------------------------------- Journey options
+
+/** The script languages offered on the setup screen, English first (the default). */
+export const SCRIPT_LANGUAGES: ReadonlyArray<{ code: string; name: string }> = [
+  { code: "en", name: "English" },
+  { code: "vi", name: "Vietnamese" },
+  { code: "ja", name: "Japanese" },
+  { code: "zh", name: "Chinese" },
+  { code: "ko", name: "Korean" },
+  { code: "es", name: "Spanish" },
+  { code: "fr", name: "French" },
+  { code: "de", name: "German" },
+  { code: "pt", name: "Portuguese" },
+  { code: "it", name: "Italian" },
+  { code: "id", name: "Indonesian" },
+  { code: "ms", name: "Malay" },
+  { code: "th", name: "Thai" },
+  { code: "hi", name: "Hindi" },
+  { code: "ar", name: "Arabic" },
+  { code: "ru", name: "Russian" },
+  { code: "tr", name: "Turkish" },
+  { code: "pl", name: "Polish" },
+  { code: "nl", name: "Dutch" },
+  { code: "sv", name: "Swedish" },
+];
+
+export type JourneyChoices = {
+  days: JourneyDays;
+  take_seconds: TakeSeconds;
+  language: string;
+  focus: string;
+  reminder_enabled: boolean;
+  reminder_hour: number;
+};
+
+/** The setup screen before anything is changed: 30 days, 90-second takes, English, the account's reminder. */
+export function defaultChoices(reminder: { enabled: boolean; hour: number }): JourneyChoices {
+  return {
+    days: 30,
+    take_seconds: 90,
+    language: "en",
+    focus: "",
+    reminder_enabled: reminder.enabled,
+    reminder_hour: isHour(reminder.hour) ? reminder.hour : 20,
+  };
+}
+
+function isHour(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 23;
+}
+
+// ---------------------------------------------------------------- The draft carried between steps
+
+/**
+ * What the person has chosen so far, kept in the browser tab while they move between the steps and
+ * cleared once the journey is written. The device check writes the journey from it.
+ */
+export type JourneyDraft = {
+  goals: JourneyGoal[];
+  about: AboutAnswers | null;
+  choices: JourneyChoices | null;
+};
+
+export const EMPTY_DRAFT: JourneyDraft = { goals: [], about: null, choices: null };
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
+}
+
+/** A draft read back from storage; anything malformed is dropped rather than trusted. */
+export function parseDraft(value: unknown): JourneyDraft {
+  const record = asRecord(value);
+  if (!record) return EMPTY_DRAFT;
+  const goals = Array.isArray(record.goals)
+    ? JOURNEY_GOAL_KEYS.filter((goal) => (record.goals as unknown[]).includes(goal))
+    : [];
+  const aboutRecord = asRecord(record.about);
+  const about = aboutRecord && ABOUT_QUESTIONS.every(({ key }) => typeof aboutRecord[key] === "string")
+    ? Object.fromEntries(ABOUT_QUESTIONS.map(({ key }) => [key, aboutRecord[key] as string])) as AboutAnswers
+    : null;
+  const choicesRecord = asRecord(record.choices);
+  const choices: JourneyChoices | null = choicesRecord
+    && (JOURNEY_DAYS as readonly unknown[]).includes(choicesRecord.days)
+    && (TAKE_SECONDS as readonly unknown[]).includes(choicesRecord.take_seconds)
+    && SCRIPT_LANGUAGES.some(({ code }) => code === choicesRecord.language)
+    && typeof choicesRecord.focus === "string"
+    && typeof choicesRecord.reminder_enabled === "boolean"
+    && isHour(choicesRecord.reminder_hour)
+    ? {
+      days: choicesRecord.days as JourneyDays,
+      take_seconds: choicesRecord.take_seconds as TakeSeconds,
+      language: choicesRecord.language as string,
+      focus: (choicesRecord.focus as string).slice(0, MAX_FOCUS_LENGTH),
+      reminder_enabled: choicesRecord.reminder_enabled as boolean,
+      reminder_hour: choicesRecord.reminder_hour as number,
+    }
+    : null;
+  return { goals, about, choices };
+}
+
+/**
+ * The step that still lacks an answer before the journey can be written: a goal, on the first journey
+ * the About answers unless a speaker profile is already stored, and the setup choices.
+ */
+export function missingStep(flow: JourneyFlow, draft: JourneyDraft, hasProfile: boolean): "goal" | "about" | "setup" | null {
+  if (!draft.goals.length) return "goal";
+  if (flow === "first" && !hasProfile && (!draft.about || firstMissingAnswer(draft.about))) return "about";
+  if (!draft.choices) return "setup";
+  return null;
+}
+
+/** The body of POST /api/journeys for this draft; `timezone` is the browser's, when it has a valid one. */
+export function journeyRequestBody(draft: JourneyDraft, choices: JourneyChoices, timezone: string | null) {
+  return {
+    goals: draft.goals,
+    days: choices.days,
+    take_seconds: choices.take_seconds,
+    language: choices.language,
+    focus: choices.focus.trim(),
+    reminder_enabled: choices.reminder_enabled,
+    reminder_hour: choices.reminder_hour,
+    ...(timezone ? { timezone } : {}),
+  };
+}
+
+/**
+ * Where the device check sends the person when writing the journey fails. The failure itself is not
+ * drawn yet, so the person returns to the step that can fix or retry it, with every answer kept, as
+ * the earlier onboarding did: profile answers the API refuses go back to About, the journey limit of
+ * Free opens the upgrade screen, anything else returns to the setup screen, whose action retries.
+ */
+export function pathAfterFailure(flow: JourneyFlow, request: "profile" | "journey", status: number, error: string | null): string {
+  if (status === 402 || error === "journey_limit") return "/pro";
+  if (error === "persona_required" || (request === "profile" && status === 400)) return stepPath("first", "about");
+  return stepPath(flow, "setup");
+}
+
+// ---------------------------------------------------------------- Sign-in
+
+/** A same-origin path from the `next` query, or null when it is missing or points elsewhere. */
+export function safeNextPath(value: string | null, origin: string): string | null {
+  if (!value || !value.startsWith("/") || value.startsWith("//")) return null;
+  try {
+    const url = new URL(value, origin);
+    return url.origin === origin ? `${url.pathname}${url.search}${url.hash}` : null;
+  } catch {
+    return null;
+  }
+}
+
+const PAYMENT_PATH = /^\/(pro|billing|pricing)(?=[/?#]|$)/;
+
+/**
+ * Where sign-in leads: back to `next` for someone with a running journey (or to a payment page for
+ * anyone), otherwise to Today, or to journey setup for an account without a running journey.
+ */
+export function pathAfterSignIn(next: string | null, hasRunningJourney: boolean): string {
+  if (next && (hasRunningJourney || PAYMENT_PATH.test(next))) return next;
+  return hasRunningJourney ? "/today" : stepPath("first", "goal");
+}
+
+/** Boxes of the sign-in code. */
+export const CODE_LENGTH = 6;
+
+/**
+ * Digits typed or pasted into box `index`. Anything that is not a digit is dropped first, so the code
+ * as the mail writes it ("481 902") keeps all six digits; a whole code fills every box from the first,
+ * whichever box it was pasted into; fewer digits fill the boxes from `index` on; nothing at all clears
+ * the box. `focus` is the box to type in next.
+ */
+export function enterDigits(digits: readonly string[], index: number, typed: string): { digits: string[]; focus: number } {
+  const next = Array.from({ length: CODE_LENGTH }, (_, position) => digits[position] ?? "");
+  const clean = typed.replace(/\D/g, "");
+  if (!clean) {
+    next[index] = "";
+    return { digits: next, focus: index };
+  }
+  let at = clean.length >= CODE_LENGTH ? 0 : index;
+  for (const digit of clean) {
+    if (at >= CODE_LENGTH) break;
+    next[at] = digit;
+    at += 1;
+  }
+  return { digits: next, focus: Math.min(at, CODE_LENGTH - 1) };
+}
