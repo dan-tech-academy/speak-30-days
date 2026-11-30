@@ -38,6 +38,7 @@ export function Dialog({
   onClose,
   role = "dialog",
   labelledBy,
+  label,
   describedBy,
   center = false,
   children,
@@ -46,7 +47,9 @@ export function Dialog({
   /** "alertdialog" when the choice cannot be undone. */
   role?: "dialog" | "alertdialog";
   /** Id of the dialog's title. */
-  labelledBy: string;
+  labelledBy?: string;
+  /** The dialog's name when it has no title to point to, as the teleprompter settings sheet. */
+  label?: string;
   /** Id of the line that states the consequence, if there is one. */
   describedBy?: string;
   center?: boolean;
@@ -112,6 +115,7 @@ export function Dialog({
       className={center ? "confirm is-center" : "confirm"}
       role={role}
       aria-modal="true"
+      aria-label={label}
       aria-labelledby={labelledBy}
       aria-describedby={describedBy}
     >

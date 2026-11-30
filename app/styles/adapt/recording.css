@@ -1,2 +1,9 @@
 /* App-only adaptations of the recording screens: what a browser window needs beyond the artboards' own rules
    (app/styles/screens/, generated from the canvas and never edited by hand). Each rule says why. */
+
+/* A day without a coach note from the day before (day 1, or a day after a take with no analysis) shows
+   the skill tile alone on DeskPrep, with the plain tile corners instead of the pair's, as the phone's
+   Prep does (app.css). */
+.s30 .dp-pair > .card:only-child {
+  border-radius: 24px;
+}
