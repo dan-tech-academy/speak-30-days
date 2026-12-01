@@ -29,6 +29,9 @@ export function toggleFold(fold: HTMLDetailsElement): void {
   const from = fold.getBoundingClientRect().height;
   running?.animation.cancel();
   fold.open = true;
+  // The chevron turns back as the fold starts closing, not once it has closed.
+  if (opening) delete fold.dataset.closing;
+  else fold.dataset.closing = "";
   const to = opening ? fold.getBoundingClientRect().height : closedHeight(fold, summary);
   fold.style.overflow = "hidden";
   const animation = fold.animate({ height: [`${from}px`, `${to}px`] }, { duration: SLOW_MS, easing: EASE });
@@ -38,6 +41,7 @@ export function toggleFold(fold: HTMLDetailsElement): void {
   animation.onfinish = () => {
     folds.delete(fold);
     fold.style.overflow = "";
+    delete fold.dataset.closing;
     if (!opening) fold.open = false;
     for (const child of body) for (const fade of child.getAnimations()) fade.cancel();
   };
@@ -98,6 +102,8 @@ export function copyLeavingDialog(overlay: HTMLElement): HTMLElement | null {
     const twin = copies[index] as HTMLInputElement | undefined;
     if (twin) twin.value = (field as HTMLInputElement).value;
   });
+  // A dialog that replaced another holds its scrim still with an inline style; its copy fades it out.
+  copy.style.removeProperty("animation");
   copy.classList.add("is-leaving");
   copy.dataset.scrollTop = String(overlay.scrollTop);
   wrapper.appendChild(copy);

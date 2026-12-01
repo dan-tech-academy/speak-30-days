@@ -19,20 +19,20 @@
 
 /* ───────── 2. Press and hover ───────── */
 /* Everything a person can press eases its tone and scale. */
-.s30 :is(.btn, a.chip, button.chip, .option, .scale > *, .seg > :not(.seg-thumb), .w-tab, .tab, .a-tabs a, .moment, a.cell, .jr-day, .jl-open, [class$="-take"], .list > :is(a, button), .playbtn, .recbtn, .link, .brand, .w-nav-links a, .w-footer a, .fold > summary) {
+.s30 :is(.btn, a.chip, button.chip, .option, .scale > *, .seg > :not(.seg-thumb), .w-tab, .tab, .a-tabs a, :is(a, button).moment, a.cell, .jr-day, .jl-open, :is(a, button)[class$="-take"], .list > :is(a, button), :is(a, button).playbtn, button.recbtn, .link, .brand, .w-nav-links a, .w-footer a, .fold > summary) {
   transition: scale var(--m-fast) var(--m-ease), filter var(--m-fast) var(--m-ease), opacity var(--m-fast) var(--m-ease), background-color var(--m-base) var(--m-ease), color var(--m-base) var(--m-ease), box-shadow var(--m-base) var(--m-ease);
 }
 .s30 .seg.is-slide > :not(.seg-thumb) { transition: color .2s ease, scale var(--m-fast) var(--m-ease), filter var(--m-fast) var(--m-ease); }
 
 /* A press sinks the control a little and deepens its tone, as a finger on glass. The individual scale and
    translate properties compose with any transform a screen already uses to place an element. */
-.s30 :is(.btn-air, .btn-ink, .btn-line, a.chip, button.chip, .playbtn, .recbtn, a.cell, .scale > *, .seg > :is(a, button), .w-tab, .tab, .a-tabs a):active { scale: .96; }
-.s30 :is(.option, .moment, .jr-day, [class$="-take"], .list > :is(a, button)):active { scale: .985; }
+.s30 :is(.btn-air, .btn-ink, .btn-line, a.chip, button.chip, :is(a, button).playbtn, button.recbtn, a.cell, .scale > *, .seg > :is(a, button), .w-tab, .tab, .a-tabs a):active { scale: .96; }
+.s30 :is(.option, :is(a, button).moment, .jr-day, :is(a, button)[class$="-take"], .list > :is(a, button)):active { scale: .985; }
 .s30 .btn-air:active { background-color: color-mix(in srgb, var(--accent) 84%, #000); }
 .s30 .btn-ink:active { background-color: color-mix(in srgb, var(--ink) 78%, var(--bg)); }
 .s30 :is(.btn-line, a.chip:not(.chip-ink, .chip-accent, .chip-signal, .chip-over), button.chip:not(.chip-ink, .chip-accent, .chip-signal, .chip-over)):active { background-color: color-mix(in srgb, var(--track), var(--ink) 9%); }
-.s30 :is(.option, .moment, a.cell, .jr-day, [class$="-take"], .list > :is(a, button), .scale > *):active { filter: brightness(.93); }
-.s30.is-studio :is(.option, .moment, .scale > *):active, .s30 .is-studio :is(.option, .moment, .scale > *):active { filter: brightness(1.25); }
+.s30 :is(.option, :is(a, button).moment, a.cell, .jr-day, :is(a, button)[class$="-take"], .list > :is(a, button), .scale > *):active { filter: brightness(.93); }
+.s30.is-studio :is(.option, :is(a, button).moment, .scale > *):active, .s30 .is-studio :is(.option, :is(a, button).moment, .scale > *):active { filter: brightness(1.25); }
 .s30 :is(.btn-quiet, .link, .brand, .jl-open, .w-nav-links a, .w-footer a, .fold > summary):active { opacity: .5; }
 .s30 .btn:not(.btn-air, .btn-ink, .btn-line, .btn-quiet):active { opacity: .6; }
 
@@ -42,18 +42,19 @@
   .s30 :is(.btn-line, a.chip:not(.chip-ink, .chip-accent, .chip-signal, .chip-over), button.chip:not(.chip-ink, .chip-accent, .chip-signal, .chip-over)):hover { background-color: color-mix(in srgb, var(--track), var(--ink) 5%); }
   .s30 :is(.btn-quiet, .link, .brand, .jl-open, .w-nav-links a, .w-footer a, .fold > summary):hover { opacity: .72; }
   .s30 .btn:not(.btn-air, .btn-ink, .btn-line, .btn-quiet):hover { opacity: .78; }
-  .s30 :is(.option, .moment, a.cell, .jr-day, [class$="-take"], .list > :is(a, button), .scale > :not(.is-on)):hover { filter: brightness(.97); }
-  .s30.is-studio :is(.option, .moment, .scale > :not(.is-on)):hover, .s30 .is-studio :is(.option, .moment, .scale > :not(.is-on)):hover { filter: brightness(1.15); }
+  .s30 :is(.option, :is(a, button).moment, a.cell, .jr-day, :is(a, button)[class$="-take"], .list > :is(a, button), .scale > :not(.is-on)):hover { filter: brightness(.97); }
+  .s30.is-studio :is(.option, :is(a, button).moment, .scale > :not(.is-on)):hover, .s30 .is-studio :is(.option, :is(a, button).moment, .scale > :not(.is-on)):hover { filter: brightness(1.15); }
   .s30 :is(.seg > :is(a, button):not(.is-on), .tab:not(.is-active), .a-tabs a:not(.is-active)):hover { color: var(--ink); }
   .s30 .w-tab:not(.is-on):hover { background-color: color-mix(in srgb, var(--surface), var(--ink) 5%); }
-  .s30 :is(.playbtn, .recbtn):hover { scale: 1.04; }
+  .s30 :is(:is(a, button).playbtn, button.recbtn):hover { scale: 1.04; }
 }
 
 /* ───────── 3. Disabled, busy and on the way ───────── */
-/* A control that cannot be used yet looks it. A busy control (aria-busy) and a link whose page is on its
+/* A control that cannot be used yet looks it, unless it is drawn as a status in its own tone (m-status, such as
+   the device check's "Writing your journey N%"). A busy control (aria-busy) and a link whose page is on its
    way (data-pending, set by the app's Link) keep their size and show the activity indicator instead of the
    label; the indicator waits a moment, so a quick answer shows only the press. */
-.s30 :is(.btn-air, .btn-ink, .btn-line):is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) { opacity: .42; }
+.s30 :is(.btn-air, .btn-ink, .btn-line):is(:disabled, [aria-disabled="true"]):not([aria-busy="true"], .m-status) { opacity: .42; }
 .s30 :is(.btn, .chip, .option, .scale > *, .seg > *, .moment):is(:disabled, [aria-disabled="true"]) { cursor: default; }
 .s30 :is(.btn, .chip, .option, .scale > *, .seg > *, .moment):is(:disabled, [aria-disabled="true"]):active { scale: none; filter: none; }
 
@@ -74,7 +75,7 @@
 }
 .s30 .chip:is([aria-busy="true"], [data-pending])::after { width: 14px; height: 14px; }
 /* A link that is not a button keeps the look of its press until the next page is in. */
-.s30 :is(.option, .moment, a.cell, .jr-day, [class$="-take"], .list > a)[data-pending] { filter: brightness(.94); }
+.s30 :is(.option, :is(a, button).moment, a.cell, .jr-day, :is(a, button)[class$="-take"], .list > a)[data-pending] { filter: brightness(.94); }
 .s30 :is(.link, .jl-open, .brand, .w-nav-links a, .w-footer a)[data-pending] { opacity: .55; }
 .s30 :is(.tab, .a-tabs a)[data-pending] { background-color: var(--track); color: var(--accent-text); }
 .s30 .seg > a[data-pending] { color: var(--ink); }
@@ -100,13 +101,15 @@
 .s30 .option .box .ic { opacity: 0; scale: .4; transition: scale var(--m-slow) var(--m-spring), opacity var(--m-fast) ease; }
 .s30 .option.is-on .box .ic { opacity: 1; scale: none; }
 
-/* The fold's chevron turns as the fold opens (the body's height is eased in motion-runtime.tsx). */
+/* The fold's chevron turns as the fold opens, and back as it starts closing (the body's height is eased in
+   motion.ts, which keeps the fold open until it has closed). */
 .s30 .fold > summary > .ic:last-child { transition: transform var(--m-slow) var(--m-ease); }
+.s30 .fold[data-closing] > summary > .ic:last-child { transform: none; }
 
 /* ───────── 5. Dialogs ───────── */
 /* The scrim fades; a bottom sheet rises, a centred dialog settles from slightly smaller. Leaving plays the
    same in reverse on a copy (ui/dialog.tsx). A dialog that replaces another keeps the scrim still. */
-.s30 .confirm { animation: m-scrim var(--m-base) ease both, m-hold var(--m-slow) both; }
+.s30 .confirm { animation: m-scrim var(--m-base) ease both, m-hold var(--m-slow); }
 .s30 .confirm > .confirm-tile { animation: m-sheet var(--m-slow) var(--m-sheet) both; }
 .s30 .confirm.is-center > .confirm-tile { animation-name: m-zoom; animation-timing-function: var(--m-ease); }
 .s30 .confirm.is-chained { animation: none; }
@@ -114,7 +117,8 @@
 .s30 .confirm.is-leaving > .confirm-tile { animation: m-sheet .22s var(--m-ease) reverse both; }
 .s30 .confirm.is-center.is-leaving > .confirm-tile { animation-name: m-zoom; }
 .s30 .confirm.is-leaving.is-chained { background: transparent; animation: none; }
-/* While a sheet rises it reaches below the scrim's edge; the scrim does not scroll for that moment. */
+/* While a sheet rises it reaches below the scrim's edge; the scrim does not scroll for that moment only (no
+   fill: once the sheet is in, the scrim scrolls a tall tile again). */
 @keyframes m-hold { from, to { overflow-y: hidden; } }
 /* The leaving copy only fades: what was inside it does not replay its own entrance. A busy button in it
    keeps its indicator turning instead of showing its label again. */
@@ -133,7 +137,7 @@
 /* A picture that appears in place, such as the live camera, only fades; so does a play button when a take
    pauses. */
 .s30 .m-show { animation: m-fade var(--m-slow) ease both; }
-.s30 .over.playbtn { animation: m-fade var(--m-base) ease both; }
+.s30 :is(a, button).over.playbtn { animation: m-fade var(--m-base) ease both; }
 
 /* ───────── 7. Progress ───────── */
 /* Bars fill in as they appear, then follow their value smoothly between the once-a-second updates. */

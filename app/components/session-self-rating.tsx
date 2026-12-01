@@ -12,6 +12,9 @@ const CONFIDENCE = [1, 2, 3, 4, 5] as const;
 const FLUENCY = ["Stumbled a lot", "A few slips", "Fluent"] as const;
 const EYES = ["Rarely", "Sometimes", "Mostly"] as const;
 
+/** A failed save of the answers: its code, and which failure in a row it is, so a repeated failure shows anew. */
+export type RatingError = { code: string; attempt: number } | null;
+
 function complete(answers: Answers): answers is SelfRating {
   return answers.confidence !== undefined && answers.fluency !== undefined && answers.eye_contact !== undefined;
 }
@@ -19,13 +22,14 @@ function complete(answers: Answers): answers is SelfRating {
 /**
  * The self-rating of one take, shared by FreeResult and Feedback: the answers start from the stored
  * rating, are saved as soon as all three are given, and again on every change. Saves run one after
- * another, so the last answer given is the one stored. `error` names a failed save for the
- * screen-reader alert, as no board draws one.
+ * another, so the last answer given is the one stored. `error` names a failed save, which the questions
+ * show under themselves.
  */
 export function useSelfRating(view: TakeView) {
   const [answers, setAnswers] = useState<Answers>(view.self_rating ?? {});
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<RatingError>(null);
   const savingRef = useRef<Promise<void>>(Promise.resolve());
+  const fail = () => setError((last) => ({ code: "self_rating_failed", attempt: (last?.attempt ?? 0) + 1 }));
 
   const save = (rating: SelfRating) => {
     savingRef.current = savingRef.current.then(async () => {
@@ -36,9 +40,10 @@ export function useSelfRating(view: TakeView) {
           body: JSON.stringify(rating),
         });
         await response.body?.cancel();
-        setError(response.ok ? null : "self_rating_failed");
+        if (response.ok) setError(null);
+        else fail();
       } catch {
-        setError("self_rating_failed");
+        fail();
       }
     });
   };
@@ -61,8 +66,8 @@ export function SelfRatingQuestions({ answers, answer, ids, error = null }: {
   answers: Answers;
   answer: (field: keyof SelfRating, value: number) => void;
   ids: string;
-  /** The code of a failed save, if the last one failed. */
-  error?: string | null;
+  /** The failed save, if the last one failed. */
+  error?: RatingError;
 }) {
   return (
     <>
@@ -96,7 +101,7 @@ export function SelfRatingQuestions({ answers, answer, ids, error = null }: {
           ))}
         </div>
       </div>
-      {error && <ErrorLine>{sessionErrorMessage(error)}</ErrorLine>}
+      {error && <ErrorLine key={error.attempt}>{sessionErrorMessage(error.code)}</ErrorLine>}
     </>
   );
 }
