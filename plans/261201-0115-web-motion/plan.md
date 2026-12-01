@@ -163,3 +163,18 @@ selector (`[class$="-take"]`), so a revealed tile rose a second time right after
 by class. Checked on the dev server at both sizes, with the next journey's page held back 1.5 s (the pill moves
 within 250 ms). Deployed by hand as version `67e8c0c4-0fd5-4ffe-8815-78db4d7111f0` (before it,
 `e1044c83-c30b-4abe-bc37-49784e1132ea`).
+
+## Today and Progress pass (2026-12-01)
+
+The owner asked for the same in Today and Progress ("làm tiếp hiệu ứng cho màn Today và Progress"). Today: the
+greeting comes into focus word by word (headings now take their words 110 ms apart, so Ready's name does too),
+the journeys land one after another, the black tile of a journey that waits has a soft studio light drifting
+across it and "Record Day N" catches the light now and then, and the countdown rolls in a number that changes.
+Done: "Cut. Nice work" comes into focus word by word under a short burst of confetti, and turning the reminder
+on rings its bell. Progress: a chart sets its first point, draws its line from it and lands its latest point at
+its end, where the point breathes; a target band is drawn across from the left. Figures count up in all their
+forms (2.3, 96%, 01:31; the landing's 94% and Review's length too) and also as their block scrolls into view; a
+count lets go when the page rewrites its figure, and stopping one no longer writes an old figure back. Checked
+on the dev server at both sizes and with reduced motion (nothing moves, no confetti); every figure ends on the
+server's text. Deployed by hand as version `da742c96-708a-4da9-bc95-e3694e82d4df` (before it,
+`67e8c0c4-0fd5-4ffe-8815-78db4d7111f0`); on the live landing the 94% counts up as its block comes into view.
