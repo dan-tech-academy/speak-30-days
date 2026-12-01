@@ -1,5 +1,6 @@
 import type { ShareCardView } from "@/lib/journeys";
 import { ArrowRightIcon } from "./ui/icons";
+import { RevealText } from "./reveal-text";
 import { perMinute, rating, shareCardSize } from "./journeys-share";
 
 /** How the arrow between two figures reads aloud: "down to" or "up to", plain "to" when they are equal. */
@@ -27,11 +28,12 @@ export function ShareCardScreen({ view }: { view: ShareCardView }) {
       </header>
 
       <p className={sized("num sc-num")} style={{ marginTop: "84px" }}>{view.recorded_days}<span className={size ? "sc-of" : undefined}>{`/${days}`}</span></p>
-      {view.name && <p className="display sc-name" style={{ marginTop: "56px" }}>{view.name}</p>}
+      {view.name && <p className="display sc-name" style={{ marginTop: "56px" }}><RevealText text={view.name} /></p>}
 
-      <div className={sized("sc-sheet")} style={{ marginTop: "auto" }} role="img" aria-label={`${days} day tiles, ${recorded} days recorded`}>
+      {/* The tiles pop in one after another (`--i` of `--n`), however long the journey. */}
+      <div className={sized("sc-sheet")} style={{ marginTop: "auto", "--n": days }} role="img" aria-label={`${days} day tiles, ${recorded} days recorded`}>
         {Array.from({ length: days }, (_, index) => (
-          <span key={index} className={index === days - 1 ? "cell is-last" : "cell"} aria-hidden="true">{index + 1}</span>
+          <span key={index} className={index === days - 1 ? "cell is-last" : "cell"} style={{ "--i": index }} aria-hidden="true">{index + 1}</span>
         ))}
       </div>
 

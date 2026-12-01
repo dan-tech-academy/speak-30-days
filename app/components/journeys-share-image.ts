@@ -13,6 +13,8 @@
  * antialiasing of the largest figures. Browser only: call it from an event or effect.
  */
 
+import { settle } from "./motion";
+
 export const CARD_WIDTH = 1080;
 export const CARD_HEIGHT = 1350;
 
@@ -21,6 +23,8 @@ type ToCard = (rect: DOMRectReadOnly) => Box;
 
 /** The card's PNG, from the card element the sheet shows. */
 export async function shareCardImage(card: HTMLElement): Promise<Blob> {
+  // The card arrives in motion (its figure counting, its tiles popping in): it is measured at rest.
+  settle(card);
   await loadFonts(card);
   const canvas = document.createElement("canvas");
   canvas.width = CARD_WIDTH;
