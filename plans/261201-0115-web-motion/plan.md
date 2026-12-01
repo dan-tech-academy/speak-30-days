@@ -188,3 +188,16 @@ The owner added the repository secret `CLOUDFLARE_API_TOKEN`. The workflow's fir
 worker its 15-minute schedule; the live CSS is the same file as the hand-made build. Every push to main now
 deploys by itself; README keeps the hand route for a network that rewrites the Cloudflare API's Authorization
 header.
+
+## Prep pass (2026-12-01)
+
+The owner asked for the same in Prep ("làm tiếp hiệu ứng cho màn Prep"). The day's title comes into focus word
+by word (headings now take 100 ms a word, and a long title is in within a second); today's skill and yesterday's
+coach note follow one another in and the coach's words come into focus; while the AI writes, a light runs along
+the placeholder lines one after another; the script card eases to the height of what comes in instead of
+jumping (`useHeightGlide`), the paragraphs come into focus one by one and the chips pop in; a rewrite lets the
+old script step back until the new one comes in, and the new word count rolls in; Record catches the light only
+once there is a script; the chosen recording mode springs its icon and the phone's dock rises in. A day that
+opens at midnight gets the studio light on its tile, a shackle that drops shut and the Record sheen. Checked on
+the dev server at both sizes with the script requests answered by the test (writing, arrival, rewrite) and with
+reduced motion. Shipped by pushing to main, which the Deploy workflow publishes.
