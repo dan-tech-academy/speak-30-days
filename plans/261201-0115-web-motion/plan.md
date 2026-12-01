@@ -266,3 +266,15 @@ reveal's classes went, so the reveal now leaves a lasting `data-reveal` mark. Th
 still, since Save image paints the PNG from its boxes. Checked on the dev server with the finished 30-day and
 60-day journeys at both sizes and with reduced motion. Shipped by pushing to main, which the Deploy workflow
 publishes.
+
+## Share card pass (2026-12-01)
+
+The owner asked for motion on the share card ("làm tiếp hiệu ứng cho màn Share card"). The card lands in its
+sheet; its figure counts up (`countUpWithin`), its name comes into focus, the days pop in one after another across
+the journey's length and the last one springs, the facts rise in turn and the line at its foot follows, all in by
+1.5 s; "Save image" says "Saved" with a check; the share card page plays the same arrival. Save image paints the
+card from where its boxes stand (journeys-share-image.ts), so the painter now brings the card to rest first
+(`settle`: counts show their own text, animations finish), and the sheet draws its image once the card has landed
+(1.5 s) instead of as it opens; a tap before then draws it at once. Checked on the dev server: an image saved
+250 ms after opening is byte for byte the image saved at rest. Shipped by pushing to main, which the Deploy
+workflow publishes.
