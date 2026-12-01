@@ -6,6 +6,7 @@ import { PLANS, formatUsd } from "@/lib/billing/plans";
 import { formatDuration } from "@/lib/format";
 import { lengthNote, lengthScaleSeconds, percentOf } from "@/lib/session-format";
 import { ChevronLeftIcon } from "./ui/icons";
+import { RevealText } from "./reveal-text";
 import { Rundown, SESSION_STEPS } from "./ui/rundown";
 import { SessionBar } from "./ui/session-bar";
 import { usePrefetchNextScript } from "./session-prefetch";
@@ -69,13 +70,13 @@ function PhoneFreeResult({ view, answers, answer, ratingError, label, links }: R
       <Rundown steps={SESSION_STEPS} current={3} label="Session steps" />
 
       <main className="screen" style={{ "--gap": "26px", paddingTop: "26px" }}>
-        <h1 className="display d-m">Saved. Rate it in 20 seconds.</h1>
+        <h1 className="display d-m"><RevealText text="Saved. Rate it in 20 seconds." /></h1>
 
         <Questions answers={answers} answer={answer} error={ratingError} ids="q" />
 
         <TakeLength view={view} />
 
-        <section className="slate is-studio stack" style={{ "--gap": "18px" }} aria-labelledby="up-title">
+        <section className="slate is-studio stack m-lit" style={{ "--gap": "18px" }} aria-labelledby="up-title">
           <h2 id="up-title" className="display d-s">{upgradeTitle(answers)}</h2>
           <UpgradeActions freeFeedback={links.freeFeedback} />
         </section>
@@ -100,7 +101,7 @@ function DeskFreeResult({ view, answers, answer, ratingError, label, links }: Re
         </header>
 
         <main className="a-main stack" style={{ "--gap": "28px" }}>
-          <h1 className="display dfr-title">Saved. Rate it in 20 seconds.</h1>
+          <h1 className="display dfr-title"><RevealText text="Saved. Rate it in 20 seconds." /></h1>
 
           <div className="a-cols dfr-cols">
             <div className="stack" style={{ "--gap": "26px" }}>
@@ -109,7 +110,7 @@ function DeskFreeResult({ view, answers, answer, ratingError, label, links }: Re
               <Link className="btn btn-air btn-lg" href={links.done} style={{ alignSelf: "flex-start", minWidth: "280px" }}>Done for today</Link>
             </div>
 
-            <section className="slate is-studio dfr-up" aria-labelledby="dfr-up-title">
+            <section className="slate is-studio dfr-up m-lit" aria-labelledby="dfr-up-title">
               <h2 id="dfr-up-title" className="display dfr-up-title">{upgradeTitle(answers)}</h2>
               <UpgradeActions freeFeedback={links.freeFeedback} />
             </section>

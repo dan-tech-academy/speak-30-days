@@ -34,7 +34,7 @@ export function SessionPrepLocked({
         <main className="screen" style={{ "--gap": "28px", paddingTop: "26px" }}>
           <h1 className="display d-l"><RevealText text={title} /></h1>
 
-          <section className="slate is-studio stack" style={{ "--gap": "18px" }} aria-labelledby="pl-title">
+          <section className="slate is-studio stack m-lit" style={{ "--gap": "18px" }} aria-labelledby="pl-title">
             <h2 id="pl-title" className="display d-m pl-when"><LockIcon />Opens at midnight.</h2>
             <Link className="btn btn-air btn-lg btn-block m-sheen" href={openHref}>{action}</Link>
           </section>
@@ -51,7 +51,7 @@ export function SessionPrepLocked({
           <main className="a-main stack dpl-main" style={{ "--gap": "24px" }}>
             <h1 className="display dpl-title"><RevealText text={title} /></h1>
             <div className="dpl-tiles">
-              <section className="slate is-studio a-tile" aria-labelledby="dpl-when">
+              <section className="slate is-studio a-tile m-lit" aria-labelledby="dpl-when">
                 <h2 id="dpl-when" className="display a-tile-title dpl-when"><LockIcon />Opens at midnight.</h2>
                 <Link className="btn btn-air btn-lg a-tile-go m-sheen" href={openHref}>{action}</Link>
               </section>

@@ -95,8 +95,8 @@ function PhoneFeedback({ view, ready, rating, label, links, alert }: LayoutProps
         {coach && <p className="lead strong"><RevealText text={coach.summary} /></p>}
 
         {coach && (
-          <section className="slate is-studio" style={{ marginTop: "-8px", padding: "26px 22px" }} aria-labelledby="one-thing">
-            <h2 id="one-thing" className="display d-m">{withLabel("Tomorrow", coach.tip)}</h2>
+          <section className="slate is-studio m-lit" style={{ marginTop: "-8px", padding: "26px 22px" }} aria-labelledby="one-thing">
+            <h2 id="one-thing" className="display d-m"><RevealText text={withLabel("Tomorrow", coach.tip)} /></h2>
           </section>
         )}
 
@@ -131,7 +131,7 @@ function PhoneFeedback({ view, ready, rating, label, links, alert }: LayoutProps
       </main>
 
       <div className="dock is-sticky">
-        <Link className="btn btn-air btn-lg btn-block" href={links.done}>Done for today</Link>
+        <Link className="btn btn-air btn-lg btn-block m-sheen" href={links.done}>Done for today</Link>
         <Link className="btn btn-line btn-block" href={links.prep}>Record another take</Link>
       </div>
       {alert}
@@ -156,13 +156,13 @@ function DeskFeedback({ view, ready, rating, label, links, alert }: LayoutProps)
           <section className="df-lead">
             {coach && <p className="df-summary"><RevealText text={coach.summary} /></p>}
             <div className="row wrap" style={{ "--gap": "10px", marginTop: "auto" }}>
-              <Link className="btn btn-air btn-lg" href={links.done}>Done for today</Link>
+              <Link className="btn btn-air btn-lg m-sheen" href={links.done}>Done for today</Link>
               <Link className="btn btn-line btn-lg" href={links.prep}>Record another take</Link>
             </div>
           </section>
           {coach && (
-            <section className="slate is-studio df-one" aria-labelledby="df-one">
-              <h2 id="df-one" className="display df-one-title">{withLabel("Tomorrow", coach.tip)}</h2>
+            <section className="slate is-studio df-one m-lit" aria-labelledby="df-one">
+              <h2 id="df-one" className="display df-one-title"><RevealText text={withLabel("Tomorrow", coach.tip)} /></h2>
             </section>
           )}
         </div>

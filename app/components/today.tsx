@@ -51,7 +51,7 @@ function WaitingTile({ journey, labelId, withOptions, className }: {
 }) {
   const title = <h2 id={labelId} className="display d-m">{journey.name}</h2>;
   return (
-    <section className={classes("slate is-studio stack", className)} style={{ "--gap": "18px" }} aria-labelledby={labelId} data-journey-id={journey.id}>
+    <section className={classes("slate is-studio stack m-lit", className)} style={{ "--gap": "18px" }} aria-labelledby={labelId} data-journey-id={journey.id}>
       <div className="stack" style={{ "--gap": "6px" }}>
         {withOptions ? (
           <div className="row between is-top" style={{ "--gap": "8px" }}>
@@ -102,7 +102,7 @@ function LaterTile({ journey, labelId, className }: { journey: LaterJourney; lab
 /** A journey that waits today, as a large screen's black tile (DeskToday; DeskDone draws it without the three dots). */
 function DeskWaitingTile({ journey, labelId, withOptions }: { journey: WaitingJourney; labelId: string; withOptions: boolean }) {
   return (
-    <section className="slate is-studio a-tile" aria-labelledby={labelId} data-journey-id={journey.id}>
+    <section className="slate is-studio a-tile m-lit" aria-labelledby={labelId} data-journey-id={journey.id}>
       {withOptions && <MoreButton journeyId={journey.id} name={journey.name} className="a-tile-more" />}
       <div className="stack" style={{ "--gap": "16px" }}>
         <h2 id={labelId} className="display a-tile-title">{journey.name}</h2>

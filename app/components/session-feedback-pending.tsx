@@ -75,7 +75,7 @@ export function PhoneFeedbackPending({ view, label, links, progress, onWatching 
         <h1 className="sr-only">{`AI coach feedback for ${label}`}</h1>
 
         {progress.phase === "writing" ? (
-          <section className="slate is-studio stack" style={{ "--gap": "14px", padding: "26px 22px" }} role="status" aria-labelledby="fp-title">
+          <section className="slate is-studio stack m-lit" style={{ "--gap": "14px", padding: "26px 22px" }} role="status" aria-labelledby="fp-title">
             <div className="row between is-top" style={{ "--gap": "16px" }}>
               <h2 id="fp-title" className="title m-glow">The AI coach is writing your feedback</h2>
               <WritingClock seconds={progress.seconds} style={{ paddingTop: "3px" }} />
@@ -109,7 +109,7 @@ export function PhoneFeedbackPending({ view, label, links, progress, onWatching 
       </main>
 
       <div className="dock is-sticky">
-        <Link className="btn btn-air btn-lg btn-block" href={links.done}>Done for today</Link>
+        <Link className="btn btn-air btn-lg btn-block m-sheen" href={links.done}>Done for today</Link>
         <Link className="btn btn-line btn-block" href={links.prep}>Record another take</Link>
       </div>
     </div>
@@ -153,7 +153,7 @@ export function DeskFeedbackPending({ view, label, links, progress, onWatching }
 
             <div className="dfp-side">
               {progress.phase === "writing" ? (
-                <section className="slate is-studio dfp-tile" role="status" aria-labelledby="dfp-status">
+                <section className="slate is-studio dfp-tile m-lit" role="status" aria-labelledby="dfp-status">
                   <div className="row between is-top" style={{ "--gap": "20px" }}>
                     <h2 id="dfp-status" className="display dfp-title m-glow">The AI coach is writing your feedback</h2>
                     <WritingClock seconds={progress.seconds} style={{ paddingTop: "6px", fontSize: "16px" }} />
@@ -172,7 +172,7 @@ export function DeskFeedbackPending({ view, label, links, progress, onWatching }
                 </section>
               )}
               <div className="row wrap" style={{ "--gap": "10px" }}>
-                <Link className="btn btn-air btn-lg" href={links.done}>Done for today</Link>
+                <Link className="btn btn-air btn-lg m-sheen" href={links.done}>Done for today</Link>
                 <Link className="btn btn-line btn-lg" href={links.prep}>Record another take</Link>
               </div>
             </div>
