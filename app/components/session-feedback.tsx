@@ -15,6 +15,7 @@ import { Meter } from "./ui/meter";
 import { Rundown, SESSION_STEPS } from "./ui/rundown";
 import { SessionBar } from "./ui/session-bar";
 import { CamFigure, SessionAlert } from "./session-parts";
+import { RevealText } from "./reveal-text";
 import { SelfRatingQuestions, useSelfRating } from "./session-self-rating";
 import { useTakePlayer } from "./session-player";
 import { usePrefetchNextScript } from "./session-prefetch";
@@ -91,7 +92,7 @@ function PhoneFeedback({ view, ready, rating, label, links, alert }: LayoutProps
       <main className="screen" style={{ "--gap": "32px", paddingTop: "26px" }}>
         <h1 className="sr-only">{`AI coach feedback for ${label}`}</h1>
 
-        {coach && <p className="lead strong">{coach.summary}</p>}
+        {coach && <p className="lead strong"><RevealText text={coach.summary} /></p>}
 
         {coach && (
           <section className="slate is-studio" style={{ marginTop: "-8px", padding: "26px 22px" }} aria-labelledby="one-thing">
@@ -153,7 +154,7 @@ function DeskFeedback({ view, ready, rating, label, links, alert }: LayoutProps)
 
         <div className="df-hero">
           <section className="df-lead">
-            {coach && <p className="df-summary">{coach.summary}</p>}
+            {coach && <p className="df-summary"><RevealText text={coach.summary} /></p>}
             <div className="row wrap" style={{ "--gap": "10px", marginTop: "auto" }}>
               <Link className="btn btn-air btn-lg" href={links.done}>Done for today</Link>
               <Link className="btn btn-line btn-lg" href={links.prep}>Record another take</Link>

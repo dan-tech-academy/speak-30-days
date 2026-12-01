@@ -33,6 +33,8 @@ import {
 type Phase = "preview" | "recording" | "review" | "uploading";
 
 /** A take stops by itself after five minutes. */
+/** The count on the camera before a take starts. */
+const COUNTDOWN_SECONDS = 3;
 const MAX_RECORDING_SECONDS = 300;
 /** A take shorter than this asks whether to record it again. */
 const SHORT_TAKE_MS = 10_000;
@@ -423,10 +425,28 @@ export function Recorder({
     goTo("preview");
   }
 
-  // Recording starts once the camera is open, and again after "Retake". beginRecording reads the
-  // latest state through refs, so the effect only needs to run when one of these changes.
+  // Recording starts once the camera is open, and again after "Retake", after a count of three on the
+  // camera, so the speaker can settle and find the lens. beginRecording reads the latest state through
+  // refs, so the effect only needs to run when one of these changes.
+  const [countdown, setCountdown] = useState<number | null>(null);
   useEffect(() => {
-    if (phase === "preview" && script && liveStream) beginRecording();
+    if (phase !== "preview" || !script || !liveStream) return undefined;
+    let left = COUNTDOWN_SECONDS;
+    setCountdown(left);
+    const timer = window.setInterval(() => {
+      left -= 1;
+      if (left > 0) {
+        setCountdown(left);
+        return;
+      }
+      window.clearInterval(timer);
+      setCountdown(null);
+      beginRecording();
+    }, 1000);
+    return () => {
+      window.clearInterval(timer);
+      setCountdown(null);
+    };
   }, [phase, script, liveStream]);
 
   async function upload() {
@@ -615,6 +635,7 @@ export function Recorder({
     stream: liveStream,
     onStop: stopRecording,
     stopping,
+    countdown,
     alert,
     controls: layoutControls,
   });
