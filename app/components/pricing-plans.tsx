@@ -9,6 +9,7 @@ import { Seg } from "./ui/seg";
 import { Swap } from "./ui/swap";
 import { PlanList, startHref } from "./landing-shell";
 import { startPolarCheckout } from "./pro-billing";
+import { RevealText } from "./reveal-text";
 
 const FREE_FEATURES = [
   "30, 60 or 90 days, a script every day",
@@ -82,7 +83,10 @@ export function PricingPlans({ prices, savingsPercent, vietqr, signedIn }: {
   return (
     <>
       <section className="w-hero" style={{ paddingBottom: "56px" }} aria-labelledby="pricing-title">
-        <h1 id="pricing-title" className="display w-h1">Start free. <span className="w-tone">Go Pro when you're ready.</span></h1>
+        <h1 id="pricing-title" className="display w-h1">
+          <RevealText text="Start free." />{" "}
+          <span className="w-tone"><RevealText text="Go Pro when you're ready." start={2} /></span>
+        </h1>
         <Seg
           options={[
             { value: "monthly", label: "Monthly" },
@@ -103,7 +107,7 @@ export function PricingPlans({ prices, savingsPercent, vietqr, signedIn }: {
           <Link className="btn btn-air btn-lg" href={startHref(signedIn)} style={{ marginTop: "auto" }}>Start free</Link>
         </article>
 
-        <article className="w-plan is-studio" style={{ background: "var(--bg)" }}>
+        <article className="w-plan is-studio m-lit" style={{ background: "var(--bg)" }}>
           <div className="stack" style={{ "--gap": "6px" }}>
             <div className="row between is-base"><h2 className="display w-price">Pro</h2><Swap as="p" className="display w-price" style={{ justifyItems: "end" }} showFirst={yearly} first={formatUsd(prices.yearly.usd)} second={formatUsd(prices.monthly.usd)} /></div>
             <Swap as="p" className="muted" style={{ justifyItems: "end" }} showFirst={yearly} first="a year" second="a month" />

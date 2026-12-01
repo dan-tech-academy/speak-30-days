@@ -255,7 +255,7 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
               <div className="row between is-base"><h3 className="display w-price">Free</h3><p className="display w-price">$0</p></div>
               <PlanList items={FREE_FEATURES} />
             </article>
-            <article className="w-plan is-studio" style={{ background: "var(--bg)" }}>
+            <article className="w-plan is-studio m-lit" style={{ background: "var(--bg)" }}>
               <div className="stack" style={{ "--gap": "6px" }}>
                 <div className="row between is-base"><h3 className="display w-price">Pro</h3><p className="display w-price">{formatUsd(PLANS.yearly.usd)}</p></div>
                 <p className="muted" style={{ textAlign: "right" }}>{`a year, or ${formatUsd(PLANS.monthly.usd)} a month`}</p>
