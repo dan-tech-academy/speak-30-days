@@ -316,3 +316,20 @@ account steps back (a filter fade, since the arrival holds the blocks' opacity) 
 line if the session could not end. Checked on the dev server at both sizes, Pro and Free, with saves and a failing
 and a passing sign-out (local data put back after), and with reduced motion nothing waits. Shipped by pushing to
 main, which the Deploy workflow publishes.
+
+## Onboarding pass (2026-12-01)
+
+The owner asked for more on onboarding ("làm tiếp hiệu ứng cho màn Onboarding"). Each step's question comes into
+focus word by word and its hint follows; the phone's dock rises in under the step (`m-dock`), and on a large screen
+the answers follow the question in, the action last. A Continue without a goal shakes the goals, and an About answer
+that holds Continue back shakes as a refused code does (`shakeStyle` in motion.ts); Continue catches the light once
+it can go on, and "Create my N-day journey" always does. About's answers follow one another in, the optional ones
+last. In the device check the rail and the three checks follow one another in, a light runs along the microphone's
+wave while it waits for a voice and the wave springs once it hears one, the line across a missing camera draws
+itself, and the titles come into focus; a journey that could not be written brings its failure in at once and the
+progress comes back on "Try again". Ready has the studio light on its tile, its days now ripple in week by week
+(per-week and per-day order from the markup, since its rows hold up to nine days, which the seven-day rule
+misordered), the open day springs once they are in, what the AI knows comes into focus and the free line follows
+Record. Checked on the dev server at both sizes with the AI's answers stubbed in the browser (failure, retry and
+success; nothing written to the local database), with a blocked camera, and with reduced motion nothing waits.
+Shipped by pushing to main, which the Deploy workflow publishes.
