@@ -201,3 +201,16 @@ once there is a script; the chosen recording mode springs its icon and the phone
 opens at midnight gets the studio light on its tile, a shackle that drops shut and the Record sheen. Checked on
 the dev server at both sizes with the script requests answered by the test (writing, arrival, rewrite) and with
 reduced motion. Shipped by pushing to main, which the Deploy workflow publishes.
+
+## Studio pass (2026-12-01)
+
+The owner asked for the same in the Studio ("làm tiếp hiệu ứng cho màn Studio"). The studio settles in like a
+camera: the top controls drop into place, the deck rises and the large screen's rail follows in. The camera is
+dimmed while it counts and brightens as the take starts; the REC dot pops on, the stop button glows red in time
+with it and the "Following your voice" microphone breathes. A word just read settles back into the read part; at
+the take's length the bar glows once and "/ 01:30" lights up. Pause text keeps a pressed tone, the settings'
+values roll in and a new text size eases in. Without a camera, the line across the camera draws itself. Fixed on
+the way: the REC dot showed live while the camera opened, before the count; the studio now gets `recording` from
+the recorder. Checked on the dev server at both sizes with Chromium's fake camera and microphone (the page's
+clock moved on to reach the take's length, a refused camera for the blocked board) and with reduced motion.
+Shipped by pushing to main, which the Deploy workflow publishes.
