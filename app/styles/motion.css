@@ -520,6 +520,19 @@
 .s30 .cp-delta tbody > tr > .to { animation: m-arrow .5s var(--m-out) calc(.48s + var(--r, 0) * .14s) backwards; }
 .s30 .cp-delta tbody > tr > .now { animation: m-pro-cell .5s var(--m-spring) calc(.62s + var(--r, 0) * .14s) backwards; }
 
+/* ───────── 9o. The share card ───────── */
+/* The card lands in its sheet; inside, its figure counts up (countUpWithin), its name comes into focus, the days
+   pop in one after another across the journey's length and the last one springs, the facts rise in turn and
+   the line at its foot follows, all in by 1.5 s, when the sheet draws its image. A save before then brings the
+   card to rest first (settle), since Save image paints it from where its boxes stand. */
+.s30 :is(.cs-shot, .dcs-shot) { animation: m-take .8s var(--m-out) .05s both; }
+.s30 .sc-sheet > .cell { animation: m-cell .4s var(--m-spring) calc(.25s + var(--i, 0) / var(--n, 30) * .65s) backwards; }
+.s30 .sc-sheet > .cell.is-last { animation: m-last .55s var(--m-spring) .9s backwards; }
+.s30 .sc-facts > div { animation: m-item .55s var(--m-out) .55s backwards; }
+.s30 .sc-facts > div:nth-child(2) { animation-delay: .65s; }
+.s30 .sc-facts > div:nth-child(3) { animation-delay: .75s; }
+.s30.is-studio > footer { animation: m-fade .5s ease .9s backwards; }
+
 /* ───────── 10. Keyframes ───────── */
 @keyframes m-fade { from { opacity: 0; } }
 @keyframes m-fade-in { from { opacity: 0; } to { opacity: 1; } }
@@ -583,6 +596,7 @@
 @keyframes m-from-left { from { opacity: 0; translate: -28px 0; } }
 @keyframes m-from-right { from { opacity: 0; translate: 28px 0; } }
 @keyframes m-arrow { from { opacity: 0; translate: -10px 0; } }
+@keyframes m-last { 0% { opacity: 0; scale: .6; } 55% { opacity: 1; scale: 1.25; } 100% { scale: 1; } }
 @keyframes m-light { to { translate: 55% 45%; } }
 @keyframes m-ring { 0%, 100% { rotate: 0deg; } 12% { rotate: 18deg; } 30% { rotate: -14deg; } 48% { rotate: 9deg; } 66% { rotate: -5deg; } 84% { rotate: 2deg; } }
 @keyframes m-nudge { 0%, 70%, 100% { translate: 0; } 80% { translate: 4px; } 90% { translate: 0; } }

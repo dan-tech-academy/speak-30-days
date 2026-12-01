@@ -4,14 +4,19 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Dialog } from "./ui/dialog";
 import { ErrorLine } from "./ui/error-line";
-import { DownloadIcon, ShareIcon } from "./ui/icons";
+import { CheckIcon, DownloadIcon, ShareIcon } from "./ui/icons";
 import { shareCardImage } from "./journeys-share-image";
+import { countUpWithin } from "./motion";
 
 type Layout = "phone" | "desk";
 type Action = "save" | "share";
 
 /** The line above the sheet's actions when the image could not be saved or shared. */
 const NOT_SAVED = "Couldn't save the image. Please retry.";
+/** When the card has landed in the sheet (motion.css, 9o): its image is drawn then. */
+const CARD_LANDED_MS = 1500;
+/** How long "Save image" says "Saved". */
+const SAVED_MS = 1800;
 
 /** The classes of the preview: a 320 by 400 window on the phone (CompleteShare), 396 by 495 on a large screen (DeskCompleteShare). */
 const PREVIEW: Record<Layout, { shot: string; scale: string }> = {
@@ -124,15 +129,29 @@ function ShareCardDialog({
     return pending.current;
   }
 
-  // Draw the image as the sheet opens, so "Share" can hand it over while the tap still counts as the
-  // person's. Once per opening: the card does not change while the sheet is open.
+  // The card's figure counts up as the sheet opens. The image is drawn once the card has landed, so "Share"
+  // can hand it over while the tap still counts as the person's; a tap before then draws it at once, the
+  // card brought to rest first. Once per opening: the card does not change while the sheet is open.
   useEffect(() => {
-    image().catch((error: unknown) => console.error("Drawing the share card failed", error));
+    const stopCount = scaleRef.current ? countUpWithin(scaleRef.current) : () => undefined;
+    const timer = window.setTimeout(() => {
+      image().catch((error: unknown) => console.error("Drawing the share card failed", error));
+    }, CARD_LANDED_MS);
     return () => {
+      window.clearTimeout(timer);
+      stopCount();
       pending.current = null;
       ready.current = null;
     };
   }, []);
+
+  // "Save image" says "Saved", with a check, for a moment after the image has gone to the downloads.
+  const [saved, setSaved] = useState(false);
+  useEffect(() => {
+    if (!saved) return undefined;
+    const timer = window.setTimeout(() => setSaved(false), SAVED_MS);
+    return () => window.clearTimeout(timer);
+  }, [saved]);
 
   /**
    * Saves or shares, one at a time, the button busy while the image is drawn or handed over. A new try
@@ -159,6 +178,7 @@ function ShareCardDialog({
 
   async function save() {
     download(await image());
+    setSaved(true);
   }
 
   async function shareOrSave() {
@@ -187,7 +207,8 @@ function ShareCardDialog({
       {failed !== null && <ErrorLine key={failed}>{NOT_SAVED}</ErrorLine>}
       <div className="stack" style={{ "--gap": "10px" }}>
         <button className="btn btn-air btn-lg btn-block" type="button" aria-busy={running === "save" || undefined} onClick={() => void run("save")}>
-          <DownloadIcon />Save image
+          {saved ? <CheckIcon /> : <DownloadIcon />}
+          <span key={saved ? "saved" : "save"} className="m-roll">{saved ? "Saved" : "Save image"}</span>
         </button>
         <button className="btn btn-line btn-lg btn-block" type="button" aria-busy={running === "share" || undefined} onClick={() => void run("share")}>
           <ShareIcon />Share

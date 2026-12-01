@@ -301,6 +301,36 @@ export function countUpFigures(): () => void {
   };
 }
 
+/** Counts up the figures inside `root`, such as a card that opens in a sheet; returns what stops them. */
+export function countUpWithin(root: HTMLElement): () => void {
+  if (prefersReducedMotion()) return () => undefined;
+  const stops: (() => void)[] = [];
+  for (const figure of root.querySelectorAll<HTMLElement>(FIGURES)) {
+    const stop = countUp(figure);
+    if (stop) stops.push(stop);
+  }
+  return () => {
+    for (const stop of stops) stop();
+  };
+}
+
+/**
+ * Brings everything moving inside `root` to its end: a figure counting up shows its own text, and every
+ * animation and transition finishes (one that never ends stops). A picture taken of `root` now is the one
+ * at rest, such as the share card's image.
+ */
+export function settle(root: HTMLElement): void {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) counting.get(node as ChildNode)?.();
+  for (const animation of root.getAnimations({ subtree: true })) {
+    try {
+      animation.finish();
+    } catch {
+      animation.cancel();
+    }
+  }
+}
+
 /**
  * A link to a section of the page it is on glides there instead of jumping, and the address takes the
  * section's name without a new history entry. Returns false when the link leads elsewhere.
