@@ -251,3 +251,18 @@ take is cleaned a soft light runs across its picture; Download nudges its arrow 
 large screen it is open, so at once). Checked on the dev server at both sizes with the clean-up answered by the
 test (available, cleaning, cleaned) and a download answered as an attachment. Shipped by pushing to main, which
 the Deploy workflow publishes.
+
+## Journey complete pass (2026-12-01)
+
+The owner asked for more on a finished journey ("làm tiếp hiệu ứng cho màn Journey complete"). The black tile is
+under the studio light and its title comes into focus word by word, the journey's name kept on one line
+(`RevealText` takes `start`); the days rise one after another across the journey's length (`--i` of `--n`, so 60
+and 90 days take as long as 30) and the last day springs; Day 1 comes in from the left and the last day from the
+right; the table goes row by row, each arrow moving on and the new figure springing in; "Make a share card"
+catches the light; the burst is bigger than a day's (90 pieces, `Celebrate` takes `pieces`). Below the window
+the table and the totals wait for the scroll (`m-scroll`, an opt-in to the reveal for blocks of main) and rise
+with their figures counting up; found on the way and fixed: such a block played its own arrival again once the
+reveal's classes went, so the reveal now leaves a lasting `data-reveal` mark. The share card preview stays
+still, since Save image paints the PNG from its boxes. Checked on the dev server with the finished 30-day and
+60-day journeys at both sizes and with reduced motion. Shipped by pushing to main, which the Deploy workflow
+publishes.
