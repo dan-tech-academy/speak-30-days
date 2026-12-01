@@ -138,3 +138,15 @@ journey being written shimmers; on Ready the name comes into focus word by word,
 and "Record Day 1" catches the light. Checked on the dev server with the code requests answered by the test
 (a refused code shakes) and Chromium's fake camera on the device check. Deployed by hand as version
 `9267780c-1001-466f-ab32-254c6b548426` (before it, `8b53094e-c74d-40a1-8e00-c204b0fc95d9`).
+
+## Me, Pro and VietQR pass (2026-12-01)
+
+The owner asked for the same in Me, Pro and VietQR ("làm tiếp hiệu ứng cho các màn Me, Pro và VietQR"). Added:
+the member's initial springs into its circle and the profile's lines follow one another in; free and Pro
+compared come in row by row with the Pro column a beat later; the saving springs when yearly is chosen; the
+VietQR code prints in from the top and its tile glows softly while the transfer is awaited (the code itself
+stays still for the banking app); "Waiting for payment" shimmers; Copy rolls in "Copied"; a paid order draws
+its check under a short burst of confetti, and "Paid" now shows for 2.2 seconds (was 0.9) before Me opens.
+Checked on the dev server as a visitor from Vietnam, with the order and its checks answered by the test.
+Deployed by hand as version `e1044c83-c30b-4abe-bc37-49784e1132ea` (before it,
+`9267780c-1001-466f-ab32-254c6b548426`).
