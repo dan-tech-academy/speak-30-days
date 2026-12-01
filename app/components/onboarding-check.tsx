@@ -379,7 +379,7 @@ export function OnbCheckScreen({ flow, profile }: { flow: JourneyFlow; profile: 
     <button className="btn btn-air btn-lg btn-block" type="button" onClick={writeAgain}>Try again</button>
   ) : (
     <a
-      className="btn btn-line btn-block"
+      className="btn btn-line btn-block m-status"
       href={stepPath(flow, "ready")}
       aria-disabled="true"
       style={{ color: "var(--ink-3)", cursor: "default" }}

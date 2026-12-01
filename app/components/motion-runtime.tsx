@@ -12,7 +12,9 @@ function onControlInside(target: Element, summary: Element): boolean {
 /**
  * The motion that runs for every screen, mounted once in the root layout; it draws nothing. Folds ease
  * their height instead of popping open, and iOS Safari shows the kit's press states (it applies :active
- * only while a touch listener is present).
+ * only while a touch listener is present). A page the browser brings back from its back-forward cache
+ * (Back after the payment page, after signing out) returns exactly as it was left: a button still busy
+ * for the navigation that left it, and data from before. It loads again, so it shows things as they are.
  */
 export function MotionRuntime() {
   useEffect(() => {
@@ -27,11 +29,16 @@ export function MotionRuntime() {
       event.preventDefault();
       toggleFold(fold);
     }
+    function onPageShow(event: PageTransitionEvent) {
+      if (event.persisted) window.location.reload();
+    }
     document.addEventListener("touchstart", noop, { passive: true });
     document.addEventListener("click", onClick);
+    window.addEventListener("pageshow", onPageShow);
     return () => {
       document.removeEventListener("touchstart", noop);
       document.removeEventListener("click", onClick);
+      window.removeEventListener("pageshow", onPageShow);
     };
   }, []);
   return null;

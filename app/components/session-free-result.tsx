@@ -9,7 +9,7 @@ import { ChevronLeftIcon } from "./ui/icons";
 import { Rundown, SESSION_STEPS } from "./ui/rundown";
 import { SessionBar } from "./ui/session-bar";
 import { usePrefetchNextScript } from "./session-prefetch";
-import { SelfRatingQuestions, useSelfRating, type Answers } from "./session-self-rating";
+import { SelfRatingQuestions, useSelfRating, type Answers, type RatingError } from "./session-self-rating";
 
 /** The fluency answer the upgrade tile's title speaks to ("You felt a few slips."). */
 const A_FEW_SLIPS = 2;
@@ -19,8 +19,8 @@ type ResultProps = {
   view: TakeView;
   answers: Answers;
   answer: (field: keyof SelfRating, value: number) => void;
-  /** The code of a failed save of the answers, shown under the questions. */
-  ratingError: string | null;
+  /** A failed save of the answers, shown under the questions. */
+  ratingError: RatingError;
   /** "Day 2, take 1". */
   label: string;
   links: {
@@ -128,7 +128,7 @@ function upgradeTitle(answers: Answers): string {
 }
 
 /** The three questions, in the section FreeResult draws around them. */
-function Questions({ answers, answer, error, ids }: { answers: Answers; answer: ResultProps["answer"]; error: string | null; ids: string }) {
+function Questions({ answers, answer, error, ids }: { answers: Answers; answer: ResultProps["answer"]; error: RatingError; ids: string }) {
   return (
     <section className="stack" style={{ "--gap": "22px" }} aria-label="Three self-rating questions">
       <SelfRatingQuestions answers={answers} answer={answer} error={error} ids={ids} />
