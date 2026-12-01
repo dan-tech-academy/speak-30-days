@@ -301,3 +301,18 @@ its heading comes into focus and its action catches the light. Strips, points an
 window wait until the block has risen into view, in the app as well. Checked on the dev server at both sizes (the
 pill crosses a wrapped row on a phone), the large screen's journey pills still slide, and with reduced motion
 nothing waits. Shipped by pushing to main, which the Deploy workflow publishes.
+
+## Me pass (2026-12-01)
+
+The owner asked for more on Me ("làm tiếp hiệu ứng cho màn Me"). The member's initial lands in its circle out of
+focus and sharpens, the name's words come into focus and the email follows; each value of the speaker profile comes
+into focus after its label; on a large screen the profile, the reminder and the membership follow one another in and
+Sign out comes last. The storage bar fills once its card is in while the amount used counts up (`m-count` joins the
+figures that count). Every switch (Me, Done, setup) now stretches its knob under a finger, as on a phone, and paints
+its green behind the knob as it slides. A new reminder time rolls into the time button, and a saved name or value
+arrives again, alone. In the time dialog the twelve hours ripple in, and again when AM or PM is chosen; the profile
+dialog's fields follow one another in. "Go Pro" catches the light across its letters now and then. Signing out, the
+account steps back (a filter fade, since the arrival holds the blocks' opacity) and comes forward with the error
+line if the session could not end. Checked on the dev server at both sizes, Pro and Free, with saves and a failing
+and a passing sign-out (local data put back after), and with reduced motion nothing waits. Shipped by pushing to
+main, which the Deploy workflow publishes.
