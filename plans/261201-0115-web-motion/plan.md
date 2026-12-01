@@ -150,3 +150,16 @@ its check under a short burst of confetti, and "Paid" now shows for 2.2 seconds 
 Checked on the dev server as a visitor from Vietnam, with the order and its checks answered by the test.
 Deployed by hand as version `e1044c83-c30b-4abe-bc37-49784e1132ea` (before it,
 `9267780c-1001-466f-ab32-254c6b548426`).
+
+## Journeys and the day pass (2026-12-01)
+
+The owner asked for the same in Journeys and the day ("làm tiếp hiệu ứng cho các màn Journeys và Day detail").
+Added: each journey's card follows the one above it in and its bar fills once the card has landed; on a large
+screen one ink pill slides to the journey picked, at the click rather than when its page is in; today's row
+nudges toward its take now and then; take tiles follow one another in and, under a pointer, a take's picture
+leans in; on the day the take opened lands, the other takes rise in as rows, a cleaned copy's switch springs in
+and the player fades in. Fixed on the way: the scroll reveal adds classes, which broke the take tiles' suffix
+selector (`[class$="-take"]`), so a revealed tile rose a second time right after the first; tiles are now named
+by class. Checked on the dev server at both sizes, with the next journey's page held back 1.5 s (the pill moves
+within 250 ms). Deployed by hand as version `67e8c0c4-0fd5-4ffe-8815-78db4d7111f0` (before it,
+`e1044c83-c30b-4abe-bc37-49784e1132ea`).
