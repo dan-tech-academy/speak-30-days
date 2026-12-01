@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "./ui/link";
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { formatDuration, withLabel } from "@/lib/format";
 import { scriptUnitsLabel } from "@/lib/session-format";
@@ -10,12 +10,18 @@ import { ChevronLeftIcon, MicIcon, RefreshIcon, VideoIcon } from "./ui/icons";
 import { Rundown, SESSION_STEPS } from "./ui/rundown";
 import { Seg } from "./ui/seg";
 import { SessionBar } from "./ui/session-bar";
-import { SessionAlert } from "./session-parts";
+import { ErrorLine } from "./ui/error-line";
+import { sessionErrorMessage } from "./session-parts";
 
 type Mode = "video" | "audio";
 /** The recording mode last chosen in this browser. */
 const MODE_KEY = "s30_mode";
 const SCRIPT_ERRORS = new Set(["ai_unavailable", "ai_rate_limited", "has_recordings", "day_not_found"]);
+
+/** The script card while the script is written: soft lines in the script's rhythm. */
+const SCRIPT_PLACEHOLDER = ["100%", "94%", "98%", "90%", "96%", "58%"].map((width) => (
+  <span key={width} className="m-skel" style={{ width }}></span>
+));
 
 const MODES = [
   { value: "video" as const, label: <><VideoIcon className="is-s" />Video</> },
@@ -114,7 +120,7 @@ export function SessionPrep({
   };
 
   // While the script is written or rewritten, a take would be scored against a script the speaker
-  // never saw, so Record waits for it (the kit draws no disabled look, so nothing changes visually).
+  // never saw, so Record waits for it; the motion layer dims it until the script is in.
   const waiting = busy || !script;
   const record = {
     href: `/journeys/${journeyId}/day/${dayNumber}/record?kind=${mode}`,
@@ -129,16 +135,35 @@ export function SessionPrep({
       <span className="chip">{formatDuration(takeSeconds * 1000)}</span>
     </span>
   );
+  // A failure sits right above the action that tries again: Rewrite when a script is shown, otherwise
+  // "Try again" inside the card. While the script is on its way the card breathes in its place.
+  const failure = error && !busy ? <ErrorLine>{sessionErrorMessage(error)}</ErrorLine> : null;
+  const scriptBody = script
+    ? <div key={script} className="script m-in" lang={language}>{paragraphs}</div>
+    : failure
+      ? (
+        <div className="stack" style={{ "--gap": "14px" }}>
+          {failure}
+          <button className="btn btn-line btn-sm" type="button" style={{ alignSelf: "flex-start" }} onClick={() => void requestScript(false)}>
+            <RefreshIcon className="is-s" />Try again
+          </button>
+        </div>
+      )
+      : <div className="script" aria-hidden="true">{SCRIPT_PLACEHOLDER}</div>;
   const rewriteButton = script && !hasTakes && (
-    <button
-      className="btn btn-quiet btn-sm"
-      type="button"
-      style={{ alignSelf: "flex-start", marginLeft: "-12px" }}
-      disabled={busy}
-      onClick={() => void rewrite()}
-    >
-      <RefreshIcon className="is-s" />Rewrite
-    </button>
+    <>
+      {failure}
+      <button
+        className="btn btn-quiet btn-sm"
+        type="button"
+        style={{ alignSelf: "flex-start", marginLeft: "-12px" }}
+        disabled={busy}
+        aria-busy={busy || undefined}
+        onClick={() => void rewrite()}
+      >
+        <RefreshIcon className="is-s" />Rewrite
+      </button>
+    </>
   );
   const modes = <Seg options={MODES} value={mode} onChange={chooseMode} label="Recording mode" />;
   const tiles = (padding: string): ReactNode => (
@@ -172,8 +197,8 @@ export function SessionPrep({
               <h2 id="script-title" className="display d-s">Your script</h2>
               {chips}
             </div>
-            <div className="card" style={{ padding: "24px 22px 26px" }}>
-              <div className="script" lang={language}>{paragraphs}</div>
+            <div className="card" style={{ padding: "24px 22px 26px" }} aria-busy={!script && !failure}>
+              {scriptBody}
             </div>
             {rewriteButton}
           </section>
@@ -183,7 +208,6 @@ export function SessionPrep({
           {modes}
           <Link className="btn btn-air btn-lg btn-block" {...record}>Record</Link>
         </div>
-        <SessionAlert code={error} />
       </div>
 
       <div className="s30 only-desk">
@@ -202,8 +226,8 @@ export function SessionPrep({
                 <h2 id="dp-script-title" className="display d-s">Your script</h2>
                 {chips}
               </div>
-              <div className="card dp-script">
-                <div className="script" lang={language}>{paragraphs}</div>
+              <div className="card dp-script" aria-busy={!script && !failure}>
+                {scriptBody}
               </div>
               {rewriteButton}
             </section>
@@ -219,7 +243,6 @@ export function SessionPrep({
             </div>
           </div>
         </main>
-        <SessionAlert code={error} />
       </div>
     </>
   );

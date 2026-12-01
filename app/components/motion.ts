@@ -1,0 +1,115 @@
+/* Motion that needs a script: what CSS alone cannot ease (a fold's height, an element leaving the page).
+   Durations and curves match the tokens of app/styles/motion.css. */
+
+const SLOW_MS = 380;
+const LEAVE_MS = 320;
+const EASE = "cubic-bezier(.2, .8, .2, 1)";
+
+export function prefersReducedMotion(): boolean {
+  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+const folds = new WeakMap<HTMLDetailsElement, { animation: Animation; opening: boolean }>();
+
+/** The height of a fold showing only its summary. */
+function closedHeight(fold: HTMLDetailsElement, summary: HTMLElement): number {
+  const style = getComputedStyle(fold);
+  return summary.offsetHeight + parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+}
+
+/**
+ * Opens or closes a `details.fold` by easing its height, the way the person's tap asked: from closed it
+ * opens, from open it closes, and a tap during the motion turns it back from where it is.
+ */
+export function toggleFold(fold: HTMLDetailsElement): void {
+  const summary = fold.querySelector<HTMLElement>(":scope > summary");
+  if (!summary) return;
+  const running = folds.get(fold);
+  const opening = running ? !running.opening : !fold.open;
+  const from = fold.getBoundingClientRect().height;
+  running?.animation.cancel();
+  fold.open = true;
+  const to = opening ? fold.getBoundingClientRect().height : closedHeight(fold, summary);
+  fold.style.overflow = "hidden";
+  const animation = fold.animate({ height: [`${from}px`, `${to}px`] }, { duration: SLOW_MS, easing: EASE });
+  const body = Array.from(fold.children).filter((child) => child !== summary);
+  for (const child of body) child.animate({ opacity: opening ? [0, 1] : [1, 0] }, { duration: opening ? SLOW_MS : SLOW_MS / 2, easing: "ease", fill: opening ? "none" : "forwards" });
+  folds.set(fold, { animation, opening });
+  animation.onfinish = () => {
+    folds.delete(fold);
+    fold.style.overflow = "";
+    if (!opening) fold.open = false;
+    for (const child of body) for (const fade of child.getAnimations()) fade.cancel();
+  };
+}
+
+/**
+ * Folds an element away (height and opacity to nothing) before the page drops it, such as a journey or a
+ * take that was just deleted. Resolves when it has gone; the element stays folded until it is removed.
+ */
+export function collapseAway(element: unknown): Promise<void> {
+  if (!(element instanceof HTMLElement) || prefersReducedMotion() || element.getClientRects().length === 0) return Promise.resolve();
+  const { height } = element.getBoundingClientRect();
+  element.style.overflow = "hidden";
+  const animation = element.animate(
+    [
+      { height: `${height}px`, opacity: 1 },
+      { height: "0px", opacity: 0, paddingTop: "0px", paddingBottom: "0px", marginTop: "0px", marginBottom: "0px" },
+    ],
+    { duration: LEAVE_MS, easing: EASE, fill: "forwards" },
+  );
+  return animation.finished.then(
+    () => undefined,
+    () => undefined,
+  );
+}
+
+/* A copy of a dialog plays its leaving motion after React has removed the dialog itself. The copy sits in
+   a wrapper with the screen root's classes, so the kit's ".s30 …" rules still draw it, while the wrapper's
+   own box takes no room and no clicks. */
+const LEAVING_WRAPPER = "position:fixed;inset:0;z-index:30;display:block;width:auto;min-height:0;margin:0;padding:0;background:none;pointer-events:none";
+
+/** Copies a dialog overlay as it is now, ready to leave. Null when there is nothing to show. */
+export function copyLeavingDialog(overlay: HTMLElement): HTMLElement | null {
+  if (prefersReducedMotion() || overlay.getClientRects().length === 0) return null;
+  const root = overlay.closest(".s30");
+  const theme = overlay.parentElement?.closest(".is-studio, .is-white, .is-gray");
+  const wrapper = document.createElement("div");
+  wrapper.className = [root?.className ?? "s30", theme && theme !== root ? theme.className : ""].join(" ").trim();
+  wrapper.setAttribute("style", LEAVING_WRAPPER);
+  wrapper.setAttribute("aria-hidden", "true");
+  wrapper.inert = true;
+  const copy = overlay.cloneNode(true) as HTMLElement;
+  copy.removeAttribute("id");
+  for (const element of copy.querySelectorAll("[id]")) element.removeAttribute("id");
+  // Typed values are not attributes; copy them so the fields do not empty as the dialog leaves.
+  const fields = overlay.querySelectorAll("input, textarea, select");
+  const copies = copy.querySelectorAll("input, textarea, select");
+  fields.forEach((field, index) => {
+    const twin = copies[index] as HTMLInputElement | undefined;
+    if (twin) twin.value = (field as HTMLInputElement).value;
+  });
+  copy.classList.add("is-leaving");
+  copy.dataset.scrollTop = String(overlay.scrollTop);
+  wrapper.appendChild(copy);
+  return wrapper;
+}
+
+/** Plays a copied dialog's leaving motion, then removes it. A dialog that opened in its place keeps the scrim. */
+export function playLeavingDialog(wrapper: HTMLElement): void {
+  document.body.appendChild(wrapper);
+  const copy = wrapper.firstElementChild as HTMLElement | null;
+  if (!copy) return;
+  copy.scrollTop = Number(copy.dataset.scrollTop ?? 0);
+  const next = Array.from(document.querySelectorAll<HTMLElement>(".confirm:not(.is-leaving)")).find((overlay) => overlay.getClientRects().length > 0);
+  if (next) {
+    copy.classList.add("is-chained");
+    next.style.animation = "none";
+  }
+  const tile = copy.querySelector(".confirm-tile");
+  const remove = () => wrapper.remove();
+  tile?.addEventListener("animationend", (event) => {
+    if (event.target === tile) remove();
+  });
+  window.setTimeout(remove, 600);
+}

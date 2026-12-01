@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "./ui/link";
 import { useRef, type ChangeEvent, type MouseEvent } from "react";
 import {
   ABOUT_QUESTIONS, EMPTY_ANSWERS, composeProfileText, firstMissingAnswer, profileTextFits, setupBar, stepPath,

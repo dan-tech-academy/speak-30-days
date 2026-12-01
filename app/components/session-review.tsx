@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "./ui/link";
 import type { CSSProperties, ReactNode } from "react";
 import { formatDuration } from "@/lib/format";
 import { lengthNote, lengthScaleSeconds, percentOf, shareOf, spokenDuration } from "@/lib/session-format";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "./ui/link";
 import { Brand } from "./ui/app-bar";
 import { Fold } from "./ui/fold";
 import { CheckIcon } from "./ui/icons";

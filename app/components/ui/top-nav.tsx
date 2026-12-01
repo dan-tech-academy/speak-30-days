@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "./link";
 import type { ReactNode } from "react";
 import { Brand } from "./app-bar";
 import { NAV_TABS, type NavCurrent, type NavTab } from "./nav-tabs";

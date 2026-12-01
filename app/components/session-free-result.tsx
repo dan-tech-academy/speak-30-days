@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import type { ReactNode } from "react";
+import Link from "./ui/link";
 import type { SelfRating, TakeView } from "@/lib/journeys";
 import { PLANS, formatUsd } from "@/lib/billing/plans";
 import { formatDuration } from "@/lib/format";
@@ -9,7 +8,6 @@ import { lengthNote, lengthScaleSeconds, percentOf } from "@/lib/session-format"
 import { ChevronLeftIcon } from "./ui/icons";
 import { Rundown, SESSION_STEPS } from "./ui/rundown";
 import { SessionBar } from "./ui/session-bar";
-import { SessionAlert } from "./session-parts";
 import { usePrefetchNextScript } from "./session-prefetch";
 import { SelfRatingQuestions, useSelfRating, type Answers } from "./session-self-rating";
 
@@ -21,6 +19,8 @@ type ResultProps = {
   view: TakeView;
   answers: Answers;
   answer: (field: keyof SelfRating, value: number) => void;
+  /** The code of a failed save of the answers, shown under the questions. */
+  ratingError: string | null;
   /** "Day 2, take 1". */
   label: string;
   links: {
@@ -45,6 +45,7 @@ export function SessionFreeResult({ view }: { view: TakeView }) {
     view,
     answers,
     answer,
+    ratingError: error,
     label: `Day ${view.day.day_number}, take ${view.take.take_number}`,
     links: {
       done: `/today?done=${view.journey.id}`,
@@ -55,13 +56,13 @@ export function SessionFreeResult({ view }: { view: TakeView }) {
   };
   return (
     <>
-      <PhoneFreeResult {...props} alert={<SessionAlert code={error} />} />
-      <DeskFreeResult {...props} alert={<SessionAlert code={error} />} />
+      <PhoneFreeResult {...props} />
+      <DeskFreeResult {...props} />
     </>
   );
 }
 
-function PhoneFreeResult({ view, answers, answer, label, links, alert }: ResultProps & { alert: ReactNode }) {
+function PhoneFreeResult({ view, answers, answer, ratingError, label, links }: ResultProps) {
   return (
     <div className="s30 phone only-phone">
       <SessionBar backHref="/today" backLabel="Today" label={label} />
@@ -70,7 +71,7 @@ function PhoneFreeResult({ view, answers, answer, label, links, alert }: ResultP
       <main className="screen" style={{ "--gap": "26px", paddingTop: "26px" }}>
         <h1 className="display d-m">Saved. Rate it in 20 seconds.</h1>
 
-        <Questions answers={answers} answer={answer} ids="q" />
+        <Questions answers={answers} answer={answer} error={ratingError} ids="q" />
 
         <TakeLength view={view} />
 
@@ -83,13 +84,12 @@ function PhoneFreeResult({ view, answers, answer, label, links, alert }: ResultP
       <div className="dock is-sticky">
         <Link className="btn btn-air btn-lg btn-block" href={links.done}>Done for today</Link>
       </div>
-      {alert}
     </div>
   );
 }
 
 /** DeskFreeResult: the questions and the take's length beside the upgrade tile. */
-function DeskFreeResult({ view, answers, answer, label, links, alert }: ResultProps & { alert: ReactNode }) {
+function DeskFreeResult({ view, answers, answer, ratingError, label, links }: ResultProps) {
   return (
     <div className="s30 only-desk">
       <div className="dfr-page">
@@ -104,7 +104,7 @@ function DeskFreeResult({ view, answers, answer, label, links, alert }: ResultPr
 
           <div className="a-cols dfr-cols">
             <div className="stack" style={{ "--gap": "26px" }}>
-              <Questions answers={answers} answer={answer} ids="dfr-q" />
+              <Questions answers={answers} answer={answer} error={ratingError} ids="dfr-q" />
               <TakeLength view={view} />
               <Link className="btn btn-air btn-lg" href={links.done} style={{ alignSelf: "flex-start", minWidth: "280px" }}>Done for today</Link>
             </div>
@@ -116,7 +116,6 @@ function DeskFreeResult({ view, answers, answer, label, links, alert }: ResultPr
           </div>
         </main>
       </div>
-      {alert}
     </div>
   );
 }
@@ -129,10 +128,10 @@ function upgradeTitle(answers: Answers): string {
 }
 
 /** The three questions, in the section FreeResult draws around them. */
-function Questions({ answers, answer, ids }: { answers: Answers; answer: ResultProps["answer"]; ids: string }) {
+function Questions({ answers, answer, error, ids }: { answers: Answers; answer: ResultProps["answer"]; error: string | null; ids: string }) {
   return (
     <section className="stack" style={{ "--gap": "22px" }} aria-label="Three self-rating questions">
-      <SelfRatingQuestions answers={answers} answer={answer} ids={ids} />
+      <SelfRatingQuestions answers={answers} answer={answer} error={error} ids={ids} />
     </section>
   );
 }

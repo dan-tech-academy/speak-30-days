@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "./ui/link";
 import type { DayView } from "@/lib/journeys";
 import { formatDateTime, formatDuration, rateUnitLabel, withLabel } from "@/lib/format";
 import { ChevronLeftIcon } from "./ui/icons";

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "./ui/link";
 import type { MouseEvent } from "react";
 import { JOURNEY_GOAL_KEYS, JOURNEY_GOALS, type JourneyGoal } from "@/lib/journey-rules";
 import { setupBar, stepPath, type JourneyFlow } from "@/lib/onboarding-flow";

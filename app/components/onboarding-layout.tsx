@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "./ui/link";
 import { Fragment, useSyncExternalStore, type ReactNode } from "react";
 import type { SetupBar } from "@/lib/onboarding-flow";
 import { AppBar, Brand } from "./ui/app-bar";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "./ui/link";
 import type { CSSProperties } from "react";
 import type { JourneyDay, JourneyView, JourneyWeek } from "@/lib/journeys";
 import { formatDuration } from "@/lib/format";

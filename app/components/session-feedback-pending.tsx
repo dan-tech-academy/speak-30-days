@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "./ui/link";
 import { useEffect, type CSSProperties } from "react";
 import type { TakeView } from "@/lib/journeys";
 import { formatDuration } from "@/lib/format";

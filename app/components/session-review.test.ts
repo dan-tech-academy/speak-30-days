@@ -5,7 +5,7 @@ import { SessionDeskReview, SessionReview, saveProblem, type ReviewProps, type S
 
 vi.mock("next/link", async () => {
   const { createElement } = await import("react");
-  return { default: (props: { href: string }) => createElement("a", props) };
+  return { default: (props: { href: string }) => createElement("a", props), useLinkStatus: () => ({ pending: false }) };
 });
 
 const review = (problem: SaveProblem | null): ReviewProps => ({

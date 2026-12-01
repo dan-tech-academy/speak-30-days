@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "./ui/link";
 import type { TakeTile as TakeTileData, TakesView } from "@/lib/journeys";
 import { formatDuration, formatShortDate } from "@/lib/format";
 import { TabBar } from "./ui/tab-bar";

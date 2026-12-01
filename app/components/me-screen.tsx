@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "./ui/link";
 import { useCallback, useState } from "react";
 import { formatHour } from "@/lib/format";
 import { AppBar } from "./ui/app-bar";
