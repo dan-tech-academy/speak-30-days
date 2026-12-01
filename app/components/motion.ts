@@ -205,8 +205,11 @@ export function revealOnScroll(): () => void {
   };
 }
 
-/* Figures that count up: a number standing alone in a figure's text ("12", "2.3", "96%") or a length ("01:31"). */
-const FIGURES = ":is(.num, .stat-value, .sc-num)";
+/*
+ * Figures that count up: a number standing alone in a figure's text ("12", "2.3", "96%") or a length ("01:31").
+ * m-count marks a number inside a line, such as the storage used on Me.
+ */
+const FIGURES = ":is(.num, .stat-value, .sc-num, .m-count)";
 const COUNT_MS = 900;
 
 type Countable = { to: number; write: (value: number) => string };
