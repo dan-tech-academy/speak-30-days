@@ -178,3 +178,13 @@ count lets go when the page rewrites its figure, and stopping one no longer writ
 on the dev server at both sizes and with reduced motion (nothing moves, no confetti); every figure ends on the
 server's text. Deployed by hand as version `da742c96-708a-4da9-bc95-e3694e82d4df` (before it,
 `67e8c0c4-0fd5-4ffe-8815-78db4d7111f0`); on the live landing the 94% counts up as its block comes into view.
+
+## Automatic deploy (2026-12-01)
+
+The owner added the repository secret `CLOUDFLARE_API_TOKEN`. The workflow's first run with it (run
+46598426945, started by hand at 07:26 UTC on `b208d5d`) passed every step in about 70 seconds: tests, migrations
+(none pending), the app deployed as version `aa27999f-0fd8-4f58-871f-3bf0e1931c12` and the reminder worker as
+`39e66051-6a2c-47d2-95bd-330fd085dea0`, then the site check. The app keeps its nine secrets and the reminder
+worker its 15-minute schedule; the live CSS is the same file as the hand-made build. Every push to main now
+deploys by itself; README keeps the hand route for a network that rewrites the Cloudflare API's Authorization
+header.
