@@ -280,9 +280,10 @@
 .s30 .m-countdown { inset: 0; display: grid; place-items: center; font: 700 clamp(110px, 34cqw, 260px)/1 var(--f-text); letter-spacing: -.05em; color: #FFFFFF; text-shadow: 0 10px 48px rgb(0 0 0 / .35); pointer-events: none; animation: m-count 1s var(--m-out) both; }
 /* A counting clock rolls the digit that changes. */
 .s30 .digits > b { display: inline-block; animation: m-digit .35s var(--m-out); }
-/* The teleprompter's last line fades out at the window's edge, and mirroring flips the text over. */
+/* The teleprompter's last line fades out at the window's edge, mirroring flips the text over and a new text
+   size eases in. */
 .s30 .m-fade-edge { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 1.1em), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 1.1em), transparent); }
-.s30 .prompter { transition: transform .6s var(--m-spring); }
+.s30 .prompter { transition: transform .6s var(--m-spring), font-size var(--m-base) var(--m-ease); }
 /* The take just recorded lands on Review. */
 .s30 .m-take { animation: m-take .9s var(--m-out) both; }
 /* The coach's words come into focus one after another. */
@@ -412,6 +413,31 @@
 /* A day that opens at midnight: the lock's shackle drops shut. */
 .s30 :is(.pl-when, .dpl-when) > svg > path { animation: m-shackle .6s var(--m-spring) .55s backwards; }
 
+/* ───────── 9j. Studio ───────── */
+/* The studio settles in like a camera: the camera fades in, its top controls drop into place, its deck rises
+   from below, and on a large screen the rail's parts follow one another in. */
+.s30 main.cam > .over.between { animation: m-drop .7s var(--m-out) .12s both; }
+.s30 main.cam > .st-deck { animation: m-sheet .8s var(--m-out) .22s both; }
+.s30 .st-rail > * { animation: m-item .6s var(--m-out) .2s backwards; }
+.s30 .st-rail > :nth-child(2) { animation-delay: .28s; }
+.s30 .st-rail > :nth-child(n+3) { animation-delay: .36s; }
+/* The camera is dimmed while it counts and brightens as the take starts; the REC dot pops on, the stop button
+   glows red in time with it while the take runs, and the microphone of "Following your voice" breathes. */
+.s30 .cam > :is(video, .cam-fig) { transition: filter .8s var(--m-ease); }
+.s30 .cam:has(> .m-countdown) > :is(video, .cam-fig) { filter: brightness(.5); }
+.s30.is-studio .tally.is-live { animation: m-select .5s var(--m-spring), m-breathe 1.6s ease-in-out .5s infinite; }
+.s30.is-studio:has(.tally.is-live) .recbtn.is-live { animation: m-live 1.6s ease-in-out .5s infinite; }
+.s30.is-studio:has(.tally.is-live) .chip > svg { animation: m-breathe 1.6s ease-in-out .5s infinite; }
+/* A word just read settles back into the read part instead of dimming at once. */
+.s30 .prompter .said > span { animation: m-said .6s var(--m-ease); }
+/* At the take's length the bar glows once and the target time lights up. */
+.s30 .meter.is-full { animation: m-full 1.2s var(--m-out); }
+.s30 .timecode.is-reached { color: #FFFFFF; transition: color .6s ease; }
+/* A toggle that is on (Pause text) keeps a pressed tone. */
+.s30 .btn[aria-pressed="true"] { background-color: color-mix(in srgb, var(--ink) 16%, transparent); }
+/* Without a camera, the line across the camera draws itself. */
+.s30 :is(.sb-off, .dsb-off) > path:last-child { stroke-dasharray: 26; stroke-dashoffset: 26; animation: m-check .7s var(--m-out) .4s forwards; }
+
 /* ───────── 10. Keyframes ───────── */
 @keyframes m-fade { from { opacity: 0; } }
 @keyframes m-fade-in { from { opacity: 0; } to { opacity: 1; } }
@@ -464,6 +490,10 @@
 @keyframes m-await { 0%, 100% { box-shadow: var(--shadow-1); } 50% { box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 12%, transparent), 0 16px 44px color-mix(in srgb, var(--accent) 26%, transparent); } }
 @keyframes m-para { from { opacity: 0; translate: 0 10px; filter: blur(6px); } }
 @keyframes m-shackle { from { translate: 0 -3.5px; } }
+@keyframes m-drop { from { opacity: 0; translate: 0 -16px; } }
+@keyframes m-said { from { color: #FFFFFF; } }
+@keyframes m-live { 50% { box-shadow: 0 0 28px 2px rgb(255 69 58 / .55); } }
+@keyframes m-full { 25% { box-shadow: 0 0 16px 3px rgb(255 255 255 / .6); } }
 @keyframes m-light { to { translate: 55% 45%; } }
 @keyframes m-ring { 0%, 100% { rotate: 0deg; } 12% { rotate: 18deg; } 30% { rotate: -14deg; } 48% { rotate: 9deg; } 66% { rotate: -5deg; } 84% { rotate: 2deg; } }
 @keyframes m-nudge { 0%, 70%, 100% { translate: 0; } 80% { translate: 4px; } 90% { translate: 0; } }

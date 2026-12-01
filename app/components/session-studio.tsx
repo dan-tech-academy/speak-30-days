@@ -49,6 +49,8 @@ export type StudioProps = {
   prompter: ReactNode;
   stream: MediaStream | null;
   onStop: () => void;
+  /** The take is being recorded (not while the camera opens or counts): the REC dot is live. */
+  recording?: boolean;
   /** Stop was pressed and the recorder is handing over the take: the stop square turns back into the dot. */
   stopping?: boolean;
   /** The count before a take starts (3, 2, 1), drawn large on the camera; null once recording. */
@@ -110,7 +112,7 @@ function Stepper({ value, less, more, onStep }: { value: string; less: string; m
   return (
     <span className="st-step">
       <button className="btn btn-line btn-icon" type="button" aria-label={less} onClick={() => onStep(-1)}>−</button>
-      <span className="ss-value">{value}</span>
+      <span className="ss-value"><span key={value} className="m-roll">{value}</span></span>
       <button className="btn btn-line btn-icon" type="button" aria-label={more} onClick={() => onStep(1)}>+</button>
     </span>
   );
@@ -172,6 +174,8 @@ function TeleprompterSets({ controls }: { controls: TeleprompterControls }) {
 export function SessionStudio(props: PhoneStudioProps) {
   const { elapsedSeconds, targetSeconds, controls } = props;
   const clock = formatDuration(elapsedSeconds * 1000);
+  // At the take's length the bar glows once and the target time lights up.
+  const reached = targetSeconds > 0 && elapsedSeconds >= targetSeconds;
   return (
     // The artboard is one 844px frame tall; in the app the studio is one window tall.
     <div className={classes("s30 phone is-studio", props.layoutClass)} style={{ height: "100dvh" }}>
@@ -190,10 +194,10 @@ export function SessionStudio(props: PhoneStudioProps) {
             role="group"
             aria-label={`Recording, target ${spokenDuration(targetSeconds * 1000)}`}
           >
-            <span className={props.stopping || props.countdown ? "tally" : "tally is-live"}></span>
+            <span className={props.recording && !props.stopping ? "tally is-live" : "tally"}></span>
             <span className="timecode st-rec">REC</span>
             <span className="timecode digits" role="timer" aria-label={clock}><ClockDigits ms={elapsedSeconds * 1000} /></span>
-            <span className="timecode faint">{`/ ${formatDuration(targetSeconds * 1000)}`}</span>
+            <span className={reached ? "timecode faint is-reached" : "timecode faint"}>{`/ ${formatDuration(targetSeconds * 1000)}`}</span>
           </div>
           <button
             className="btn btn-icon st-glass"
@@ -208,7 +212,7 @@ export function SessionStudio(props: PhoneStudioProps) {
         </div>
 
         <Meter
-          className="over"
+          className={reached ? "over is-full" : "over"}
           value={shareOf(elapsedSeconds, targetSeconds)}
           style={{ top: "68px", left: "16px", right: "16px", height: "4px", borderRadius: "2px", background: "rgb(255 255 255 / .24)" }}
           fillStyle={{ borderRadius: "2px", background: "#FFFFFF" }}
@@ -264,6 +268,7 @@ export function SessionStudio(props: PhoneStudioProps) {
 export function SessionDeskStudio(props: StudioProps) {
   const { elapsedSeconds, targetSeconds, controls } = props;
   const clock = formatDuration(elapsedSeconds * 1000);
+  const reached = targetSeconds > 0 && elapsedSeconds >= targetSeconds;
   return (
     <div className={classes("s30 is-studio", props.layoutClass)}>
       <div className="st-shell">
@@ -289,7 +294,7 @@ export function SessionDeskStudio(props: StudioProps) {
             </div>
             <div className="over row st-live">
               <span className="chip chip-over" style={{ minHeight: "34px", padding: "0 14px" }}>
-                <span className={props.stopping || props.countdown ? "tally" : "tally is-live"}></span><span style={{ color: "var(--rec-text)" }}>REC</span>
+                <span className={props.recording && !props.stopping ? "tally is-live" : "tally"}></span><span style={{ color: "var(--rec-text)" }}>REC</span>
               </span>
               <VoiceWaveform stream={props.stream} />
               {controls.scrollMode === "voice" && (
@@ -304,9 +309,9 @@ export function SessionDeskStudio(props: StudioProps) {
             <div className="stack" style={{ "--gap": "16px" }}>
               <p className="row is-base" style={{ "--gap": "12px" }}>
                 <span className="num st-clock digits" role="timer" aria-label={clock}><ClockDigits ms={elapsedSeconds * 1000} /></span>
-                <span className="timecode faint st-target">{`/ ${formatDuration(targetSeconds * 1000)}`}</span>
+                <span className={reached ? "timecode faint st-target is-reached" : "timecode faint st-target"}>{`/ ${formatDuration(targetSeconds * 1000)}`}</span>
               </p>
-              <Meter value={shareOf(elapsedSeconds, targetSeconds)} label={`${elapsedSeconds} of ${targetSeconds} seconds`} />
+              <Meter className={reached ? "is-full" : undefined} value={shareOf(elapsedSeconds, targetSeconds)} label={`${elapsedSeconds} of ${targetSeconds} seconds`} />
             </div>
 
             <button className={props.stopping ? "recbtn st-stop" : "recbtn is-live st-stop"} type="button" aria-label="Stop recording" aria-busy={props.stopping || undefined} onClick={props.onStop}></button>
