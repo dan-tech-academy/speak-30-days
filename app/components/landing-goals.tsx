@@ -42,9 +42,11 @@ export function LandingGoals() {
           </button>
         ))}
       </div>
+      {/* The sheet stays where it is; the chosen goal's title and script rise into it, keyed by the goal
+          so that every choice replays their entrance. */}
       <article className="w-sheet">
-        <h3 className="display w-h3">{sample.title}</h3>
-        <p className="script">{sample.script}</p>
+        <h3 key={`title-${goal}`} className="display w-h3 m-in">{sample.title}</h3>
+        <p key={`script-${goal}`} className="script m-in-2">{sample.script}</p>
       </article>
     </>
   );

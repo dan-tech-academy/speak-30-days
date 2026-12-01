@@ -41,6 +41,8 @@ export function MeProfileDialog({
   // same line draws it afresh and a screen reader announces it again.
   const [attempt, setAttempt] = useState(0);
   const saving = useRef(false);
+  // Shown on Save while the changes are sent.
+  const [busy, setBusy] = useState(false);
 
   async function save() {
     if (saving.current) return;
@@ -57,6 +59,8 @@ export function MeProfileDialog({
       return;
     }
     saving.current = true;
+    setBusy(true);
+    let leaving = false;
     try {
       const response = await fetch("/api/persona", {
         method: "PATCH",
@@ -65,6 +69,7 @@ export function MeProfileDialog({
       });
       // An ended session cannot save by trying again: sign in and come back, as rename does.
       if (response.status === 401) {
+        leaving = true;
         signInAndReturn(window.location.pathname);
         return;
       }
@@ -76,6 +81,8 @@ export function MeProfileDialog({
       setAttempt((count) => count + 1);
     } finally {
       saving.current = false;
+      // Save keeps its spinner while the window leaves to sign in.
+      if (!leaving) setBusy(false);
     }
   }
 
@@ -113,7 +120,7 @@ export function MeProfileDialog({
       </div>
       {failed && <ErrorLine key={attempt}>{NOT_SAVED}</ErrorLine>}
       <div className="stack" style={{ "--gap": "10px" }}>
-        <button className="btn btn-air btn-lg btn-block" type="button" onClick={() => void save()}>Save</button>
+        <button className="btn btn-air btn-lg btn-block" type="button" aria-busy={busy || undefined} onClick={() => void save()}>Save</button>
         <button className="btn btn-line btn-lg btn-block" type="button" onClick={onClose}>Cancel</button>
       </div>
     </Dialog>

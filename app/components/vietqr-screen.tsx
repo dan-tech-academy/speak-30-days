@@ -1,8 +1,8 @@
-import Link from "next/link";
+import Link from "./ui/link";
 import type { BillingPlan } from "@/lib/billing/plans";
 import { ChevronLeftIcon } from "./ui/icons";
 import { SessionBar } from "./ui/session-bar";
-import { VietQrCode, VietQrDetails, VietQrNote, VietQrPayment } from "./vietqr-payment";
+import { VietQrCode, VietQrDetails, VietQrNote, VietQrPayment, VietQrStatus } from "./vietqr-payment";
 
 function Steps({ style }: { style?: { marginTop: string } }) {
   return (
@@ -43,10 +43,7 @@ export function VietQrScreen({ plan, amount, term }: { plan: BillingPlan; amount
           <VietQrDetails>
             <VietQrNote size="phone" />
 
-            <div className="row" style={{ "--gap": "12px" }} role="status">
-              <span className="vq-dot"></span>
-              <p className="strong">Waiting for payment</p>
-            </div>
+            <VietQrStatus size="phone" />
 
             <Steps style={{ marginTop: "auto" }} />
           </VietQrDetails>
@@ -78,10 +75,7 @@ export function VietQrScreen({ plan, amount, term }: { plan: BillingPlan; amount
                 <VietQrDetails>
                   <VietQrNote size="desk" />
 
-                  <div className="row" style={{ "--gap": "12px", paddingLeft: "4px" }} role="status">
-                    <span className="vq-dot"></span>
-                    <p className="strong">Waiting for payment</p>
-                  </div>
+                  <VietQrStatus size="desk" />
 
                   <Steps />
                 </VietQrDetails>

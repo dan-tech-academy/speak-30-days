@@ -81,7 +81,9 @@ export function LoginForm() {
   const [refusal, setRefusal] = useState<CodeRefusal | null>(null);
   // Why the last address got no code, said under it until it is edited.
   const [emailRefusal, setEmailRefusal] = useState<EmailRefusal | null>(null);
-  const [busy, setBusy] = useState(false);
+  // The request under way, if any: a code being sent or a code being checked. Every action waits for
+  // it, and only the action that started it shows that it is working.
+  const [busy, setBusy] = useState<"send" | "verify" | null>(null);
   const [sends, setSends] = useState(0);
   const [resendIn, startResend] = useCountdown();
   // "Too many requests": the wait the server gave, shown until it is over.
@@ -112,7 +114,7 @@ export function LoginForm() {
 
   async function requestCode(target: string) {
     if (busy) return;
-    setBusy(true);
+    setBusy("send");
     try {
       const response = await fetch("/api/auth/request", {
         method: "POST",
@@ -149,7 +151,7 @@ export function LoginForm() {
       // No connection: no code was sent either (owner, 2026-11-30).
       refuse(target, "unsent");
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
 
@@ -161,7 +163,7 @@ export function LoginForm() {
   async function verify(code: string) {
     if (busy || code.length !== CODE_LENGTH || submitted.current === code) return;
     submitted.current = code;
-    setBusy(true);
+    setBusy("verify");
     try {
       const response = await fetch("/api/auth/verify", {
         method: "POST",
@@ -174,6 +176,7 @@ export function LoginForm() {
         clearJourneyDraft();
         const hasPlan = Boolean(result && typeof result === "object" && (result as { has_plan?: unknown }).has_plan === true);
         const next = safeNextPath(new URLSearchParams(window.location.search).get("next"), window.location.origin);
+        // The action stays busy until the next page is in.
         window.location.assign(pathAfterSignIn(next, hasPlan));
         return;
       }
@@ -189,10 +192,10 @@ export function LoginForm() {
         submitted.current = "";
         boxes.current[CODE_LENGTH - 1]?.focus();
       }
-      setBusy(false);
+      setBusy(null);
     } catch {
       submitted.current = "";
-      setBusy(false);
+      setBusy(null);
     }
   }
 
@@ -290,7 +293,7 @@ export function LoginForm() {
   );
 
   const sendButton = (
-    <button className="btn btn-air btn-lg btn-block" type="submit" disabled={!interactive || busy}>Send sign-in code</button>
+    <button className="btn btn-air btn-lg btn-block" type="submit" disabled={!interactive || busy !== null} aria-busy={busy === "send" || undefined}>Send sign-in code</button>
   );
 
   const facts = (
@@ -339,14 +342,16 @@ export function LoginForm() {
   );
 
   const codeActions = refusal === "expired" ? (
-    <button className="btn btn-air btn-lg btn-block" type="button" disabled={busy} onClick={() => void requestCode(email)}>Send a new code</button>
+    <button className="btn btn-air btn-lg btn-block" type="button" disabled={busy !== null} aria-busy={busy === "send" || undefined} onClick={() => void requestCode(email)}>Send a new code</button>
   ) : (
     <div className="stack" style={{ "--gap": "4px" }}>
-      <button className="btn btn-air btn-lg btn-block" type="submit" disabled={busy}>Confirm and continue</button>
+      {/* A code checked on its own after the sixth digit shows here as well. */}
+      <button className="btn btn-air btn-lg btn-block" type="submit" disabled={busy !== null} aria-busy={busy === "verify" || undefined}>Confirm and continue</button>
       <button
         className="btn btn-quiet btn-block"
         type="button"
-        disabled={resendIn > 0 || busy}
+        disabled={resendIn > 0 || busy !== null}
+        aria-busy={busy === "send" || undefined}
         style={resendIn > 0 ? { color: "var(--ink-3)", cursor: "default" } : undefined}
         onClick={() => void requestCode(email)}
       >
@@ -367,8 +372,9 @@ export function LoginForm() {
       </header>
 
       <main className="screen" style={{ paddingTop: "6px" }}>
+        {/* The two steps swap in place, and the one that arrives rises in. */}
         {step === "email" && (
-          <form className="login-step" onSubmit={onSend}>
+          <form key="email" className="login-step m-in" onSubmit={onSend}>
             <section className="slate is-studio stack" style={slateStyle} aria-labelledby="login-title">
               <h1 id="login-title" className="display" style={titleStyle}>Day 1 starts with an email.</h1>
             </section>
@@ -381,7 +387,7 @@ export function LoginForm() {
         )}
 
         {step === "code" && (
-          <form className="login-step" onSubmit={onConfirm}>
+          <form key="code" className="login-step m-in" onSubmit={onConfirm}>
             <section className="slate is-studio stack" style={slateStyle} aria-labelledby="code-title">
               <h1 id="code-title" className="display" style={titleStyle}>Check your inbox.</h1>
             </section>
@@ -410,7 +416,7 @@ export function LoginForm() {
 
         <main className="a-main lg-main">
           {step === "email" && (
-            <div className="a-cols lg-cols">
+            <div key="email" className="a-cols lg-cols m-in">
               <section className="slate is-studio a-tile lg-hero" aria-labelledby="login-title">
                 <h1 id="login-title" className="display a-tile-title lg-title">Day 1 starts with an email.</h1>
               </section>
@@ -425,7 +431,7 @@ export function LoginForm() {
           )}
 
           {step === "code" && (
-            <div className="a-cols lg-cols">
+            <div key="code" className="a-cols lg-cols m-in">
               <section className="slate is-studio a-tile lg-hero" aria-labelledby="code-title">
                 <h1 id="code-title" className="display a-tile-title lg-title">Check your inbox.</h1>
               </section>

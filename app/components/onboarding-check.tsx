@@ -35,6 +35,8 @@ const POLL_MS = 100;
 const LINE_LANGUAGE = "en";
 /** The live camera fills the frame where the board draws the figure, mirrored like a mirror. */
 const LIVE_VIDEO = { objectFit: "cover", transform: "scaleX(-1)" } as const;
+/** Until it plays, the picture stays out of sight, so that it fades in from nothing rather than from its first frame. */
+const LIVE_VIDEO_WAITING = { ...LIVE_VIDEO, opacity: 0 } as const;
 const PROMPTER_STYLE = { left: "10px", right: "10px", top: "10px", padding: "12px 16px 14px", fontSize: "19px" };
 const CHECKS_STYLE = { left: "10px", right: "10px", bottom: "10px" };
 
@@ -94,6 +96,8 @@ export function OnbCheckScreen({ flow, profile }: { flow: JourneyFlow; profile: 
   const [problem, setProblem] = useState<DeviceProblem | null>(null);
   // Each "Try again" of the blocked or no-device state asks the browser for the devices again.
   const [asks, setAsks] = useState(0);
+  // From a "Try again" until the browser answers, which can take a while when it asks the person.
+  const [asking, setAsking] = useState(false);
   const [audioContext, setAudioContext] = useState<AudioContext | null>(null);
   const [cameraOn, setCameraOn] = useState(false);
   const [micClear, setMicClear] = useState(false);
@@ -214,12 +218,15 @@ export function OnbCheckScreen({ flow, profile }: { flow: JourneyFlow; profile: 
         opened = media;
         setProblem(null);
         setStream(media);
+        setAsking(false);
       })
       .catch(async (cause: unknown) => {
         // A refusal shows the blocked state, a missing or busy device the no-device state; any other
         // failure has no board, so its checks wait.
         const found = await findDeviceProblem(cause, video, devices);
-        if (!disposed) setProblem(found);
+        if (disposed) return;
+        setProblem(found);
+        setAsking(false);
       });
     return () => {
       disposed = true;
@@ -287,7 +294,8 @@ export function OnbCheckScreen({ flow, profile }: { flow: JourneyFlow; profile: 
     <>
       {said && <span className="said">{said}</span>}
       {said && now ? " " : null}
-      {now && <span className="now">{now}</span>}
+      {/* Keyed by its place in the line, so the highlight lights up afresh on every word. */}
+      {now && <span key={wordsRead} className="now">{now}</span>}
       {ahead ? ` ${ahead}` : null}
     </>
   );
@@ -298,8 +306,8 @@ export function OnbCheckScreen({ flow, profile }: { flow: JourneyFlow; profile: 
       ref={(element) => {
         if (element && element.srcObject !== stream) element.srcObject = stream;
       }}
-      className="cam-fig"
-      style={LIVE_VIDEO}
+      className={cameraOn ? "cam-fig m-in" : "cam-fig"}
+      style={cameraOn ? LIVE_VIDEO : LIVE_VIDEO_WAITING}
       autoPlay
       muted
       playsInline
@@ -349,7 +357,19 @@ export function OnbCheckScreen({ flow, profile }: { flow: JourneyFlow; profile: 
       <p className="small muted">{note.line}</p>
     </div>
   );
-  const askAgain = <button className="btn btn-line btn-block" type="button" onClick={() => setAsks((count) => count + 1)}>Try again</button>;
+  const askAgain = (
+    <button
+      className="btn btn-line btn-block"
+      type="button"
+      aria-busy={asking || undefined}
+      onClick={() => {
+        setAsking(true);
+        setAsks((count) => count + 1);
+      }}
+    >
+      Try again
+    </button>
+  );
   const bar = setupBar(flow, "check");
 
   const modes = <Seg options={MODES} value={mode} onChange={setMode} label="Recording mode" />;

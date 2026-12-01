@@ -38,10 +38,14 @@ export function ReminderTimeDialog({
   // screen reader announces it again.
   const [failures, setFailures] = useState(0);
   const saving = useRef(false);
+  // Shown on Save while the new time is sent.
+  const [busy, setBusy] = useState(false);
 
   async function save() {
     if (saving.current) return;
     saving.current = true;
+    setBusy(true);
+    let leaving = false;
     const next = toHourOfDay(time);
     try {
       const response = await fetch("/api/preferences", {
@@ -51,6 +55,7 @@ export function ReminderTimeDialog({
       });
       // An ended session cannot save by trying again: sign in and come back, as rename does.
       if (response.status === 401) {
+        leaving = true;
         signInAndReturn(window.location.pathname);
         return;
       }
@@ -61,6 +66,8 @@ export function ReminderTimeDialog({
       setFailures((count) => count + 1);
     } finally {
       saving.current = false;
+      // Save keeps its spinner while the window leaves to sign in.
+      if (!leaving) setBusy(false);
     }
   }
 
@@ -96,7 +103,7 @@ export function ReminderTimeDialog({
       </div>
       {failures > 0 && <ErrorLine key={failures}>{NOT_SAVED}</ErrorLine>}
       <div className="stack" style={{ "--gap": "10px" }}>
-        <button className="btn btn-air btn-lg btn-block" type="button" onClick={() => void save()}>Save</button>
+        <button className="btn btn-air btn-lg btn-block" type="button" aria-busy={busy || undefined} onClick={() => void save()}>Save</button>
         <button className="btn btn-line btn-lg btn-block" type="button" onClick={onClose}>Cancel</button>
       </div>
     </Dialog>
