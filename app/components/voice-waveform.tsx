@@ -18,7 +18,7 @@ function stroke(x: number, level: number): string {
  * passed, and the live level enters from the right edge, so the wave flows every frame instead of
  * stepping sixteen times a second. At the next sample the live stroke becomes the newest one, in place.
  */
-function flowingWavePath(levels: readonly number[], live: number, phase: number): string {
+export function flowingWavePath(levels: readonly number[], live: number, phase: number): string {
   const shift = phase * 8;
   const first = WAVE_BARS - levels.length;
   let d = "";

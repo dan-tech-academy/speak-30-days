@@ -1,4 +1,5 @@
 import Link from "./ui/link";
+import { DemoPrompter, DemoRecChip, DemoWave } from "./landing-demo";
 import { PLANS, formatUsd } from "@/lib/billing/plans";
 import { weekRanges } from "@/lib/journey-rules";
 import { ArrowRightIcon, CheckIcon, ClockIcon, PlayIcon, VideoIcon } from "./ui/icons";
@@ -111,13 +112,13 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
               <div className="cam w-cam">
                 <CamFigure className="cam-fig w-cam-fig" fit="meet" />
                 <div className="over row between w-cam-top">
-                  <span className="chip chip-over"><span className="tally"></span>REC 00:44 / 01:30</span>
+                  <DemoRecChip />
                   <span className="chip chip-over">Day 9</span>
                 </div>
-                <div className="over prompter w-cam-prompter"><span className="said">And I laughed with them. I closed the laptop and told</span> <span className="now">them</span> why I built the tool, and what I got wrong…</div>
+                <DemoPrompter text="And I laughed with them. I closed the laptop and told them why I built the tool, and what I got wrong…" start={11} />
                 <div className="over row w-cam-bottom">
                   <span className="chip chip-over" style={{ flex: "0 0 auto" }}>Following your voice</span>
-                  <svg className="wave" viewBox="0 0 240 28" preserveAspectRatio="none" aria-hidden="true"><path d="M4 12v4M12 9v10M20 6v16M28 10v8M36 4v20M44 8v12M52 11v6M60 7v14M68 3v22M76 9v10M84 12v4M92 6v16M100 10v8M108 5v18M116 8v12M124 11v6M132 4v20M140 9v10M148 7v14M156 12v4M164 6v16M172 10v8M180 3v22M188 8v12M196 11v6M204 7v14M212 10v8M220 5v18M228 9v10M236 12v4"></path></svg>
+                  <DemoWave still="M4 12v4M12 9v10M20 6v16M28 10v8M36 4v20M44 8v12M52 11v6M60 7v14M68 3v22M76 9v10M84 12v4M92 6v16M100 10v8M108 5v18M116 8v12M124 11v6M132 4v20M140 9v10M148 7v14M156 12v4M164 6v16M172 10v8M180 3v22M188 8v12M196 11v6M204 7v14M212 10v8M220 5v18M228 9v10M236 12v4" />
                 </div>
               </div>
             </div>

@@ -1,5 +1,6 @@
 import Link from "./link";
 import type { ReactNode } from "react";
+import { ActivePill } from "./active-pill";
 import { Brand } from "./app-bar";
 import { NAV_TABS, type NavCurrent, type NavTab } from "./nav-tabs";
 
@@ -12,6 +13,7 @@ export function TopNav({ active, current = "page", children }: { active: NavTab;
     <header className="a-top">
       <Brand href="/today" />
       <nav className="a-tabs" aria-label="Main navigation">
+        <ActivePill name="topnav" />
         {NAV_TABS.map(({ tab, href, label, Icon }) => {
           const isActive = tab === active;
           return (

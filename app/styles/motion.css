@@ -13,6 +13,7 @@
   --m-ease: cubic-bezier(.2, .8, .2, 1);            /* quick start, soft landing: the kit's swap */
   --m-spring: cubic-bezier(.3, .7, .2, 1);          /* the kit's segment thumb */
   --m-sheet: cubic-bezier(.32, .72, 0, 1);          /* a sheet rising from the bottom */
+  --m-out: cubic-bezier(.16, 1, .3, 1);            /* arrival: quick, then a long soft landing */
   /* The activity indicator: eight rounded petals fading round the clock, drawn in the control's own colour */
   --m-spinner: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg stroke='%23000' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M12 2.8v4.4'/%3E%3Cpath d='M12 2.8v4.4' transform='rotate(45 12 12)' opacity='.12'/%3E%3Cpath d='M12 2.8v4.4' transform='rotate(90 12 12)' opacity='.2'/%3E%3Cpath d='M12 2.8v4.4' transform='rotate(135 12 12)' opacity='.3'/%3E%3Cpath d='M12 2.8v4.4' transform='rotate(180 12 12)' opacity='.44'/%3E%3Cpath d='M12 2.8v4.4' transform='rotate(225 12 12)' opacity='.58'/%3E%3Cpath d='M12 2.8v4.4' transform='rotate(270 12 12)' opacity='.72'/%3E%3Cpath d='M12 2.8v4.4' transform='rotate(315 12 12)' opacity='.86'/%3E%3C/g%3E%3C/svg%3E");
 }
@@ -170,6 +171,43 @@
 ::view-transition-group(.m-page), ::view-transition-old(.m-page), ::view-transition-new(.m-page) { animation-duration: .3s; animation-timing-function: var(--m-ease); }
 .s30 .a-top { view-transition-name: m-top; }
 
+/* ───────── 9b. Arrival ───────── */
+/* A page arrives in order: each block of its main content (and the marketing hero) rises and fades in, one
+   after another, over the cross-fade where the browser has one and on its own where it has none. The bars
+   around it (app bar, tab bar, top bar, session bar) stay still. */
+.s30 main > *, .s30 .w-hero > * { animation: m-enter .8s var(--m-out) both; }
+.s30 main > :nth-child(2), .s30 .w-hero > :nth-child(2) { animation-delay: .07s; }
+.s30 main > :nth-child(3), .s30 .w-hero > :nth-child(3) { animation-delay: .14s; }
+.s30 main > :nth-child(4), .s30 .w-hero > :nth-child(4) { animation-delay: .21s; }
+.s30 main > :nth-child(5), .s30 .w-hero > :nth-child(5) { animation-delay: .28s; }
+.s30 main > :nth-child(n+6), .s30 .w-hero > :nth-child(n+6) { animation-delay: .35s; }
+/* The studio's camera fills the window: it fades in place while its controls rise. */
+.s30 main.cam > *:not(.over) { animation-name: m-fade; }
+/* The landing page's stage grows into place; the coach's note lands on it a moment later. */
+.s30 .w-hero > .w-stage { animation: m-stage 1.1s var(--m-out) .3s both; }
+.s30 .w-hero .w-note { animation: m-note .9s var(--m-out) 1.1s both; }
+
+/* Marketing sections rise into view as they scroll in (motion-runtime.tsx marks the blocks still below the
+   window; what is already in view stays as it is). Siblings follow each other. */
+.s30 .m-reveal { opacity: 0; translate: 0 36px; transition: opacity .9s var(--m-out), translate .9s var(--m-out); transition-delay: calc(var(--m-i, 0) * 90ms); }
+.s30 .m-reveal.is-in { opacity: 1; translate: none; }
+
+/* On a pointer, a tile lifts toward the finger that is about to press it. */
+@media (hover: hover) and (pointer: fine) {
+  .s30 :is(.w-step, .w-tile, .w-week, .w-plan, .a-tile) { transition: translate .45s var(--m-out), box-shadow .45s var(--m-out); }
+  .s30 :is(.w-step, .w-tile, .w-week, .w-plan):hover { translate: 0 -6px; box-shadow: var(--shadow-2); }
+  .s30 .a-tile:hover { translate: 0 -4px; box-shadow: var(--shadow-2); }
+  .s30 .w-monitor { transition: scale .6s var(--m-out); }
+  .s30 .w-stage:hover .w-monitor { scale: 1.01; }
+}
+
+/* The current tab's highlight is one pill that slides from the tab the last page had (ui/active-pill.tsx). */
+.s30 :is(.tabbar, .a-tabs) { position: relative; }
+.s30 :is(.tabbar, .a-tabs) > :not(.m-pill) { position: relative; z-index: 1; }
+.s30 .m-pill { position: absolute; z-index: 0; border-radius: 999px; background: var(--track); opacity: 0; pointer-events: none; transition: left .5s var(--m-spring), top .5s var(--m-spring), width .5s var(--m-spring), height .5s var(--m-spring), opacity .2s ease; }
+.s30 .m-pill[data-on] { opacity: 1; }
+.s30 :is(.tabbar, .a-tabs):has(> .m-pill[data-on]) > .is-active { background-color: transparent; }
+
 /* ───────── 10. Keyframes ───────── */
 @keyframes m-fade { from { opacity: 0; } }
 @keyframes m-fade-in { from { opacity: 0; } to { opacity: 1; } }
@@ -187,6 +225,9 @@
 @keyframes m-grow-y { from { scale: 1 0; } }
 @keyframes m-pop { from { opacity: 0; scale: 0; } }
 @keyframes m-word { from { background-color: transparent; } }
+@keyframes m-enter { from { opacity: 0; translate: 0 24px; } }
+@keyframes m-stage { from { opacity: 0; translate: 0 48px; scale: .94; } }
+@keyframes m-note { from { opacity: 0; translate: 0 24px; scale: .96; } }
 @keyframes m-caret { 0%, 45% { background-size: 2px 26px; } 55%, 100% { background-size: 0 26px; } }
 
 /* ───────── 11. Reduced motion ───────── */

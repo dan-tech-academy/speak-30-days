@@ -128,3 +128,102 @@ export function playLeavingDialog(wrapper: HTMLElement): void {
   });
   window.setTimeout(remove, 600);
 }
+
+/* Marketing blocks that rise in as they scroll into view: section heads, tiles, plans, questions. */
+const REVEALED = [
+  ".s30 .w-band .w-head",
+  ".s30 .w-band :is(.w-steps, .w-trio, .w-weeks, .w-duo, .w-proof, .w-plans, .w-faq) > *",
+  ".s30 .w-band :is(.w-sheet, .w-tabs, .w-final, .w-table)",
+  ".s30 .w-footer",
+].join(", ");
+
+/**
+ * Marks the marketing blocks still below the window and lets each rise in as it scrolls into view, with
+ * its siblings a beat apart. What is already in view is left as it is, so nothing blinks on arrival. The
+ * marks go once the block is in, so the block's own hover motion is untouched afterwards.
+ */
+export function revealOnScroll(): () => void {
+  if (prefersReducedMotion() || typeof IntersectionObserver === "undefined") return () => undefined;
+  const below = window.innerHeight * 0.92;
+  const items = Array.from(document.querySelectorAll<HTMLElement>(REVEALED)).filter(
+    (item) => !item.classList.contains("m-reveal") && item.getClientRects().length > 0 && item.getBoundingClientRect().top > below,
+  );
+  if (items.length === 0) return () => undefined;
+  const observer = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      const item = entry.target as HTMLElement;
+      observer.unobserve(item);
+      item.classList.add("is-in");
+      const settle = (event: TransitionEvent) => {
+        if (event.target !== item || event.propertyName !== "opacity") return;
+        item.removeEventListener("transitionend", settle);
+        item.classList.remove("m-reveal", "is-in");
+        item.style.removeProperty("--m-i");
+      };
+      item.addEventListener("transitionend", settle);
+    }
+  }, { rootMargin: "0px 0px -8% 0px", threshold: 0.08 });
+  for (const item of items) {
+    const siblings = item.parentElement ? Array.from(item.parentElement.children).filter((child) => items.includes(child as HTMLElement)) : [];
+    item.style.setProperty("--m-i", String(Math.min(4, Math.max(0, siblings.indexOf(item)))));
+    item.classList.add("m-reveal");
+    observer.observe(item);
+  }
+  return () => observer.disconnect();
+}
+
+/* Figures that count up as their page opens: a whole number standing alone in a figure's text. */
+const COUNTED = ".s30 :is(.num, .stat-value, .sc-num)";
+const WHOLE_NUMBER = /^(\s*)(\d{1,4})(\s*)$/;
+
+/**
+ * Counts the page's figures up from zero as it opens, the way a dashboard fills in: only figures in view,
+ * only whole numbers of two or more, a little under a second. The final text is the server's own.
+ */
+export function countUpFigures(): () => void {
+  if (prefersReducedMotion()) return () => undefined;
+  const runs: { node: ChildNode; text: string; frame: number }[] = [];
+  for (const figure of document.querySelectorAll<HTMLElement>(COUNTED)) {
+    if (figure.getClientRects().length === 0) continue;
+    const { top, bottom } = figure.getBoundingClientRect();
+    if (bottom < 0 || top > window.innerHeight) continue;
+    const node = Array.from(figure.childNodes).find((child) => child.nodeType === Node.TEXT_NODE && WHOLE_NUMBER.test(child.nodeValue ?? ""));
+    if (!node) continue;
+    const text = node.nodeValue ?? "";
+    const [, before, digits, after] = text.match(WHOLE_NUMBER) ?? [];
+    const target = Number(digits);
+    if (!(target >= 2)) continue;
+    const start = performance.now();
+    const run = { node, text, frame: 0 };
+    const step = (now: number) => {
+      const progress = Math.min(1, (now - start) / 900);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      node.nodeValue = progress < 1 ? `${before}${Math.round(target * eased)}${after}` : text;
+      if (progress < 1) run.frame = requestAnimationFrame(step);
+    };
+    node.nodeValue = `${before}0${after}`;
+    run.frame = requestAnimationFrame(step);
+    runs.push(run);
+  }
+  return () => {
+    for (const run of runs) {
+      cancelAnimationFrame(run.frame);
+      run.node.nodeValue = run.text;
+    }
+  };
+}
+
+/**
+ * A link to a section of the page it is on glides there instead of jumping, and the address takes the
+ * section's name without a new history entry. Returns false when the link leads elsewhere.
+ */
+export function glideToSection(link: HTMLAnchorElement): boolean {
+  const url = new URL(link.href, window.location.href);
+  if (url.origin !== window.location.origin || url.pathname !== window.location.pathname || url.search !== window.location.search || !url.hash) return false;
+  const target = document.getElementById(decodeURIComponent(url.hash.slice(1)));
+  if (!target) return false;
+  target.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
+  window.history.replaceState(window.history.state, "", url.hash);
+  return true;
+}
