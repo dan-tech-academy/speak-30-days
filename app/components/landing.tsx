@@ -5,6 +5,7 @@ import { weekRanges } from "@/lib/journey-rules";
 import { ArrowRightIcon, CheckIcon, ClockIcon, PlayIcon, VideoIcon } from "./ui/icons";
 import { LandingGoals } from "./landing-goals";
 import { MarketingFooter, MarketingNav, PlanList, QuestionList, startHref, type Question } from "./landing-shell";
+import { RevealText } from "./reveal-text";
 
 /* The landing page (Landing.dc.html at 1440, LandingMobile.dc.html at 390). One markup for both:
    web.css lays it out by the width of the .s30 root. The figures in the mocks are the design's
@@ -99,8 +100,8 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
         <MarketingNav page="landing" signInHref={start} />
 
         <section className="w-hero" aria-labelledby="hero-title">
-          <h1 id="hero-title" className="display w-h1 w-hero-title">Get confident on camera.</h1>
-          <Link className="btn btn-air btn-lg" href={start}>Start Day 1 free</Link>
+          <h1 id="hero-title" className="display w-h1 w-hero-title"><RevealText text="Get confident on camera." /></h1>
+          <Link className="btn btn-air btn-lg m-sheen" href={start}>Start Day 1 free</Link>
           <ul className="w-facts">
             <li><CheckIcon className="is-s" />Free, no card</li>
             <li><ClockIcon className="is-s" />5 minutes a day</li>
@@ -153,7 +154,7 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
             </li>
             <li className="w-step">
               <div className="w-step-art is-studio">
-                <span className="chip chip-over" style={{ alignSelf: "flex-start" }}><span className="tally"></span>REC 00:03</span>
+                <span className="chip chip-over" style={{ alignSelf: "flex-start" }}><span className="tally is-live"></span>REC 00:03</span>
                 <p className="prompter" style={{ padding: "0", background: "transparent", fontSize: "20px", WebkitBackdropFilter: "none", backdropFilter: "none" }}><span className="said">Two years ago I stood in front of</span> <span className="now">forty</span> developers, hit run on my demo…</p>
               </div>
               <h3 className="display w-h3">Record yourself</h3>
@@ -192,11 +193,11 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
           <div className="stack" style={{ "--gap": "28px" }}>
             <h2 id="fb-title" className="display w-h2">Know what to fix.</h2>
             <ul className="w-points">
-              {FEEDBACK_POINTS.map((point) => <li key={point}><CheckIcon /><span className="strong">{point}</span></li>)}
+              {FEEDBACK_POINTS.map((point, index) => <li key={point} style={{ "--k": index }}><CheckIcon /><span className="strong">{point}</span></li>)}
             </ul>
           </div>
           <div className="stack" style={{ "--gap": "14px" }} role="img" aria-label="The feedback: one thing for tomorrow, a marked timeline and two numbers">
-            <div className="slate is-studio" style={{ padding: "30px" }}>
+            <div className="slate is-studio m-lit" style={{ padding: "30px" }}>
               <p className="display d-m">Tomorrow: take a breath before every number instead of saying “um”.</p>
             </div>
             <div className="card stack" style={{ "--gap": "12px", padding: "24px" }}>
@@ -276,9 +277,9 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
 
       <section className="w-band is-tight" aria-labelledby="final-title">
         <div className="w-wrap">
-          <div className="w-final is-studio">
-            <h2 id="final-title" className="display w-h1">Start today.</h2>
-            <Link className="btn btn-air btn-lg" href={start}>Start Day 1 free</Link>
+          <div className="w-final is-studio m-lit">
+            <h2 id="final-title" className="display w-h1"><RevealText text="Start today." /></h2>
+            <Link className="btn btn-air btn-lg m-sheen" href={start}>Start Day 1 free</Link>
           </div>
         </div>
       </section>

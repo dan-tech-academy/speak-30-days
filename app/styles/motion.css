@@ -220,13 +220,13 @@
 .s30 main :is(.list > *, .grid-2 > *, .grid-3 > *, .option, .jr-days > li, .jl-item, :is(.tk-grid, .dj-grid) > li):nth-child(5) { animation-delay: .28s; }
 .s30 main :is(.list > *, .grid-2 > *, .grid-3 > *, .option, .jr-days > li, .jl-item, :is(.tk-grid, .dj-grid) > li):nth-child(6) { animation-delay: .33s; }
 .s30 main :is(.list > *, .grid-2 > *, .grid-3 > *, .option, .jr-days > li, .jl-item, :is(.tk-grid, .dj-grid) > li):nth-child(n+7) { animation-delay: .38s; }
-.s30 main .strip > .cell { animation: m-cell .55s var(--m-spring) .12s backwards; }
-.s30 main .strip > .cell:nth-child(7n+2) { animation-delay: .16s; }
-.s30 main .strip > .cell:nth-child(7n+3) { animation-delay: .2s; }
-.s30 main .strip > .cell:nth-child(7n+4) { animation-delay: .24s; }
-.s30 main .strip > .cell:nth-child(7n+5) { animation-delay: .28s; }
-.s30 main .strip > .cell:nth-child(7n+6) { animation-delay: .32s; }
-.s30 main .strip > .cell:nth-child(7n) { animation-delay: .36s; }
+.s30 :is(main, .w-week) .strip > .cell { animation: m-cell .55s var(--m-spring) .12s backwards; }
+.s30 :is(main, .w-week) .strip > .cell:nth-child(7n+2) { animation-delay: .16s; }
+.s30 :is(main, .w-week) .strip > .cell:nth-child(7n+3) { animation-delay: .2s; }
+.s30 :is(main, .w-week) .strip > .cell:nth-child(7n+4) { animation-delay: .24s; }
+.s30 :is(main, .w-week) .strip > .cell:nth-child(7n+5) { animation-delay: .28s; }
+.s30 :is(main, .w-week) .strip > .cell:nth-child(7n+6) { animation-delay: .32s; }
+.s30 :is(main, .w-week) .strip > .cell:nth-child(7n) { animation-delay: .36s; }
 /* Today's day keeps its dot breathing, as the recording dot does while a take runs. */
 .s30 .cell.is-today .tally { animation: m-breathe 1.8s ease-in-out infinite; }
 /* A new script comes into focus paragraph by paragraph. */
@@ -250,7 +250,7 @@
 .s30 .tl > :is(.mk-filler, .mk-pause) { animation: m-pop .45s var(--m-spring) .3s backwards; }
 .s30 .tl > :is(.mk-filler, .mk-pause):nth-child(2n) { animation-delay: .38s; }
 .s30 .tl > :is(.mk-filler, .mk-pause):nth-child(3n) { animation-delay: .46s; }
-.s30 .m-reveal:not(.is-in) :is(.ch-line, .ch-bar, .ch-dot, .ch-target, .gauge-dot, .mk-filler, .mk-pause, .meter > i, .cp-delta tbody tr, .cp-delta tbody td, .w-list > li, .w-list path, .w-table tbody tr > *) { animation-play-state: paused; }
+.s30 .m-reveal:not(.is-in) :is(.ch-line, .ch-bar, .ch-dot, .ch-target, .gauge-dot, .mk-filler, .mk-pause, .meter > i, .cp-delta tbody tr, .cp-delta tbody td, .w-list > li, .w-list path, .w-table tbody tr > *, .strip > .cell, .w-points > li, .w-points path, .m-words > span) { animation-play-state: paused; }
 
 /* The tab a page arrives on gives a small bounce, as a tapped tab does on the phone. */
 .s30 :is(.tab, .a-tabs a)[data-arrived] .ic { animation: m-bounce .6s var(--m-spring); }
@@ -355,12 +355,13 @@
 .s30 main .jl-item:nth-child(2) .meter > i { animation-delay: .45s; }
 .s30 main .jl-item:nth-child(3) .meter > i { animation-delay: .55s; }
 .s30 main .jl-item:nth-child(n+4) .meter > i { animation-delay: .65s; }
-/* The large screen's journey pills share one ink pill that slides to the journey chosen. */
-.s30 .dj-pills { position: relative; }
-.s30 .dj-pills > :not(.m-pill) { position: relative; z-index: 1; }
-.s30 .dj-pills > .m-pill { background: var(--ink); }
-.s30 .dj-pills:has(> .m-pill[data-on]) > .is-on { background-color: transparent; }
-.s30 .dj-pills > .w-tab { transition: color .45s ease, scale var(--m-fast) var(--m-ease), filter var(--m-fast) var(--m-ease), background-color var(--m-base) var(--m-ease); }
+/* Pills (w-tabs: the large screen's journey pills, the landing's goals) share one ink pill that slides to the
+   one chosen. */
+.s30 .w-tabs { position: relative; }
+.s30 .w-tabs > :not(.m-pill) { position: relative; z-index: 1; }
+.s30 .w-tabs > .m-pill { background: var(--ink); }
+.s30 .w-tabs:has(> .m-pill[data-on]) > .is-on { background-color: transparent; }
+.s30 .w-tabs > .w-tab { transition: color .45s ease, scale var(--m-fast) var(--m-ease), filter var(--m-fast) var(--m-ease), background-color var(--m-base) var(--m-ease); }
 /* Today's row points the way to the take, a small nudge now and then. */
 .s30 .jr-day.is-today > .ic:last-child { animation: m-nudge 2.4s ease-in-out 1.2s infinite; }
 /* On a pointer, a take's picture leans in a little. */
@@ -546,6 +547,20 @@
 /* Free and Pro compared, row by row once the table is in view, the Pro column answering each a beat later. */
 .s30 .w-table tbody > tr > * { animation: m-fade .45s ease calc(.15s + var(--r, 0) * 70ms) backwards; }
 .s30 .w-table tbody > tr > td:last-child { animation: m-pro-cell .5s var(--m-spring) calc(.3s + var(--r, 0) * 70ms) backwards; }
+
+/* ───────── 9q. Landing ───────── */
+/* The hero's headline comes into focus word by word and its facts follow one another in; "Start Day 1 free"
+   catches the light (m-sheen). Week strips ripple in as each week rises into view (9c), and the points of the
+   feedback come in with their checks drawing themselves; anything in a block below the window, words
+   included, waits until the block has risen into view (9c). */
+.s30 .w-facts > li { animation: m-item .5s var(--m-out) .35s backwards; }
+.s30 .w-facts > li:nth-child(2) { animation-delay: .43s; }
+.s30 .w-facts > li:nth-child(3) { animation-delay: .51s; }
+.s30 .w-points > li { animation: m-item .45s var(--m-out) calc(.2s + var(--k, 0) * 90ms) backwards; }
+.s30 .w-points > li > .ic path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: m-check .5s var(--m-out) calc(.35s + var(--k, 0) * 90ms) forwards; }
+/* Day 1 comes in from the left and Day 30 from the right as they rise into view. */
+.s30 .w-proof > .m-reveal:not(.is-in):first-child { translate: -40px 0; }
+.s30 .w-proof > .m-reveal:not(.is-in):last-child { translate: 40px 0; }
 
 /* ───────── 10. Keyframes ───────── */
 @keyframes m-fade { from { opacity: 0; } }
