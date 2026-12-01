@@ -105,3 +105,14 @@ same-page section links glide; marketing blocks rise into view; tiles lift under
 top bar keep one highlight that slides between pages; figures count up. Deployed by hand as version
 `a2d776fd-5e92-40ff-8139-9d199170cdda` (before it, `c428d62b-9ec1-4f9d-84b6-142677f23605`); checked on the live
 site: the hero arrives in order, 31 blocks wait to reveal, the stage plays, a section link glides.
+
+## App pass (2026-12-01)
+
+The owner asked for the same care inside the app ("làm tiếp hiệu ứng cho các màn trong app"). Added: rows,
+tiles, figures, choices and the plan's days follow one another in, and day strips ripple; cards, rows and take
+tiles below the window rise in as they scroll into view, with their charts drawing only then; chart bars rise
+in turn, the pace dot glides, timeline marks land one by one; the arriving tab bounces; Today's day breathes;
+a new script comes in by paragraph; the AI coach's writing shimmers; a save fills its button (which keeps its
+tone instead of the disabled dim); a day done draws its check; the ways to Pro catch the light; a finished
+journey gets a short burst of confetti. Deployed by hand as version `51f8526b-d7d8-453b-8815-c03965577711`
+(before it, `a2d776fd-5e92-40ff-8139-9d199170cdda`).
