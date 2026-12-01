@@ -135,10 +135,10 @@
 .s30 .m-in-2 { animation: m-rise var(--m-slow) var(--m-ease) .07s both; }
 .s30 .m-in-3 { animation: m-rise var(--m-slow) var(--m-ease) .14s both; }
 .s30 .m-in-4 { animation: m-rise var(--m-slow) var(--m-ease) .21s both; }
-/* A picture that appears in place, such as the live camera, only fades; so does a play button when a take
-   pauses. */
+/* A picture that appears in place, such as the live camera, only fades; a play button springs back in when
+   a take pauses or ends. */
 .s30 .m-show { animation: m-fade var(--m-slow) ease both; }
-.s30 :is(a, button).over.playbtn { animation: m-fade var(--m-base) ease both; }
+.s30 :is(a, button).over.playbtn { animation: m-play .45s var(--m-spring) both; }
 
 /* ───────── 7. Progress ───────── */
 /* Bars fill in as they appear, then follow their value smoothly between the once-a-second updates. */
@@ -438,6 +438,21 @@
 /* Without a camera, the line across the camera draws itself. */
 .s30 :is(.sb-off, .dsb-off) > path:last-child { stroke-dasharray: 26; stroke-dashoffset: 26; animation: m-check .7s var(--m-out) .4s forwards; }
 
+/* ───────── 9k. Review ───────── */
+/* The take lands (9d), then its "Not saved" chip drops in. The length fills its bar as its figure counts up,
+   the target mark pops in at its place and its time follows. */
+.s30 .m-take > .chip { animation: m-drop .6s var(--m-out) .55s both; }
+.s30 .vs90 .meter > i { animation: m-fill .9s var(--m-out) .1s backwards; }
+.s30 .vs90-target { animation: m-pop .45s var(--m-spring) .45s backwards; }
+.s30 .vs90-label { animation: m-fade .4s ease .5s backwards; }
+/* A save that went through turns its button green and draws its check while the take's page loads. */
+.s30 .btn.is-saved { background-color: color-mix(in srgb, var(--good-text) 16%, transparent); color: var(--good-text); }
+.s30 .btn.is-saved .m-check path { animation-duration: .5s; animation-delay: .05s; }
+/* A save that did not go through shakes its sign once. */
+.s30 :is(.rs-why, .dr-why) > .ic { animation: m-alert .7s var(--m-ease) .3s; }
+/* The phone's dock rises in under the take. */
+.s30.is-studio > .dock { animation: m-sheet .6s var(--m-out) .25s backwards; }
+
 /* ───────── 10. Keyframes ───────── */
 @keyframes m-fade { from { opacity: 0; } }
 @keyframes m-fade-in { from { opacity: 0; } to { opacity: 1; } }
@@ -494,6 +509,8 @@
 @keyframes m-said { from { color: #FFFFFF; } }
 @keyframes m-live { 50% { box-shadow: 0 0 28px 2px rgb(255 69 58 / .55); } }
 @keyframes m-full { 25% { box-shadow: 0 0 16px 3px rgb(255 255 255 / .6); } }
+@keyframes m-play { from { opacity: 0; scale: .6; } }
+@keyframes m-alert { 0%, 100% { rotate: 0deg; } 20% { rotate: -14deg; } 40% { rotate: 11deg; } 60% { rotate: -7deg; } 80% { rotate: 3deg; } }
 @keyframes m-light { to { translate: 55% 45%; } }
 @keyframes m-ring { 0%, 100% { rotate: 0deg; } 12% { rotate: 18deg; } 30% { rotate: -14deg; } 48% { rotate: 9deg; } 66% { rotate: -5deg; } 84% { rotate: 2deg; } }
 @keyframes m-nudge { 0%, 70%, 100% { translate: 0; } 80% { translate: 4px; } 90% { translate: 0; } }
