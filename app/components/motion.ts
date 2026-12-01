@@ -151,8 +151,10 @@ const REVEALED = [
   ".s30 .w-band :is(.w-steps, .w-trio, .w-weeks, .w-duo, .w-proof, .w-plans, .w-faq) > *",
   ".s30 .w-band :is(.w-sheet, .w-tabs, .w-final, .w-table)",
   ".s30 .w-footer",
-  // Inside the app: cards, rows, take tiles and folds below the window (a block of main arrives on its own).
+  // Inside the app: cards, rows, take tiles and folds below the window (a block of main arrives on its own),
+  // and a block of main that asks to wait for the scroll (m-scroll), such as a finished journey's table.
   ".s30 main :is(.card, .list > *, a.tk-take, a.dj-take, .fold):not(main > *)",
+  ".s30 .m-scroll",
 ].join(", ");
 
 /**
@@ -192,6 +194,9 @@ export function revealOnScroll(): () => void {
     const siblings = item.parentElement ? Array.from(item.parentElement.children).filter((child) => items.includes(child as HTMLElement)) : [];
     item.style.setProperty("--m-i", String(Math.min(4, Math.max(0, siblings.indexOf(item)))));
     item.classList.add("m-reveal");
+    // A mark that stays once the block is in, so a block with an arrival of its own (m-scroll) does not
+    // play it again when the reveal's classes go.
+    item.dataset.reveal = "";
     observer.observe(item);
   }
   return () => {

@@ -32,8 +32,8 @@ export default async function CompletePage({ params }: { params: Promise<{ id: s
     <>
       <CompleteScreen view={view} newHref={newHref} share={share} />
       <DeskCompleteScreen view={view} newHref={newHref} share={share} />
-      {/* The journey is finished: one short burst over whichever layout the window shows. */}
-      <Celebrate />
+      {/* The journey is finished: one short burst, bigger than a day's, over whichever layout the window shows. */}
+      <Celebrate pieces={90} />
     </>
   );
 }
