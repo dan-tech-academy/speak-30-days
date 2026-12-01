@@ -172,7 +172,7 @@ function UpgradeActions({ freeFeedback }: { freeFeedback: ResultProps["links"]["
   return (
     <>
       <div className="stack" style={{ "--gap": "10px" }}>
-        <Link className="btn btn-ink btn-lg btn-block" href="/pro" style={{ padding: "0 12px" }}>Unlock the AI coach with Pro</Link>
+        <Link className="btn btn-ink btn-lg btn-block m-sheen" href="/pro" style={{ padding: "0 12px" }}>Unlock the AI coach with Pro</Link>
         <p className="caption center">{`${formatUsd(PLANS.monthly.usd)} a month or ${formatUsd(PLANS.yearly.usd)} a year.`}</p>
       </div>
       {freeFeedback && (

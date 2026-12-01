@@ -126,7 +126,7 @@ function TakeMedia({ player, mediaUrl, video }: { player: ReturnType<typeof useT
 function SaveActions({ props, waitClass }: { props: ReviewProps; waitClass: string }) {
   if (props.saving) {
     return (
-      <button className={`btn btn-line btn-lg btn-block ${waitClass}`} type="button" disabled aria-live="polite">
+      <button className={`btn btn-line btn-lg btn-block m-status m-progress ${waitClass}`} type="button" disabled aria-live="polite" style={{ "--m-p": `${props.savingPercent}%` }}>
         {`Saving ${props.savingPercent}%`}
       </button>
     );

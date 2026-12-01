@@ -77,7 +77,7 @@ function LaterTile({ journey, labelId, className }: { journey: LaterJourney; lab
         <h2 id={labelId} className="display d-m">{journey.name}</h2>
         {journey.state === "done" && (
           <p className="row muted" style={{ "--gap": "6px" }}>
-            <CheckIcon style={{ marginLeft: "-3px", color: "var(--good-text)" }} />
+            <CheckIcon className="m-check" style={{ marginLeft: "-3px", color: "var(--good-text)" }} />
             {doneLine(journey.day_number)}
           </p>
         )}
@@ -125,7 +125,7 @@ function DeskLaterTile({ journey, labelId }: { journey: LaterJourney; labelId: s
         <div className="stack" style={{ "--gap": "6px" }}>
           {journey.state === "done" && (
             <p className="lead ddn-done">
-              <CheckIcon />
+              <CheckIcon className="m-check" />
               {doneLine(journey.day_number)}
             </p>
           )}

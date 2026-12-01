@@ -50,6 +50,7 @@ function WritingClock({ seconds, style }: { seconds: number; style: CSSPropertie
 function WritingMeter({ percent }: { percent: number }) {
   return (
     <Meter
+      className="m-shimmer"
       value={percent}
       label="Feedback writing progress"
       progress={{ now: percent, max: 100 }}
@@ -76,7 +77,7 @@ export function PhoneFeedbackPending({ view, label, links, progress, onWatching 
         {progress.phase === "writing" ? (
           <section className="slate is-studio stack" style={{ "--gap": "14px", padding: "26px 22px" }} role="status" aria-labelledby="fp-title">
             <div className="row between is-top" style={{ "--gap": "16px" }}>
-              <h2 id="fp-title" className="title">The AI coach is writing your feedback</h2>
+              <h2 id="fp-title" className="title m-glow">The AI coach is writing your feedback</h2>
               <WritingClock seconds={progress.seconds} style={{ paddingTop: "3px" }} />
             </div>
             <WritingMeter percent={progress.percent} />
@@ -154,7 +155,7 @@ export function DeskFeedbackPending({ view, label, links, progress, onWatching }
               {progress.phase === "writing" ? (
                 <section className="slate is-studio dfp-tile" role="status" aria-labelledby="dfp-status">
                   <div className="row between is-top" style={{ "--gap": "20px" }}>
-                    <h2 id="dfp-status" className="display dfp-title">The AI coach is writing your feedback</h2>
+                    <h2 id="dfp-status" className="display dfp-title m-glow">The AI coach is writing your feedback</h2>
                     <WritingClock seconds={progress.seconds} style={{ paddingTop: "6px", fontSize: "16px" }} />
                   </div>
                   <WritingMeter percent={progress.percent} />

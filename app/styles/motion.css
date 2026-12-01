@@ -145,7 +145,6 @@
 .s30 .meter > i { transition: width 1s linear; animation: m-fill .8s var(--m-ease); }
 .s30 .fr-bar-fill { animation: m-fill .8s var(--m-ease); }
 .s30 .tl-played { transition: width .25s linear; }
-.s30 .gauge-dot { animation: m-pop .5s var(--m-ease) .2s both; }
 /* The step in progress fills as its screen opens. */
 .s30 .rundown li.is-now::before { background: linear-gradient(var(--accent), var(--accent)) 0 0 / 100% 100% no-repeat var(--track); animation: m-step .7s var(--m-ease) .1s both; }
 /* Charts draw their line, grow their bars and set their points. */
@@ -208,6 +207,70 @@
 .s30 .m-pill[data-on] { opacity: 1; }
 .s30 :is(.tabbar, .a-tabs):has(> .m-pill[data-on]) > .is-active { background-color: transparent; }
 
+/* ───────── 9c. Inside the app ───────── */
+/* Inside a block, its rows, tiles, figures and choices follow one another in; a strip of days ripples from
+   the first day of each week to the last. */
+.s30 main :is(.list > *, .grid-2 > *, .grid-3 > *, .option, .jr-days > li, a[class$="-take"]) { animation: m-item .6s var(--m-out) .08s backwards; }
+.s30 main :is(.list > *, .grid-2 > *, .grid-3 > *, .option, .jr-days > li, a[class$="-take"]):nth-child(2) { animation-delay: .13s; }
+.s30 main :is(.list > *, .grid-2 > *, .grid-3 > *, .option, .jr-days > li, a[class$="-take"]):nth-child(3) { animation-delay: .18s; }
+.s30 main :is(.list > *, .grid-2 > *, .grid-3 > *, .option, .jr-days > li, a[class$="-take"]):nth-child(4) { animation-delay: .23s; }
+.s30 main :is(.list > *, .grid-2 > *, .grid-3 > *, .option, .jr-days > li, a[class$="-take"]):nth-child(5) { animation-delay: .28s; }
+.s30 main :is(.list > *, .grid-2 > *, .grid-3 > *, .option, .jr-days > li, a[class$="-take"]):nth-child(6) { animation-delay: .33s; }
+.s30 main :is(.list > *, .grid-2 > *, .grid-3 > *, .option, .jr-days > li, a[class$="-take"]):nth-child(n+7) { animation-delay: .38s; }
+.s30 main .strip > .cell { animation: m-cell .55s var(--m-spring) .12s backwards; }
+.s30 main .strip > .cell:nth-child(7n+2) { animation-delay: .16s; }
+.s30 main .strip > .cell:nth-child(7n+3) { animation-delay: .2s; }
+.s30 main .strip > .cell:nth-child(7n+4) { animation-delay: .24s; }
+.s30 main .strip > .cell:nth-child(7n+5) { animation-delay: .28s; }
+.s30 main .strip > .cell:nth-child(7n+6) { animation-delay: .32s; }
+.s30 main .strip > .cell:nth-child(7n) { animation-delay: .36s; }
+/* Today's day keeps its dot breathing, as the recording dot does while a take runs. */
+.s30 .cell.is-today .tally { animation: m-breathe 1.8s ease-in-out infinite; }
+/* A new script comes in paragraph by paragraph. */
+.s30 .script.m-in > p { animation: m-item .6s var(--m-out) backwards; }
+.s30 .script.m-in > p:nth-child(2) { animation-delay: .08s; }
+.s30 .script.m-in > p:nth-child(3) { animation-delay: .16s; }
+.s30 .script.m-in > p:nth-child(n+4) { animation-delay: .24s; }
+
+/* Charts: the bars rise one after another, the pace dot glides along its track to its place, and the marks
+   of the timeline land one by one. Below the window they wait until their card has risen into view. */
+.s30 .ch-bar:nth-of-type(2) { animation-delay: .04s; }
+.s30 .ch-bar:nth-of-type(3) { animation-delay: .08s; }
+.s30 .ch-bar:nth-of-type(4) { animation-delay: .12s; }
+.s30 .ch-bar:nth-of-type(5) { animation-delay: .16s; }
+.s30 .ch-bar:nth-of-type(6) { animation-delay: .2s; }
+.s30 .ch-bar:nth-of-type(7) { animation-delay: .24s; }
+.s30 .ch-bar:nth-of-type(8) { animation-delay: .28s; }
+.s30 .ch-bar:nth-of-type(n+9) { animation-delay: .32s; }
+.s30 .gauge-dot { animation: m-glide-x .9s var(--m-out) .25s backwards; }
+.s30 .tl > :is(.mk-filler, .mk-pause) { animation: m-pop .45s var(--m-spring) .3s backwards; }
+.s30 .tl > :is(.mk-filler, .mk-pause):nth-child(2n) { animation-delay: .38s; }
+.s30 .tl > :is(.mk-filler, .mk-pause):nth-child(3n) { animation-delay: .46s; }
+.s30 .m-reveal:not(.is-in) :is(.ch-line, .ch-bar, .ch-dot, .ch-target, .gauge-dot, .mk-filler, .mk-pause, .meter > i) { animation-play-state: paused; }
+
+/* The tab a page arrives on gives a small bounce, as a tapped tab does on the phone. */
+.s30 :is(.tab, .a-tabs a)[data-arrived] .ic { animation: m-bounce .6s var(--m-spring); }
+
+/* While the AI coach writes, its line shimmers and its bar carries a moving light. */
+.s30 .m-glow { background: linear-gradient(90deg, var(--ink) 0 35%, var(--accent-text) 50%, var(--ink) 65% 100%) 0 0 / 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: m-glow 2.6s linear infinite; }
+.s30 .meter.m-shimmer > i { position: relative; overflow: hidden; }
+.s30 .meter.m-shimmer > i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .6), transparent); translate: -100% 0; animation: m-sweep 1.4s ease-in-out infinite; }
+
+/* A save in progress fills its button behind the percentage. */
+@property --m-p { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
+.s30 .btn.m-progress { background-image: linear-gradient(90deg, color-mix(in srgb, var(--accent) 24%, transparent) 0 var(--m-p), transparent var(--m-p)); transition: --m-p .5s linear; }
+
+/* A day done draws its check. */
+.s30 .m-check path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: m-check .7s var(--m-out) .4s forwards; }
+
+/* The way to Pro catches the light now and then. */
+:where(.s30 .m-sheen) { position: relative; overflow: hidden; }
+.s30 .m-sheen::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / .3) 50%, transparent 70%); translate: -110% 0; pointer-events: none; animation: m-sheen 5s var(--m-ease) 1.4s infinite; }
+
+/* A finished journey: a short burst of confetti (celebrate.tsx). */
+.m-confetti { position: fixed; inset: 0; z-index: 40; overflow: hidden; pointer-events: none; }
+.m-confetti > i { position: absolute; left: 50%; top: 36%; width: var(--w); height: var(--h); border-radius: 2px; background: var(--c); opacity: 0; animation: m-confetti var(--t) cubic-bezier(.2, .7, .4, 1) var(--d) forwards; }
+
 /* ───────── 10. Keyframes ───────── */
 @keyframes m-fade { from { opacity: 0; } }
 @keyframes m-fade-in { from { opacity: 0; } to { opacity: 1; } }
@@ -228,6 +291,19 @@
 @keyframes m-enter { from { opacity: 0; translate: 0 24px; } }
 @keyframes m-stage { from { opacity: 0; translate: 0 48px; scale: .94; } }
 @keyframes m-note { from { opacity: 0; translate: 0 24px; scale: .96; } }
+@keyframes m-item { from { opacity: 0; translate: 0 14px; } }
+@keyframes m-cell { from { opacity: 0; scale: .6; } }
+@keyframes m-glide-x { from { left: 0; opacity: 0; } }
+@keyframes m-bounce { 0% { scale: 1; } 30% { scale: .78; } 65% { scale: 1.12; } 100% { scale: 1; } }
+@keyframes m-glow { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+@keyframes m-sweep { to { translate: 100% 0; } }
+@keyframes m-check { to { stroke-dashoffset: 0; } }
+@keyframes m-sheen { 0% { translate: -110% 0; } 28%, 100% { translate: 110% 0; } }
+@keyframes m-confetti {
+  0% { opacity: 1; translate: 0 0; rotate: 0deg; }
+  30% { opacity: 1; translate: calc(var(--x) * .55) calc(var(--up) * -1); }
+  100% { opacity: 0; translate: var(--x) var(--down); rotate: var(--r); }
+}
 @keyframes m-caret { 0%, 45% { background-size: 2px 26px; } 55%, 100% { background-size: 0 26px; } }
 
 /* ───────── 11. Reduced motion ───────── */
