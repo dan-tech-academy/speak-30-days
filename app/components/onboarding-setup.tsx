@@ -12,6 +12,7 @@ import { byWidth, SetupPhoneTop, SetupTop, useWideLayout } from "./onboarding-la
 import { ChevronDownIcon } from "./ui/icons";
 import { Seg, type SegOption } from "./ui/seg";
 import { Switch } from "./ui/switch";
+import { RevealText } from "./reveal-text";
 
 const DAY_OPTIONS: ReadonlyArray<SegOption<string>> = [
   { value: "30", label: "30" },
@@ -156,12 +157,12 @@ export function OnbSetupScreen({
       <SetupPhoneTop bar={bar} />
 
       <main className="screen" style={{ "--gap": "12px", paddingTop: "30px" }}>
-        <h1 className="display d-l" style={{ marginBottom: "12px" }}>Set up your journey.</h1>
+        <h1 className="display d-l" style={{ marginBottom: "12px" }}><RevealText text="Set up your journey." /></h1>
         {cards}
       </main>
 
-      <div className="dock is-sticky">
-        <Link className="btn btn-air btn-lg btn-block" href={check} onClick={onCreate}>{create}</Link>
+      <div className="dock is-sticky m-dock">
+        <Link className="btn btn-air btn-lg btn-block m-sheen" href={check} onClick={onCreate}>{create}</Link>
       </div>
     </div>
   );
@@ -175,12 +176,12 @@ export function OnbSetupScreen({
         <main className="a-main ob-main">
           <div className="a-cols ob-cols">
             <div className="ob-head">
-              <h1 className="display ob-title">Set up your journey.</h1>
+              <h1 className="display ob-title"><RevealText text="Set up your journey." /></h1>
             </div>
 
             <div className="stack" style={{ "--gap": "12px" }}>
               {cards}
-              <Link className="btn btn-air btn-lg btn-block" href={check} onClick={onCreate} style={{ marginTop: "12px" }}>{create}</Link>
+              <Link className="btn btn-air btn-lg btn-block m-sheen" href={check} onClick={onCreate} style={{ marginTop: "12px" }}>{create}</Link>
             </div>
           </div>
         </main>

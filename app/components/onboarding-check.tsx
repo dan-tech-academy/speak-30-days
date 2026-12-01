@@ -10,6 +10,7 @@ import type { DeviceProblem } from "./media-device-error";
 import { deviceWords, findDeviceProblem } from "./media-device-error";
 import { useJourneyDraft } from "./onboarding-draft";
 import { byWidth, SetupPhoneTop, SetupTop, useWideLayout } from "./onboarding-layout";
+import { RevealText } from "./reveal-text";
 import { useVoiceFollow } from "./use-voice-follow";
 import { CheckIcon, MicIcon, VideoIcon } from "./ui/icons";
 import { Meter } from "./ui/meter";
@@ -324,16 +325,17 @@ export function OnbCheckScreen({ flow, profile }: { flow: JourneyFlow; profile: 
     </>
   );
 
-  // The progress line, or once writing failed, the failure and that the answers are kept.
+  // The progress line, or once writing failed, the failure and that the answers are kept. Each comes into
+  // focus word by word; the failure rises in where the progress was, and the progress comes back on a retry.
   const status = (gaps: { writing: string; failed: string }): ReactNode => writing === "failed" ? (
-    <section className="stack" style={{ "--gap": gaps.failed }}>
-      <h1 className="title">The AI couldn’t write your journey.</h1>
+    <section key="failed" className="stack m-in" style={{ "--gap": gaps.failed }}>
+      <h1 className="title"><RevealText text="The AI couldn’t write your journey." /></h1>
       <p className="small muted">Your answers are saved.</p>
     </section>
   ) : (
-    <section className="stack" style={{ "--gap": gaps.writing }}>
+    <section key="writing" className="stack" style={{ "--gap": gaps.writing }}>
       <div className="row between">
-        <h1 className="title">The AI is writing your journey</h1>
+        <h1 className="title"><RevealText text="The AI is writing your journey" /></h1>
         <span className="timecode digits" role="timer" aria-label={`${minutes}:${seconds}`}>
           <b>{minutes[0]}</b><b>{minutes[1]}</b>:<b>{seconds[0]}</b><b>{seconds[1]}</b>
         </span>
