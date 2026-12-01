@@ -1,6 +1,6 @@
 ---
 title: Port the 30speaks.app redesign onto the web app
-status: in-progress
+status: done
 created: 2026-11-30
 branch: claude/friendly-einstein-y2swef
 design-plan: plans/261129-1304-on-air-redesign/plan.md
@@ -163,24 +163,31 @@ The 19 boards of canvas version 39 and the six proposals sent with them were app
 
 The checks of these two changes are in `phase-08-approved-states.md`, "The owner's last answers".
 
-## Deploy (2026-11-30)
+## Deploy (2026-11-30 to 12-01)
 
-The owner asked for the deploy: "làm xong hết deploy lên 30s.dantech.app luôn nhé".
+The owner asked for the deploy: "làm xong hết deploy lên 30s.dantech.app luôn nhé". The app is live at https://30s.dantech.app.
 
-- **Done:**
-  - Migrations 0007 to 0010 are applied to the production D1 (`f8a34a5f-…`). Its one account, journey and 30 days are kept; the days now sit in weeks of 7, 7, 7 and 9.
-  - `cloudflare.config.ts` publishes the app at `30s.dantech.app` and keeps `workers.dev`, where the Polar and SePay webhooks point.
-  - The deploy keeps the production settings, except the mail sender's name: it becomes "30speaks.app", as the code has said since the brand change.
-- **Blocked in the cloud session:** the static asset upload answers 401. The session's proxy rewrites every `Authorization` header to `api.cloudflare.com`, and `/workers/assets/upload` takes only the upload session's token. Nothing was published:
-  - the app still runs the version of 2026-11-25 (`7b24980d-82d8-43c4-b2b7-a535158d9ffa`);
-  - `30s.dantech.app` is not attached yet.
+- **Database.** Migrations 0007 to 0010 are applied to the production D1 (`f8a34a5f-…`). Its one account, journey and 30 days are kept; the days now sit in weeks of 7, 7, 7 and 9.
+- **App.** Version `1a4c8b6e-88a5-42a0-b69c-67aa53186cee` serves all traffic at two addresses:
+  - `30s.dantech.app`, the custom domain from `domains` in `cloudflare.config.ts`;
+  - `workers.dev`, where the Polar and SePay webhooks point.
+
+  It keeps every production setting and the nine secrets. Only the mail sender's name changes, to "30speaks.app", as the code has said since the brand change.
+- **Reminder worker.** Version `e7baf9a8-8643-4b7f-9b0d-987d8a830f03` runs every 15 minutes, as before.
+- **How the assets went up.**
+  - The session's proxy rewrites every `Authorization` header to `api.cloudflare.com`, so the CLI's asset upload answered 401: `/workers/assets/upload` takes only the upload session's token.
+  - The 63 asset files went up through the Cloudflare MCP server's sandbox instead, which sends its own header. They were staged in a temporary R2 bucket, then uploaded under the CLI's hashes.
+  - `npx vinext-cloudflare deploy --skip-build` then found nothing to upload and published the build. The temporary bucket is deleted.
+- **Checks.** On both addresses:
+  - `/`, `/pricing` and `/login` answer 200;
+  - `/today` sends a visitor to sign in;
+  - an unknown page answers 404;
+  - CSS and JS come with their types;
+  - the certificate is valid.
+
+  On production, Landing, LandingMobile, Pricing, Login and DeskLogin match their artboards at 0.00%.
 - **Rollback points:**
-  - the app's version `7b24980d-82d8-43c4-b2b7-a535158d9ffa`;
-  - the reminder worker's version `2710d7d0-4a77-47a3-88e1-98862aab0eba`;
+  - the app's version before: `7b24980d-82d8-43c4-b2b7-a535158d9ffa`;
+  - the reminder worker's version before: `2710d7d0-4a77-47a3-88e1-98862aab0eba`;
   - D1 Time Travel bookmark `00000222-00000000-00005133-ea7054e30186630f9c938b605868cdd0`, taken before the migrations.
-- **Next:** deploy from a machine signed in to Cloudflare, on this branch:
-  - `npm run deploy`, without `APP_ENV`, `ENABLE_MEDIA` or `EMAIL_FROM`;
-  - `npx wrangler deploy -c reminders/wrangler.jsonc`.
-
-  Both pass a dry run.
 - **Open:** the reminder worker's `APP_URL` still points at `workers.dev`, so a reminder opens the app there.
