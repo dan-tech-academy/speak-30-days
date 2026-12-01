@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "./ui/link";
 import type { JourneyDay, JourneysView } from "@/lib/journeys";
 import { ProChip } from "./ui/chip";
 import { TopNav } from "./ui/top-nav";

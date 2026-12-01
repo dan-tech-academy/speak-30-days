@@ -3,10 +3,15 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Dialog } from "./ui/dialog";
+import { ErrorLine } from "./ui/error-line";
 import { DownloadIcon, ShareIcon } from "./ui/icons";
 import { shareCardImage } from "./journeys-share-image";
 
 type Layout = "phone" | "desk";
+type Action = "save" | "share";
+
+/** The line above the sheet's actions when the image could not be saved or shared. */
+const NOT_SAVED = "Couldn't save the image. Please retry.";
 
 /** The classes of the preview: a 320 by 400 window on the phone (CompleteShare), 396 by 495 on a large screen (DeskCompleteShare). */
 const PREVIEW: Record<Layout, { shot: string; scale: string }> = {
@@ -91,6 +96,12 @@ function ShareCardDialog({
   const ready = useRef<File | null>(null);
   // One save or share at a time: a double tap neither saves twice nor turns a share into a save.
   const busy = useRef(false);
+  // The action whose image is being drawn or handed over; its button shows the activity indicator.
+  const [running, setRunning] = useState<Action | null>(null);
+  // The try that failed, while its line shows. Keyed by it, a failed retry draws the line afresh and a
+  // screen reader announces it again.
+  const [failed, setFailed] = useState<number | null>(null);
+  const tries = useRef(0);
 
   /** The card's PNG, drawn once per opening; a failed drawing is tried again on the next action. */
   function image(): Promise<File> {
@@ -123,43 +134,41 @@ function ShareCardDialog({
     };
   }, []);
 
-  async function save() {
+  /**
+   * Saves or shares, one at a time, the button busy while the image is drawn or handed over. A new try
+   * takes the last one's line away; a failure keeps the sheet open with its line above the actions.
+   */
+  async function run(action: Action) {
     if (busy.current) return;
     busy.current = true;
+    tries.current += 1;
+    const attempt = tries.current;
+    setRunning(action);
+    setFailed(null);
     try {
-      download(await image());
+      // Called at once, so a share hands over an image drawn as the sheet opened while the tap still counts.
+      await (action === "save" ? save() : shareOrSave());
     } catch (error) {
-      // No board draws a failed save: the sheet stays open and the person can try again.
-      console.error("Saving the share card failed", error);
+      console.error(action === "save" ? "Saving the share card failed" : "Sharing the share card failed", error);
+      setFailed(attempt);
     } finally {
       busy.current = false;
+      setRunning(null);
     }
   }
 
-  async function share() {
-    if (busy.current) return;
-    busy.current = true;
-    try {
-      await shareOrSave();
-    } finally {
-      busy.current = false;
-    }
+  async function save() {
+    download(await image());
   }
 
   async function shareOrSave() {
-    let file: File;
-    try {
-      file = ready.current ?? (await image());
-    } catch (error) {
-      console.error("Drawing the share card failed", error);
-      return;
-    }
+    const file = ready.current ?? (await image());
     if (canShareFile(file)) {
       try {
         await navigator.share({ files: [file] });
         return;
       } catch (error) {
-        // The person closed the system's share sheet, or one is already open.
+        // The person closed the system's share sheet, or one is already open: nothing failed.
         if (error instanceof DOMException && (error.name === "AbortError" || error.name === "InvalidStateError")) return;
         console.error("Sharing the share card failed; saving it instead", error);
       }
@@ -174,9 +183,15 @@ function ShareCardDialog({
       <span className={preview.shot} role="img" aria-label={description}>
         <span ref={scaleRef} className={preview.scale} aria-hidden="true">{card}</span>
       </span>
+      {/* Right above the actions, which try again. */}
+      {failed !== null && <ErrorLine key={failed}>{NOT_SAVED}</ErrorLine>}
       <div className="stack" style={{ "--gap": "10px" }}>
-        <button className="btn btn-air btn-lg btn-block" type="button" onClick={save}><DownloadIcon />Save image</button>
-        <button className="btn btn-line btn-lg btn-block" type="button" onClick={share}><ShareIcon />Share</button>
+        <button className="btn btn-air btn-lg btn-block" type="button" aria-busy={running === "save" || undefined} onClick={() => void run("save")}>
+          <DownloadIcon />Save image
+        </button>
+        <button className="btn btn-line btn-lg btn-block" type="button" aria-busy={running === "share" || undefined} onClick={() => void run("share")}>
+          <ShareIcon />Share
+        </button>
         <button className="btn btn-quiet btn-lg btn-block" type="button" onClick={onClose}>Cancel</button>
       </div>
     </Dialog>

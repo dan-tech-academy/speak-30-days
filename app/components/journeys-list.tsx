@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "./ui/link";
 import type { JourneyListItem, JourneysView } from "@/lib/journeys";
 import { AppBar } from "./ui/app-bar";
 import { ProChip } from "./ui/chip";
@@ -16,10 +16,11 @@ export function recordedPercent(recorded: number, days: number): number {
 /**
  * One journey of the list: its name opening the plan, the three-dot button, "8 of 30 days" and its track.
  * Running journeys are titled at the list's level (h2), finished ones under the "Finished" heading (h3).
+ * `data-journey-id` lets a delete fold the row away before the list loads again.
  */
 function JourneyItem({ journey, Heading }: { journey: JourneyListItem; Heading: "h2" | "h3" }) {
   return (
-    <li className="card stack jl-item" style={{ "--gap": "16px" }}>
+    <li className="card stack jl-item" style={{ "--gap": "16px" }} data-journey-id={journey.id}>
       <div className="row between" style={{ "--gap": "12px" }}>
         <Heading className="title">
           <Link className="jl-open" href={journeyHref(journey.id)}>{journey.name}<ChevronRightIcon className="is-s faint" /></Link>

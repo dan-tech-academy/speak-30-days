@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { MAX_JOURNEY_NAME_LENGTH } from "@/lib/journey-rules";
 import { Dialog } from "./ui/dialog";
 import { ErrorLine } from "./ui/error-line";
+import { collapseAway } from "./motion";
 import { deleteNoteParts } from "./journeys-text";
 import {
   DELETE_FAILED, RENAME_ERRORS, errorAfterAnswer, errorAfterTyping, errorOnSave, journeyAnswer, renameStep,
@@ -23,6 +24,15 @@ const TITLE_STYLE = { fontSize: "19px", lineHeight: "1.3", textWrap: "pretty" } 
  * ends in a line draws a new one, so a repeated failure is announced again.
  */
 type ShownError = { step: JourneyDialogStep; reason: DialogError; attempt: number };
+
+/**
+ * Folds away the journey's tile, row or pill in every layout that draws one (`data-journey-id`), all
+ * together, before the list loads again without it. A layout the window hides has nothing to fold.
+ */
+function foldAway(journeyId: string): Promise<void> {
+  const items = document.querySelectorAll(`[data-journey-id="${CSS.escape(journeyId)}"]`);
+  return Promise.all(Array.from(items, (item) => collapseAway(item))).then(() => undefined);
+}
 
 /**
  * The dialog of choices behind a journey's three dots and the two dialogs it leads to, as drawn on
@@ -53,6 +63,8 @@ export function JourneyDialogs({
   const router = useRouter();
   const pathname = usePathname();
   const sending = useRef(false);
+  // The request under way, drawn as the activity indicator on the button that sent it (Save or Delete journey).
+  const [busy, setBusy] = useState(false);
   const nameField = useRef<HTMLInputElement>(null);
   // An answer that arrives after the person has left (a slow delete, a rename answered with 401)
   // must not move them away from where they went.
@@ -97,41 +109,50 @@ export function JourneyDialogs({
   }
 
   /**
-   * Sends one request about the journey at a time; a second click while it runs is ignored, as no busy
-   * state is drawn. A new attempt takes the last one's line away. A signed-out person goes to sign in; any
-   * other failure keeps the dialog open with its failed line, and both routes are safe to send again.
+   * Sends one request about the journey at a time, its button busy while it runs; a second click meanwhile
+   * is ignored. A new attempt takes the last one's line away. A signed-out person goes to sign in, the button
+   * staying busy until that page is in; any other failure keeps the dialog open with its failed line, and
+   * both routes are safe to send again.
    */
   async function send(method: "PATCH" | "DELETE", body: unknown, onAnswer: (answer: JourneyAnswer) => void) {
     if (sending.current) return;
     sending.current = true;
+    setBusy(true);
     showError(null);
-    let answer: JourneyAnswer;
-    try {
-      answer = await request(method, body);
-    } finally {
-      sending.current = false;
-    }
+    // `request` reads every failure as "failed", so it always answers.
+    const answer = await request(method, body);
     if (!mounted.current) return;
     if (answer === "sign-in") {
       router.push(`/login?next=${encodeURIComponent(pathname)}`);
       return;
     }
     const line = errorAfterAnswer(answer);
-    if (line) showError(line);
-    else onAnswer(answer);
+    if (line) {
+      sending.current = false;
+      setBusy(false);
+      showError(line);
+      return;
+    }
+    onAnswer(answer);
   }
 
+  /**
+   * Leaves the journey once it is gone. A list stays: the dialog closes as the journey's tile, row or pill
+   * folds away, then the list loads again without it. The journey's own screen gives way to Journeys, and
+   * the dialog stays with its button busy until that page is in.
+   */
   function leave() {
-    if (afterDelete === "list") router.replace("/journeys");
-    else router.refresh();
+    if (afterDelete === "list") {
+      router.replace("/journeys");
+      return;
+    }
+    onClose();
+    void foldAway(journey.id).then(() => router.refresh());
   }
 
   function remove() {
     // A journey that is already gone (deleted in another tab) is what the person asked for.
-    return send("DELETE", undefined, () => {
-      onClose();
-      leave();
-    });
+    return send("DELETE", undefined, leave);
   }
 
   function rename() {
@@ -149,10 +170,14 @@ export function JourneyDialogs({
       return;
     }
     return send("PATCH", { name: next.name }, (answer) => {
+      // A journey deleted meanwhile leaves the screen as a deleted one does.
+      if (answer === "gone") {
+        leave();
+        return;
+      }
+      // The screen loads again and shows the new name.
       onClose();
-      // The screen loads again and shows the new name; a journey deleted meanwhile has left it.
-      if (answer === "gone") leave();
-      else router.refresh();
+      router.refresh();
     });
   }
 
@@ -204,7 +229,7 @@ export function JourneyDialogs({
         {/* Under the field and above Save, where both of MainRenameError's lines sit. */}
         {shown && <ErrorLine key={shown.attempt} id="ren-error">{RENAME_ERRORS[shown.reason]}</ErrorLine>}
         <div className="stack" style={{ "--gap": "10px" }}>
-          <button className="btn btn-air btn-lg btn-block" type="button" onClick={() => void rename()}>Save</button>
+          <button className="btn btn-air btn-lg btn-block" type="button" aria-busy={busy || undefined} onClick={() => void rename()}>Save</button>
           <button className="btn btn-line btn-lg btn-block" type="button" onClick={onClose}>Cancel</button>
         </div>
       </Dialog>
@@ -219,7 +244,7 @@ export function JourneyDialogs({
       {/* Above "Delete journey", which tries again (MainDeleteError). */}
       {shown && <ErrorLine key={shown.attempt}>{DELETE_FAILED}</ErrorLine>}
       <div className="stack" style={{ "--gap": "10px" }}>
-        <button className="btn btn-ink btn-lg btn-block" type="button" onClick={() => void remove()}>Delete journey</button>
+        <button className="btn btn-ink btn-lg btn-block" type="button" aria-busy={busy || undefined} onClick={() => void remove()}>Delete journey</button>
         {/* A choice that cannot be undone starts on Cancel. */}
         <button className="btn btn-line btn-lg btn-block" type="button" autoFocus onClick={onClose}>Cancel</button>
       </div>

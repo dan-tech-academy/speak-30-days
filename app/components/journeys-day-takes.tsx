@@ -1,12 +1,13 @@
 "use client";
 
-import Link from "next/link";
+import Link from "./ui/link";
 import { useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { useConfirm } from "./confirm-dialog";
 import { ChevronDownIcon, DownloadIcon, PlayIcon } from "./ui/icons";
+import { collapseAway } from "./motion";
 import { CamFigure } from "./journeys-cam";
-import { CleanupControl, useCleanedCopy } from "./journeys-day-cleanup";
+import { CleanupControl, CleanupError, useCleanedCopy } from "./journeys-day-cleanup";
 
 /** One take of a day, with its text formatted on the server in the person's time zone. */
 export type DayTakeItem = {
@@ -65,6 +66,15 @@ function download(id: string, cleaned: boolean) {
 }
 
 /**
+ * Folds away the take in every layout that draws it (`data-take-id`), all together, before the day loads
+ * again without it. A layout the window hides has nothing to fold.
+ */
+function foldAway(takeId: string): Promise<void> {
+  const items = document.querySelectorAll(`[data-take-id="${CSS.escape(takeId)}"]`);
+  return Promise.all(Array.from(items, (item) => collapseAway(item))).then(() => undefined);
+}
+
+/**
  * The takes of a day, newest first: one take is open with its player, figures, coach note and
  * actions; the others are rows that open in its place. `layout` picks the phone or large-screen
  * measures; `headingId` keeps the ids of the two layouts apart.
@@ -97,19 +107,23 @@ export function DayTakes({ layout, heading, headingId, takes, journeyHref }: {
     });
     if (!accepted) return;
     setDeletingId(take.id);
+    // Leaving for the journey keeps the delete busy until that page is in.
+    let leaving = false;
     try {
       const response = await fetch(`/api/recordings/${encodeURIComponent(take.id)}`, { method: "DELETE" });
       await response.body?.cancel();
       // A take that is already gone counts as deleted; any other failure leaves the take in place.
       if (!response.ok && response.status !== 404) return;
       if (playingId === take.id) setPlayingId(null);
+      await foldAway(take.id);
       // The last take of the day leaves for the journey; otherwise the day reloads without it.
-      if (takes.length === 1) router.replace(journeyHref);
+      leaving = takes.length === 1;
+      if (leaving) router.replace(journeyHref);
       else router.refresh();
     } catch {
       // Offline or interrupted: the take stays and can be deleted again.
     } finally {
-      setDeletingId(null);
+      if (!leaving) setDeletingId(null);
     }
   }
 
@@ -118,7 +132,9 @@ export function DayTakes({ layout, heading, headingId, takes, journeyHref }: {
       <h2 id={headingId} className="title" style={{ padding: "0 4px" }}>{heading}</h2>
 
       {takes.map((take) => take.id === shownId ? (
-        <article key={take.id} className={measures.article.className} style={measures.article.style} aria-label={`Take ${take.number}`}>
+        <article key={take.id} className={measures.article.className} style={measures.article.style} aria-label={`Take ${take.number}`} data-take-id={take.id}>
+          {/* Above the picture, whose top corner holds "Clean up": the failure sits right above the retry. */}
+          <CleanupError takeId={take.id} />
           <div className="cam" style={measures.cam}>
             {playingId === take.id && take.kind === "video" ? (
               // The browser's own controls play the take, as the previous player did.
@@ -176,6 +192,7 @@ export function DayTakes({ layout, heading, headingId, takes, journeyHref }: {
                 type="button"
                 style={{ marginLeft: "auto", color: "var(--ink-2)" }}
                 disabled={deletingId === take.id}
+                aria-busy={deletingId === take.id || undefined}
                 onClick={() => void remove(take)}
               >
                 Delete
@@ -190,6 +207,7 @@ export function DayTakes({ layout, heading, headingId, takes, journeyHref }: {
           type="button"
           aria-expanded="false"
           aria-label={`Open take ${take.number}`}
+          data-take-id={take.id}
           onClick={() => {
             setOpenId(take.id);
             setPlayingId(null);
