@@ -19,7 +19,13 @@ function place(pill: HTMLElement, rect: Rect) {
  * draws its nav anew, so the pill starts where the last page's pill stood and slides to the current tab;
  * on the first page it simply sits there. The nav's own highlight on the tab stays until the pill is placed.
  */
-export function ActivePill({ name }: { name: string }) {
+export function ActivePill({ name, activeSelector = ":scope > .is-active", watch }: {
+  name: string;
+  /** How the nav marks its current item; tabs use "is-active", the journey pills "is-on". */
+  activeSelector?: string;
+  /** What changes when another item becomes current without the nav being drawn anew, such as a journey id. */
+  watch?: string;
+}) {
   const ref = useRef<HTMLSpanElement>(null);
 
   useLayoutEffect(() => {
@@ -27,7 +33,7 @@ export function ActivePill({ name }: { name: string }) {
     const nav = pill?.parentElement;
     if (!pill || !nav) return undefined;
     const measure = (): Rect | null => {
-      const active = nav.querySelector<HTMLElement>(":scope > .is-active");
+      const active = nav.querySelector<HTMLElement>(activeSelector);
       if (!active || active.offsetWidth === 0) return null;
       return { left: active.offsetLeft, top: active.offsetTop, width: active.offsetWidth, height: active.offsetHeight };
     };
@@ -46,7 +52,7 @@ export function ActivePill({ name }: { name: string }) {
     const to = measure();
     let frame = 0;
     // The tab gives a small bounce when the highlight comes to it from another tab.
-    const arrived = from && to && (from.left !== to.left || from.top !== to.top) ? nav.querySelector<HTMLElement>(":scope > .is-active") : null;
+    const arrived = from && to && (from.left !== to.left || from.top !== to.top) ? nav.querySelector<HTMLElement>(activeSelector) : null;
     if (arrived) {
       arrived.dataset.arrived = "";
       window.setTimeout(() => delete arrived.dataset.arrived, 700);
@@ -78,7 +84,7 @@ export function ActivePill({ name }: { name: string }) {
       cancelAnimationFrame(frame);
       window.removeEventListener("resize", onResize);
     };
-  }, [name]);
+  }, [name, activeSelector, watch]);
 
   return <span ref={ref} className="m-pill" aria-hidden="true"></span>;
 }

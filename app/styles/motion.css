@@ -20,7 +20,7 @@
 
 /* ───────── 2. Press and hover ───────── */
 /* Everything a person can press eases its tone and scale. */
-.s30 :is(.btn, a.chip, button.chip, .option, .scale > *, .seg > :not(.seg-thumb), .w-tab, .tab, .a-tabs a, :is(a, button).moment, a.cell, .jr-day, .jl-open, :is(a, button)[class$="-take"], .list > :is(a, button), :is(a, button).playbtn, button.recbtn, .link, .brand, .w-nav-links a, .w-footer a, .fold > summary) {
+.s30 :is(.btn, a.chip, button.chip, .option, .scale > *, .seg > :not(.seg-thumb), .w-tab, .tab, .a-tabs a, :is(a, button).moment, a.cell, .jr-day, .jl-open, :is(a.tk-take, a.dj-take, button.dd-take), .list > :is(a, button), :is(a, button).playbtn, button.recbtn, .link, .brand, .w-nav-links a, .w-footer a, .fold > summary) {
   transition: scale var(--m-fast) var(--m-ease), filter var(--m-fast) var(--m-ease), opacity var(--m-fast) var(--m-ease), background-color var(--m-base) var(--m-ease), color var(--m-base) var(--m-ease), box-shadow var(--m-base) var(--m-ease);
 }
 .s30 .seg.is-slide > :not(.seg-thumb) { transition: color .2s ease, scale var(--m-fast) var(--m-ease), filter var(--m-fast) var(--m-ease); }
@@ -28,11 +28,11 @@
 /* A press sinks the control a little and deepens its tone, as a finger on glass. The individual scale and
    translate properties compose with any transform a screen already uses to place an element. */
 .s30 :is(.btn-air, .btn-ink, .btn-line, a.chip, button.chip, :is(a, button).playbtn, button.recbtn, a.cell, .scale > *, .seg > :is(a, button), .w-tab, .tab, .a-tabs a):active { scale: .96; }
-.s30 :is(.option, :is(a, button).moment, .jr-day, :is(a, button)[class$="-take"], .list > :is(a, button)):active { scale: .985; }
+.s30 :is(.option, :is(a, button).moment, .jr-day, :is(a.tk-take, a.dj-take, button.dd-take), .list > :is(a, button)):active { scale: .985; }
 .s30 .btn-air:active { background-color: color-mix(in srgb, var(--accent) 84%, #000); }
 .s30 .btn-ink:active { background-color: color-mix(in srgb, var(--ink) 78%, var(--bg)); }
 .s30 :is(.btn-line, a.chip:not(.chip-ink, .chip-accent, .chip-signal, .chip-over), button.chip:not(.chip-ink, .chip-accent, .chip-signal, .chip-over)):active { background-color: color-mix(in srgb, var(--track), var(--ink) 9%); }
-.s30 :is(.option, :is(a, button).moment, a.cell, .jr-day, :is(a, button)[class$="-take"], .list > :is(a, button), .scale > *):active { filter: brightness(.93); }
+.s30 :is(.option, :is(a, button).moment, a.cell, .jr-day, :is(a.tk-take, a.dj-take, button.dd-take), .list > :is(a, button), .scale > *):active { filter: brightness(.93); }
 .s30.is-studio :is(.option, :is(a, button).moment, .scale > *):active, .s30 .is-studio :is(.option, :is(a, button).moment, .scale > *):active { filter: brightness(1.25); }
 .s30 :is(.btn-quiet, .link, .brand, .jl-open, .w-nav-links a, .w-footer a, .fold > summary):active { opacity: .5; }
 .s30 .btn:not(.btn-air, .btn-ink, .btn-line, .btn-quiet):active { opacity: .6; }
@@ -43,7 +43,7 @@
   .s30 :is(.btn-line, a.chip:not(.chip-ink, .chip-accent, .chip-signal, .chip-over), button.chip:not(.chip-ink, .chip-accent, .chip-signal, .chip-over)):hover { background-color: color-mix(in srgb, var(--track), var(--ink) 5%); }
   .s30 :is(.btn-quiet, .link, .brand, .jl-open, .w-nav-links a, .w-footer a, .fold > summary):hover { opacity: .72; }
   .s30 .btn:not(.btn-air, .btn-ink, .btn-line, .btn-quiet):hover { opacity: .78; }
-  .s30 :is(.option, :is(a, button).moment, a.cell, .jr-day, :is(a, button)[class$="-take"], .list > :is(a, button), .scale > :not(.is-on)):hover { filter: brightness(.97); }
+  .s30 :is(.option, :is(a, button).moment, a.cell, .jr-day, :is(a.tk-take, a.dj-take, button.dd-take), .list > :is(a, button), .scale > :not(.is-on)):hover { filter: brightness(.97); }
   .s30.is-studio :is(.option, :is(a, button).moment, .scale > :not(.is-on)):hover, .s30 .is-studio :is(.option, :is(a, button).moment, .scale > :not(.is-on)):hover { filter: brightness(1.15); }
   .s30 :is(.seg > :is(a, button):not(.is-on), .tab:not(.is-active), .a-tabs a:not(.is-active)):hover { color: var(--ink); }
   .s30 .w-tab:not(.is-on):hover { background-color: color-mix(in srgb, var(--surface), var(--ink) 5%); }
@@ -76,7 +76,7 @@
 }
 .s30 .chip:is([aria-busy="true"], [data-pending])::after { width: 14px; height: 14px; }
 /* A link that is not a button keeps the look of its press until the next page is in. */
-.s30 :is(.option, :is(a, button).moment, a.cell, .jr-day, :is(a, button)[class$="-take"], .list > a)[data-pending] { filter: brightness(.94); }
+.s30 :is(.option, :is(a, button).moment, a.cell, .jr-day, :is(a.tk-take, a.dj-take, button.dd-take), .list > a)[data-pending] { filter: brightness(.94); }
 .s30 :is(.link, .jl-open, .brand, .w-nav-links a, .w-footer a)[data-pending] { opacity: .55; }
 .s30 :is(.tab, .a-tabs a)[data-pending] { background-color: var(--track); color: var(--accent-text); }
 .s30 .seg > a[data-pending] { color: var(--ink); }
@@ -209,14 +209,15 @@
 
 /* ───────── 9c. Inside the app ───────── */
 /* Inside a block, its rows, tiles, figures and choices follow one another in; a strip of days ripples from
-   the first day of each week to the last. */
-.s30 main :is(.list > *, .grid-2 > *, .grid-3 > *, .option, .jr-days > li, a[class$="-take"]) { animation: m-item .6s var(--m-out) .08s backwards; }
-.s30 main :is(.list > *, .grid-2 > *, .grid-3 > *, .option, .jr-days > li, a[class$="-take"]):nth-child(2) { animation-delay: .13s; }
-.s30 main :is(.list > *, .grid-2 > *, .grid-3 > *, .option, .jr-days > li, a[class$="-take"]):nth-child(3) { animation-delay: .18s; }
-.s30 main :is(.list > *, .grid-2 > *, .grid-3 > *, .option, .jr-days > li, a[class$="-take"]):nth-child(4) { animation-delay: .23s; }
-.s30 main :is(.list > *, .grid-2 > *, .grid-3 > *, .option, .jr-days > li, a[class$="-take"]):nth-child(5) { animation-delay: .28s; }
-.s30 main :is(.list > *, .grid-2 > *, .grid-3 > *, .option, .jr-days > li, a[class$="-take"]):nth-child(6) { animation-delay: .33s; }
-.s30 main :is(.list > *, .grid-2 > *, .grid-3 > *, .option, .jr-days > li, a[class$="-take"]):nth-child(n+7) { animation-delay: .38s; }
+   the first day of each week to the last. Take tiles are named by class: the scroll reveal adds classes, and a
+   suffix match such as [class$="-take"] would let go of a tile and replay its arrival. */
+.s30 main :is(.list > *, .grid-2 > *, .grid-3 > *, .option, .jr-days > li, .jl-item, :is(.tk-grid, .dj-grid) > li) { animation: m-item .6s var(--m-out) .08s backwards; }
+.s30 main :is(.list > *, .grid-2 > *, .grid-3 > *, .option, .jr-days > li, .jl-item, :is(.tk-grid, .dj-grid) > li):nth-child(2) { animation-delay: .13s; }
+.s30 main :is(.list > *, .grid-2 > *, .grid-3 > *, .option, .jr-days > li, .jl-item, :is(.tk-grid, .dj-grid) > li):nth-child(3) { animation-delay: .18s; }
+.s30 main :is(.list > *, .grid-2 > *, .grid-3 > *, .option, .jr-days > li, .jl-item, :is(.tk-grid, .dj-grid) > li):nth-child(4) { animation-delay: .23s; }
+.s30 main :is(.list > *, .grid-2 > *, .grid-3 > *, .option, .jr-days > li, .jl-item, :is(.tk-grid, .dj-grid) > li):nth-child(5) { animation-delay: .28s; }
+.s30 main :is(.list > *, .grid-2 > *, .grid-3 > *, .option, .jr-days > li, .jl-item, :is(.tk-grid, .dj-grid) > li):nth-child(6) { animation-delay: .33s; }
+.s30 main :is(.list > *, .grid-2 > *, .grid-3 > *, .option, .jr-days > li, .jl-item, :is(.tk-grid, .dj-grid) > li):nth-child(n+7) { animation-delay: .38s; }
 .s30 main .strip > .cell { animation: m-cell .55s var(--m-spring) .12s backwards; }
 .s30 main .strip > .cell:nth-child(7n+2) { animation-delay: .16s; }
 .s30 main .strip > .cell:nth-child(7n+3) { animation-delay: .2s; }
@@ -344,6 +345,30 @@
 .s30 .m-qr { animation: m-qr .9s var(--m-out) both; }
 .s30 .vq-code.is-waiting { animation: m-await 2.6s ease-in-out .9s infinite; }
 
+/* ───────── 9g. Journeys and the day ───────── */
+/* Each journey's card follows the one above it in (9c), and its bar fills once the card has landed. */
+.s30 main .jl-item .meter > i { animation: m-fill 1s var(--m-out) .35s backwards; }
+.s30 main .jl-item:nth-child(2) .meter > i { animation-delay: .45s; }
+.s30 main .jl-item:nth-child(3) .meter > i { animation-delay: .55s; }
+.s30 main .jl-item:nth-child(n+4) .meter > i { animation-delay: .65s; }
+/* The large screen's journey pills share one ink pill that slides to the journey chosen. */
+.s30 .dj-pills { position: relative; }
+.s30 .dj-pills > :not(.m-pill) { position: relative; z-index: 1; }
+.s30 .dj-pills > .m-pill { background: var(--ink); }
+.s30 .dj-pills:has(> .m-pill[data-on]) > .is-on { background-color: transparent; }
+.s30 .dj-pills > .w-tab { transition: color .45s ease, scale var(--m-fast) var(--m-ease), filter var(--m-fast) var(--m-ease), background-color var(--m-base) var(--m-ease); }
+/* Today's row points the way to the take, a small nudge now and then. */
+.s30 .jr-day.is-today > .ic:last-child { animation: m-nudge 2.4s ease-in-out 1.2s infinite; }
+/* On a pointer, a take's picture leans in a little. */
+@media (hover: hover) and (pointer: fine) {
+  .s30 :is(a.tk-take, a.dj-take) .cam > svg { transition: scale .8s var(--m-out); }
+  .s30 :is(a.tk-take, a.dj-take):hover .cam > svg { scale: 1.06; }
+}
+/* On the day, the take opened lands, the others rise in as rows, and a cleaned copy's switch springs in. */
+.s30 article[data-take-id] { animation: m-take .6s var(--m-out) both; }
+.s30 button.dd-take { animation: m-item .45s var(--m-out) backwards; }
+.s30 .cu-seg { animation: m-pop .45s var(--m-spring) backwards; }
+
 /* ───────── 10. Keyframes ───────── */
 @keyframes m-fade { from { opacity: 0; } }
 @keyframes m-fade-in { from { opacity: 0; } to { opacity: 1; } }
@@ -392,6 +417,7 @@
 @keyframes m-pro-cell { from { opacity: 0; scale: .8; } }
 @keyframes m-qr { from { opacity: .3; clip-path: inset(0 0 100% 0); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
 @keyframes m-await { 0%, 100% { box-shadow: var(--shadow-1); } 50% { box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 12%, transparent), 0 16px 44px color-mix(in srgb, var(--accent) 26%, transparent); } }
+@keyframes m-nudge { 0%, 70%, 100% { translate: 0; } 80% { translate: 4px; } 90% { translate: 0; } }
 @keyframes m-caret { 0%, 45% { background-size: 2px 26px; } 55%, 100% { background-size: 0 26px; } }
 
 /* ───────── 11. Reduced motion ───────── */

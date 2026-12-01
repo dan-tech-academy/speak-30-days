@@ -139,6 +139,8 @@ export function DayTakes({ layout, heading, headingId, takes, journeyHref }: {
             {playingId === take.id && take.kind === "video" ? (
               // The browser's own controls play the take, as the previous player did.
               <video
+                key={mediaUrl(take.id, cleaned)}
+                className="m-show"
                 src={mediaUrl(take.id, cleaned)}
                 controls
                 autoPlay
@@ -150,6 +152,8 @@ export function DayTakes({ layout, heading, headingId, takes, journeyHref }: {
                 <CamFigure fit="meet" />
                 {playingId === take.id ? (
                   <audio
+                    key={mediaUrl(take.id, cleaned)}
+                    className="m-show"
                     src={mediaUrl(take.id, cleaned)}
                     controls
                     autoPlay
