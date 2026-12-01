@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { dateInTimezone, getDayAvailability } from "./progress";
 import { isPro } from "./entitlements";
 import { now } from "./clock";
-import { FREE_AI_RECORDINGS, FREE_QUOTA_BYTES, PRO_QUOTA_BYTES } from "./billing/plans";
+import { FREE_QUOTA_BYTES, PRO_QUOTA_BYTES } from "./billing/plans";
+import * as coachingUsage from "./coaching-usage";
 import type { BillingEnvironment } from "./billing/config";
 
 type MediaWorkflowBinding = {
@@ -58,49 +59,25 @@ export async function reserveAiCall(user: AppUser): Promise<boolean> {
   return row !== null;
 }
 
-export type CoachingReservation =
-  | { allowed: true; usageId: number | null; fresh: boolean }
-  | { allowed: false; usageId: null; fresh: false };
+export type { CoachingReservation } from "./coaching-usage";
 
-/**
- * AI analyses the account has used on recordings other than `recordingId` (all of them when omitted).
- * Rows from before analyses were bound to recordings have no recording and always count.
- */
-export async function freeAiUsage(userId: string, recordingId: string | null = null): Promise<number> {
-  const row = await appEnv().DB.prepare(
-    `SELECT COUNT(*) AS used FROM coaching_usage
-     WHERE user_id = ? AND (? IS NULL OR recording_id IS NULL OR recording_id <> ?)`,
-  ).bind(userId, recordingId, recordingId).first<{ used: number }>();
-  return row?.used ?? 0;
+// The free AI analysis rules live in lib/coaching-usage.ts; these bind them to the app's database and to
+// the server clock, which development can fix with DEV_NOW.
+
+export function freeAiUsage(userId: string, recordingId: string | null = null): Promise<number> {
+  return coachingUsage.freeAiUsage(appEnv().DB, userId, recordingId);
 }
 
-/**
- * Binds an AI analysis to a recording before any AI work starts. A free account may hold one binding for
- * life; asking again for the same recording reuses it, so an interrupted analysis can be retried. Pro
- * analyses are recorded too, so an account whose Pro lapses has already used its free analysis.
- */
-export async function reserveCoaching(user: AppUser, recordingId: string, at = now().getTime()): Promise<CoachingReservation> {
-  const db = appEnv().DB;
-  const existing = () => db.prepare("SELECT id FROM coaching_usage WHERE user_id = ? AND recording_id = ? LIMIT 1")
-    .bind(user.id, recordingId).first<{ id: number }>();
-  const held = await existing();
-  if (held) return { allowed: true, usageId: held.id, fresh: false };
-  const limit = isPro(user, at) ? Number.MAX_SAFE_INTEGER : FREE_AI_RECORDINGS;
-  const reserved = await db.prepare(
-    `INSERT INTO coaching_usage(user_id, created_at, recording_id)
-     SELECT ?, ?, ?
-     WHERE NOT EXISTS (SELECT 1 FROM coaching_usage WHERE user_id = ? AND recording_id = ?)
-       AND (SELECT COUNT(*) FROM coaching_usage WHERE user_id = ?) < ?
-     RETURNING id`,
-  ).bind(user.id, at, recordingId, user.id, recordingId, user.id, limit).first<{ id: number }>();
-  if (reserved) return { allowed: true, usageId: reserved.id, fresh: true };
-  const raced = await existing();
-  return raced ? { allowed: true, usageId: raced.id, fresh: false } : { allowed: false, usageId: null, fresh: false };
+export function reserveCoaching(user: AppUser, recordingId: string, at = now().getTime()): Promise<coachingUsage.CoachingReservation> {
+  return coachingUsage.reserveCoaching(appEnv().DB, user, recordingId, at);
 }
 
-/** Gives back an analysis that produced nothing (no audio, no speech) so another recording can use it. */
-export async function releaseCoaching(user: AppUser, usageId: number): Promise<void> {
-  await appEnv().DB.prepare("DELETE FROM coaching_usage WHERE id = ? AND user_id = ?").bind(usageId, user.id).run();
+export function releaseUnusedCoaching(user: AppUser, recordingId: string, attemptStartedAt: number): Promise<void> {
+  return coachingUsage.releaseUnusedCoaching(appEnv().DB, user.id, recordingId, attemptStartedAt);
+}
+
+export function keepCoachingBound(user: AppUser, recordingId: string): Promise<void> {
+  return coachingUsage.keepCoachingBound(appEnv().DB, user.id, recordingId, now().getTime());
 }
 
 export function json(data: unknown, status = 200): Response {

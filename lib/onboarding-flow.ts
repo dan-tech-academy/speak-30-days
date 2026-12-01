@@ -324,19 +324,9 @@ export function failureRedirect(flow: JourneyFlow, request: "profile" | "journey
 
 // ---------------------------------------------------------------- Sign-in
 
-/** A same-origin path from the `next` query, or null when it is missing or points elsewhere. */
-export function safeNextPath(value: string | null, origin: string): string | null {
-  if (!value || !value.startsWith("/") || value.startsWith("//")) return null;
-  try {
-    const url = new URL(value, origin);
-    if (url.origin !== origin) return null;
-    const path = `${url.pathname}${url.search}${url.hash}`;
-    // Dot segments collapse "/.//host" or "/x/..//host" into "//host", which a browser reads as another site.
-    return path.startsWith("//") || new URL(path, origin).origin !== origin ? null : path;
-  } catch {
-    return null;
-  }
-}
+// The `next` query's check lives in lib/safe-next-path.ts; it is offered here beside pathAfterSignIn,
+// which takes its result.
+export { safeNextPath } from "./safe-next-path";
 
 const PAYMENT_PATH = /^\/(pro|billing|pricing)(?=[/?#]|$)/;
 

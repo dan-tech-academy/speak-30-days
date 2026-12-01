@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from "react";
 import {
-  CODE_LENGTH, RESEND_SECONDS, enterDigits, pathAfterSignIn, refusedCode, refusedEmail, retryAfterSeconds, safeNextPath,
+  CODE_LENGTH, RESEND_SECONDS, enterDigits, pathAfterSignIn, refusedCode, refusedEmail, retryAfterSeconds,
   sendsAtOnce, type CodeRefusal, type EmailRefusal,
 } from "@/lib/onboarding-flow";
+import { safeNextPath } from "@/lib/safe-next-path";
 import { clearJourneyDraft } from "./onboarding-draft";
 import { byWidth, useWideLayout } from "./onboarding-layout";
 import { Brand } from "./ui/app-bar";

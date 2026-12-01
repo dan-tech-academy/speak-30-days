@@ -3,6 +3,7 @@
 import { appEnv, currentJourney, type AppUser } from "./server";
 import { reconcileWorkflowVersion } from "./media-workflow";
 import { buildPoints, compareMetrics, type ProgressRow } from "./progress-summary";
+import { apiRecording, type RecordingRow } from "./recording-api";
 
 export type PlanRow = { id: string; name: string; language: string; start_date: string; days: number; take_seconds: number };
 
@@ -12,35 +13,10 @@ export type PlanDay = {
   week_title: string;
   title: string;
   goal: string;
+  completed_at: number | null;
   completed_local_date: string | null;
   takes: number;
   has_script: boolean;
-};
-
-export type FeedbackSummary = {
-  status: "processing" | "ready" | "failed";
-  rate: number | null;
-  rate_unit: "wpm" | "cpm" | null;
-  target_rate: number | null;
-  filler_count: number | null;
-  script_coverage: number | null;
-};
-
-export type RecordingSummary = {
-  id: string;
-  plan_id: string;
-  day_number: number;
-  kind: "audio" | "video";
-  mime_type: string;
-  size_bytes: number;
-  duration_ms: number | null;
-  created_at: number;
-  cleaned: { status: string; size_bytes: number | null } | null;
-  feedback: FeedbackSummary | null;
-  media_available: boolean;
-  day_title: string | null;
-  plan_status: string;
-  plan_language: string;
 };
 
 /** The person's most recent running journey. */
@@ -53,7 +29,7 @@ export async function getActivePlan(userId: string): Promise<PlanRow | null> {
 
 export async function listPlanDays(planId: string, userId: string): Promise<PlanDay[]> {
   const rows = await appEnv().DB.prepare(
-    `SELECT d.day_number, d.week_number, d.week_title, d.title, d.goal, d.completed_local_date,
+    `SELECT d.day_number, d.week_number, d.week_title, d.title, d.goal, d.completed_at, d.completed_local_date,
        d.script IS NOT NULL AS has_script,
        (SELECT COUNT(*) FROM recordings r WHERE r.user_id = ? AND r.plan_id = d.plan_id
          AND r.day_number = d.day_number AND r.status = 'ready') AS takes
@@ -61,15 +37,6 @@ export async function listPlanDays(planId: string, userId: string): Promise<Plan
   ).bind(userId, planId).all<Omit<PlanDay, "has_script"> & { has_script: number }>();
   return rows.results.map((row) => ({ ...row, has_script: Boolean(row.has_script) }));
 }
-
-type RecordingRow = Omit<RecordingSummary, "cleaned" | "feedback" | "media_available"> & {
-  cleaned_id: string | null;
-  cleaned_status: string | null;
-  cleaned_size_bytes: number | null;
-  cleaned_updated_at: number | null;
-  feedback_status: FeedbackSummary["status"] | null;
-  feedback_metrics_json: string | null;
-};
 
 const RECORDING_SELECT = `SELECT r.id, r.plan_id, r.day_number, r.kind, r.mime_type, r.size_bytes, r.duration_ms, r.created_at,
     v.id AS cleaned_id, v.status AS cleaned_status, v.size_bytes AS cleaned_size_bytes,
@@ -82,57 +49,33 @@ const RECORDING_SELECT = `SELECT r.id, r.plan_id, r.day_number, r.kind, r.mime_t
    LEFT JOIN recording_versions v ON v.recording_id = r.id AND v.kind = 'cleaned'
    LEFT JOIN recording_feedback f ON f.recording_id = r.id`;
 
-function feedbackSummary(status: FeedbackSummary["status"] | null, metricsJson: string | null): FeedbackSummary | null {
-  if (!status) return null;
-  let metrics: { rate?: number; rate_unit?: "wpm" | "cpm"; target_rate?: number; filler_count?: number; script_coverage?: number } = {};
-  try { metrics = JSON.parse(metricsJson || "{}"); } catch { /* malformed metrics are omitted */ }
-  return {
-    status,
-    rate: metrics.rate ?? null,
-    rate_unit: metrics.rate_unit ?? null,
-    target_rate: metrics.target_rate ?? null,
-    filler_count: metrics.filler_count ?? null,
-    script_coverage: metrics.script_coverage ?? null,
-  };
-}
-
-async function toSummaries(rows: RecordingRow[], userId: string): Promise<RecordingSummary[]> {
-  const mediaAvailable = Boolean(appEnv().MEDIA_WORKFLOW);
+/** Settles clean-up versions still marked queued or processing against their media workflow. */
+async function reconcileCleaned(rows: RecordingRow[], userId: string): Promise<RecordingRow[]> {
   return Promise.all(rows.map(async (row) => {
-    let cleanedStatus = row.cleaned_status;
-    if (row.cleaned_id && typeof row.cleaned_updated_at === "number"
-      && (cleanedStatus === "queued" || cleanedStatus === "processing")) {
-      const version = await reconcileWorkflowVersion({
-        id: row.cleaned_id,
-        status: cleanedStatus,
-        updated_at: row.cleaned_updated_at,
-      }, userId);
-      cleanedStatus = version.status;
+    if (!row.cleaned_id || typeof row.cleaned_updated_at !== "number"
+      || (row.cleaned_status !== "queued" && row.cleaned_status !== "processing")) {
+      return row;
     }
-    return {
-      id: row.id,
-      plan_id: row.plan_id,
-      day_number: row.day_number,
-      kind: row.kind,
-      mime_type: row.mime_type,
-      size_bytes: row.size_bytes,
-      duration_ms: row.duration_ms,
-      created_at: row.created_at,
-      day_title: row.day_title,
-      plan_status: row.plan_status,
-      plan_language: row.plan_language,
-      media_available: mediaAvailable,
-      cleaned: cleanedStatus ? { status: cleanedStatus, size_bytes: row.cleaned_size_bytes } : null,
-      feedback: feedbackSummary(row.feedback_status, row.feedback_metrics_json),
-    };
+    const version = await reconcileWorkflowVersion({
+      id: row.cleaned_id,
+      status: row.cleaned_status,
+      updated_at: row.cleaned_updated_at,
+    }, userId);
+    return { ...row, cleaned_status: version.status };
   }));
 }
 
-export async function listRecordings(user: AppUser): Promise<RecordingSummary[]> {
+/**
+ * Ready recordings of every journey, or of one, newest first, in the response shape of the recordings and
+ * plan APIs (see `apiRecording`).
+ */
+export async function listApiRecordings(user: AppUser, planId: string | null = null) {
   const rows = await appEnv().DB.prepare(
-    `${RECORDING_SELECT} WHERE r.user_id = ? AND r.status = 'ready' ORDER BY r.created_at DESC`,
-  ).bind(user.id).all<RecordingRow>();
-  return toSummaries(rows.results, user.id);
+    `${RECORDING_SELECT} WHERE r.user_id = ? AND r.status = 'ready' AND (? IS NULL OR r.plan_id = ?)
+     ORDER BY r.created_at DESC`,
+  ).bind(user.id, planId, planId).all<RecordingRow>();
+  const mediaAvailable = Boolean(appEnv().MEDIA_WORKFLOW);
+  return (await reconcileCleaned(rows.results, user.id)).map((row) => apiRecording(row, mediaAvailable));
 }
 
 export async function loadProgress(user: AppUser) {
