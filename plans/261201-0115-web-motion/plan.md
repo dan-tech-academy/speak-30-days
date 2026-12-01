@@ -214,3 +214,15 @@ the way: the REC dot showed live while the camera opened, before the count; the 
 the recorder. Checked on the dev server at both sizes with Chromium's fake camera and microphone (the page's
 clock moved on to reach the take's length, a refused camera for the blocked board) and with reduced motion.
 Shipped by pushing to main, which the Deploy workflow publishes.
+
+## Review pass (2026-12-01)
+
+The owner asked for the same in Review ("làm tiếp hiệu ứng cho màn Review"). The take lands, then its "Not saved"
+chip drops in; the length fills its bar as its figure counts up, the target mark pops in and its time follows; the
+play button springs back in when the take pauses or ends (also on the day's takes), and the scrubber rolls the
+digit that changes; "Save this take" catches the light now and then; while the take saves, the phone's dock eases
+to its new height (`useHeightGlide`), so the take grows into the room instead of jumping 30 px; a save that went
+through turns the button green with "Saved" and a drawn check while the take's page loads (new `saved` state in
+the recorder, no added wait); a save that did not go through shakes its sign once. Checked on the dev server at
+both sizes with Chromium's fake camera and the saves answered by the test (saved, failed, storage full). Shipped
+by pushing to main, which the Deploy workflow publishes.
