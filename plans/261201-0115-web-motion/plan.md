@@ -71,3 +71,27 @@ the scrim still, and a closing one leaves a copy that fades and removes itself; 
 and back; the switch knob slides; Prep breathes while its script is written and shows the error line with
 Try again when writing fails; with reduced motion, dialogs open in 1 ms and leave no copy; no console errors
 beyond the offline AI's 503s.
+
+## Deploy (2026-12-01)
+
+The owner asked to deploy and to deploy every push to main from now on ("deploy lên 30s.dantech.app đi, cho
+tự động, push lên master / main là tự deploy").
+
+- **Merge.** Main's PR #9 (five fixes from 2026-11-29 that this branch lacked) is merged onto the journeys
+  model; 537 tests pass.
+- **Automatic deploy.** `.github/workflows/deploy.yml` deploys every push to main. It needs the repository
+  secret `CLOUDFLARE_API_TOKEN`, which this session cannot set (the proxy refuses the Actions secrets API);
+  README, "Deploy", says how to create it.
+- **This deploy, by hand from the session.**
+  - D1: no migration was pending.
+  - App: version `c428d62b-9ec1-4f9d-84b6-142677f23605` serves both addresses with its nine secrets;
+    the version before is `1a4c8b6e-88a5-42a0-b69c-67aa53186cee`.
+  - Reminder worker: version `89d57400-13b4-404e-aa69-ce5dadd46ef7`; the version before is
+    `b6ea80b1-25d9-473c-b85c-7a267fb97ce3`.
+  - Assets went up as last time: staged in a temporary R2 bucket (deleted), uploaded under the CLI's hashes
+    from the Cloudflare MCP sandbox, then `vinext-cloudflare deploy --skip-build`. The cf and wrangler CLIs
+    reach the API through the session's proxy only with `NODE_USE_ENV_PROXY=1`. The sandbox reads a JSON
+    object back as data, so `vinext-client-entry-manifest.json` went up re-serialised; vinext skips that
+    build file and never serves it.
+  - Checks: `/`, `/login` and `/pricing` answer 200, `/today` sends a visitor to sign in, an unknown page
+    answers 404, the CSS and two JS chunks match the build byte for byte and carry their types.
