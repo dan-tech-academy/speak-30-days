@@ -5,13 +5,14 @@ import { createContext, Fragment, useCallback, useContext, useEffect, useRef, us
 import type { BillingPlan } from "@/lib/billing/plans";
 import { ErrorLine } from "./ui/error-line";
 import { CheckIcon, CopyIcon } from "./ui/icons";
+import { Celebrate } from "./celebrate";
 import { signInAndReturn } from "./pro-billing";
 import { asOrder, orderExit, type VietQrOrder } from "./vietqr-order";
 
 // The old billing page checked a pending order this often.
 const ORDER_POLL_MS = 5_000;
-// How long "Paid" shows before Me opens.
-const PAID_MS = 900;
+// How long "Paid" shows, with its burst of confetti, before Me opens.
+const PAID_MS = 2200;
 // How long Copy says "Copied" once the note is on the clipboard.
 const COPIED_MS = 1_600;
 
@@ -167,18 +168,20 @@ export function VietQrPayment({ plan, children }: { plan: BillingPlan; children:
  * failure, it holds VietQRError's crossed-out code.
  */
 export function VietQrCode() {
-  const { order, failures } = useVietQr();
+  const { order, failures, paid } = useVietQr();
   // The code's image has loaded, or could not load; either way the placeholder has done its part.
   const [drawn, setDrawn] = useState(false);
   const failed = !order && failures > 0;
   return (
-    <div className="vq-code" role="img" aria-label={failed ? "No VietQR code" : "VietQR code"}>
+    // While the transfer is awaited, the tile glows softly around the code; the code itself stays still,
+    // so a banking app scans it as well as ever.
+    <div className={order && drawn && !paid ? "vq-code is-waiting" : "vq-code"} role="img" aria-label={failed ? "No VietQR code" : "VietQR code"}>
       {order && (
         // The code is drawn by img.vietqr.io; the tile around it carries its name.
         <img
           src={order.qr_url}
           alt=""
-          className={drawn ? "m-in" : undefined}
+          className={drawn ? "m-qr" : undefined}
           style={drawn ? CODE_IMAGE : CODE_IMAGE_LOADING}
           onLoad={() => setDrawn(true)}
           onError={() => setDrawn(true)}
@@ -244,7 +247,7 @@ export function VietQrNote({ size }: { size: "phone" | "desk" }) {
       </div>
       <button className="btn btn-line btn-sm" type="button" onClick={() => void copyNote()}>
         {copied ? <CheckIcon className="is-s" /> : <CopyIcon className="is-s" />}
-        {copied ? "Copied" : "Copy"}
+        <span key={copied ? "copied" : "copy"} className="m-roll">{copied ? "Copied" : "Copy"}</span>
       </button>
     </section>
   );
@@ -261,13 +264,14 @@ export function VietQrStatus({ size }: { size: "phone" | "desk" }) {
     <div className="row" style={size === "desk" ? DESK_STATUS : PHONE_STATUS} role="status">
       {paid ? (
         <Fragment key="paid">
-          <CheckIcon className="m-in" style={PAID_CHECK} />
+          <CheckIcon className="m-in m-check" style={PAID_CHECK} />
           <p className="strong m-in">Paid</p>
+          <Celebrate />
         </Fragment>
       ) : (
         <Fragment key="waiting">
           <span className="vq-dot"></span>
-          <p className="strong">Waiting for payment</p>
+          <p className="strong m-glow">Waiting for payment</p>
         </Fragment>
       )}
     </div>

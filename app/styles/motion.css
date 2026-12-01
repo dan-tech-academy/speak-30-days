@@ -319,6 +319,31 @@
 /* A label whose words change with a choice rolls the new one in. */
 .s30 .m-roll { display: inline-block; animation: m-digit .4s var(--m-out); }
 
+/* ───────── 9f. Me, Pro, VietQR ───────── */
+/* The member's initial springs into its circle; the profile's lines follow one another in. */
+.s30 .avatar { animation: m-avatar .6s var(--m-spring) .1s backwards; }
+.s30 main .me-kv { animation: m-item .55s var(--m-out) .12s backwards; }
+.s30 main .me-kv:nth-child(2) { animation-delay: .18s; }
+.s30 main .me-kv:nth-child(n+3) { animation-delay: .24s; }
+/* Free and Pro compared: the rows come in one after another, and the Pro column answers each a beat later. */
+.s30 .pr-cmp tbody > tr > * { animation: m-fade .5s ease .1s backwards; }
+.s30 .pr-cmp tbody > tr > td.is-pro { animation: m-pro-cell .55s var(--m-spring) .2s backwards; }
+.s30 .pr-cmp tbody > tr:nth-child(2) > * { animation-delay: .15s; }
+.s30 .pr-cmp tbody > tr:nth-child(2) > td.is-pro { animation-delay: .25s; }
+.s30 .pr-cmp tbody > tr:nth-child(3) > * { animation-delay: .2s; }
+.s30 .pr-cmp tbody > tr:nth-child(3) > td.is-pro { animation-delay: .3s; }
+.s30 .pr-cmp tbody > tr:nth-child(4) > * { animation-delay: .25s; }
+.s30 .pr-cmp tbody > tr:nth-child(4) > td.is-pro { animation-delay: .35s; }
+.s30 .pr-cmp tbody > tr:nth-child(5) > * { animation-delay: .3s; }
+.s30 .pr-cmp tbody > tr:nth-child(5) > td.is-pro { animation-delay: .4s; }
+.s30 .pr-cmp tbody > tr:nth-child(n+6) > * { animation-delay: .35s; }
+.s30 .pr-cmp tbody > tr:nth-child(n+6) > td.is-pro { animation-delay: .45s; }
+/* The saving springs when the yearly period is chosen. */
+.s30 .seg > .is-on .chip-accent { animation: m-select .5s var(--m-spring); }
+/* The VietQR code prints in from the top; while the transfer is awaited its tile glows softly. */
+.s30 .m-qr { animation: m-qr .9s var(--m-out) both; }
+.s30 .vq-code.is-waiting { animation: m-await 2.6s ease-in-out .9s infinite; }
+
 /* ───────── 10. Keyframes ───────── */
 @keyframes m-fade { from { opacity: 0; } }
 @keyframes m-fade-in { from { opacity: 0; } to { opacity: 1; } }
@@ -363,6 +388,10 @@
 @keyframes m-shake { 0%, 100% { translate: 0; } 15% { translate: -10px; } 30% { translate: 9px; } 45% { translate: -7px; } 60% { translate: 5px; } 75% { translate: -3px; } }
 @keyframes m-shake-again { 0%, 100% { translate: 0; } 15% { translate: -10px; } 30% { translate: 9px; } 45% { translate: -7px; } 60% { translate: 5px; } 75% { translate: -3px; } }
 @keyframes m-select { 0% { scale: 1; } 35% { scale: 1.22; } 100% { scale: 1; } }
+@keyframes m-avatar { from { opacity: 0; scale: .4; } }
+@keyframes m-pro-cell { from { opacity: 0; scale: .8; } }
+@keyframes m-qr { from { opacity: .3; clip-path: inset(0 0 100% 0); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
+@keyframes m-await { 0%, 100% { box-shadow: var(--shadow-1); } 50% { box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 12%, transparent), 0 16px 44px color-mix(in srgb, var(--accent) 26%, transparent); } }
 @keyframes m-caret { 0%, 45% { background-size: 2px 26px; } 55%, 100% { background-size: 0 26px; } }
 
 /* ───────── 11. Reduced motion ───────── */
