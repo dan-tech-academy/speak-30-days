@@ -1,0 +1,67 @@
+# Every push to main goes live: pending database migrations first, then the app at 30s.dantech.app
+# (and workers.dev, where the payment webhooks point), then the reminder worker, then a check that the
+# site answers. The runner reaches the Cloudflare API directly, so `npm run deploy` uploads the static
+# assets itself. It needs the repository secret CLOUDFLARE_API_TOKEN (see README, "Deploy").
+name: Deploy
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+# One deploy at a time; a newer push waits for the one under way instead of cancelling it mid-upload.
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: 6f23d177fcdb5209dfeb68a687ed306d
+      # The production D1 database (cloudflare.config.ts).
+      D1_DATABASE_ID: f8a34a5f-636f-4873-bd06-c75fb10e75a5
+    steps:
+      - name: Check the deploy token
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Add the repository secret CLOUDFLARE_API_TOKEN (Settings, Secrets and variables, Actions), then run this workflow again."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Test
+        run: npx vitest run
+
+      # Only the migrations not yet applied run. D1 Time Travel restores the database to any minute of
+      # the last 30 days if one goes wrong (README, "Deploy").
+      - name: Apply pending database migrations
+        run: npx cf d1 migrations apply "$D1_DATABASE_ID"
+
+      - name: Build and deploy the app
+        run: npm run deploy
+
+      - name: Deploy the reminder worker
+        run: npx --yes wrangler@4 deploy -c reminders/wrangler.jsonc
+
+      - name: Check the site answers
+        run: |
+          for path in / /login /pricing; do
+            status=$(curl -s -o /dev/null -w "%{http_code}" --retry 3 --retry-delay 5 "https://30s.dantech.app$path")
+            echo "$path $status"
+            [ "$status" = "200" ] || exit 1
+          done

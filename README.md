@@ -80,7 +80,11 @@ npm run build
 
 ## Deploy
 
-Authenticate with `npx cf auth login`, then create the production resources once:
+Every push to `main` deploys by itself (`.github/workflows/deploy.yml`): the tests run, pending D1 migrations apply, the app is built and published at `https://30s.dantech.app`, the reminder worker is published, and the run checks that `/`, `/login` and `/pricing` answer 200. A failed step stops the run before anything after it goes live. The workflow can also be started by hand from the Actions tab ("Run workflow").
+
+The workflow needs one repository secret, `CLOUDFLARE_API_TOKEN` (GitHub: Settings, Secrets and variables, Actions). Create it in the Cloudflare dashboard (My Profile, API Tokens) from the "Edit Cloudflare Workers" template, add the account permission "D1: Edit", and limit its zone resources to `dantech.app`. If a run stops on a permission, Cloudflare's error names the one to add.
+
+To deploy by hand, authenticate with `npx cf auth login`, then create the production resources once:
 
 ```sh
 npx cf d1 create --name speak-30-days
