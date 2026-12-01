@@ -634,6 +634,7 @@ export function Recorder({
     prompter: renderPrompter(script, scriptTokens, highlighting ? voiceFollow.cursor : null, withRefs ? tokenRefs : null),
     stream: liveStream,
     onStop: stopRecording,
+    recording: phase === "recording",
     stopping,
     countdown,
     alert,
