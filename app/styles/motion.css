@@ -482,6 +482,28 @@
 .s30 .fr-bar-fill { animation: m-fill .9s var(--m-out) .1s backwards; }
 .s30 .fr-bar-target { animation: m-pop .45s var(--m-spring) .45s backwards; }
 
+/* ───────── 9m. The day ───────── */
+/* The take opened (9g) brings its line, figures, coach's note and actions in one after another, its figures
+   popping one by one; the coach's words come into focus (RevealText). */
+.s30 article[data-take-id] > .stack > * { animation: m-item .5s var(--m-out) .2s backwards; }
+.s30 article[data-take-id] > .stack > :nth-child(2) { animation-delay: .26s; }
+.s30 article[data-take-id] > .stack > :nth-child(3) { animation-delay: .32s; }
+.s30 article[data-take-id] > .stack > :nth-child(n+4) { animation-delay: .38s; }
+.s30 article[data-take-id] .row.wrap > .chip { animation: m-pop .45s var(--m-spring) .3s backwards; }
+.s30 article[data-take-id] .row.wrap > .chip:nth-child(2) { animation-delay: .36s; }
+.s30 article[data-take-id] .row.wrap > .chip:nth-child(n+3) { animation-delay: .42s; }
+/* "Clean up" sparkles now and then; while a take is cleaned, a soft light runs across its picture. */
+.s30 .cu-glass > svg > path { transform-box: fill-box; transform-origin: center; animation: m-twinkle 3.2s ease-in-out 1s infinite; }
+.s30 .cu-glass > svg > path:last-child { animation-delay: 1.3s; }
+.s30 .cam:has(> [role="status"] > .tally.is-live)::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgb(255 255 255 / .14) 50%, transparent 70%); translate: -100% 0; pointer-events: none; animation: m-sweep 1.8s ease-in-out infinite; }
+/* Download nudges its arrow into the tray as the file leaves. */
+.s30 [data-downloading] > svg { animation: m-dl .6s var(--m-ease); }
+/* The script comes into focus paragraph by paragraph as its fold opens (on a large screen it is open). */
+.s30 .fold[open] > .fold-body.script > p { animation: m-para .6s var(--m-out) .1s backwards; }
+.s30 .fold[open] > .fold-body.script > p:nth-child(2) { animation-delay: .17s; }
+.s30 .fold[open] > .fold-body.script > p:nth-child(3) { animation-delay: .24s; }
+.s30 .fold[open] > .fold-body.script > p:nth-child(n+4) { animation-delay: .31s; }
+
 /* ───────── 10. Keyframes ───────── */
 @keyframes m-fade { from { opacity: 0; } }
 @keyframes m-fade-in { from { opacity: 0; } to { opacity: 1; } }
@@ -540,6 +562,8 @@
 @keyframes m-full { 25% { box-shadow: 0 0 16px 3px rgb(255 255 255 / .6); } }
 @keyframes m-play { from { opacity: 0; scale: .6; } }
 @keyframes m-alert { 0%, 100% { rotate: 0deg; } 20% { rotate: -14deg; } 40% { rotate: 11deg; } 60% { rotate: -7deg; } 80% { rotate: 3deg; } }
+@keyframes m-twinkle { 0%, 70%, 100% { scale: 1; opacity: 1; } 80% { scale: 1.35; opacity: .7; } 90% { scale: .9; opacity: 1; } }
+@keyframes m-dl { 35% { translate: 0 3px; } 70% { translate: 0 -1px; } }
 @keyframes m-light { to { translate: 55% 45%; } }
 @keyframes m-ring { 0%, 100% { rotate: 0deg; } 12% { rotate: 18deg; } 30% { rotate: -14deg; } 48% { rotate: 9deg; } 66% { rotate: -5deg; } 84% { rotate: 2deg; } }
 @keyframes m-nudge { 0%, 70%, 100% { translate: 0; } 80% { translate: 4px; } 90% { translate: 0; } }

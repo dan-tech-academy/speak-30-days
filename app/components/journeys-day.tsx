@@ -2,6 +2,7 @@ import Link from "./ui/link";
 import type { DayView } from "@/lib/journeys";
 import { formatDateTime, formatDuration, rateUnitLabel, withLabel } from "@/lib/format";
 import { ChevronLeftIcon } from "./ui/icons";
+import { RevealText } from "./reveal-text";
 import { Fold } from "./ui/fold";
 import { SessionBar } from "./ui/session-bar";
 import { DayTakes, type DayTakeItem } from "./journeys-day-takes";
@@ -53,7 +54,7 @@ export function DayDetailScreen({ view }: { view: DayView }) {
         <SessionBar backHref={back} backLabel="Journey" label={dayLabel} />
 
         <main className="screen" style={{ "--gap": "24px", paddingTop: "14px" }}>
-          <h1 className="display d-l">{day.title}</h1>
+          <h1 className="display d-l"><RevealText text={day.title} /></h1>
 
           <DayTakes layout="phone" heading={heading} headingId="takes-title" takes={takes} journeyHref={back} />
 
@@ -75,7 +76,7 @@ export function DayDetailScreen({ view }: { view: DayView }) {
 
           <main className="a-main stack" style={{ "--gap": "24px" }}>
             <div className="ddd-head">
-              <h1 className="display ddd-title">{day.title}</h1>
+              <h1 className="display ddd-title"><RevealText text={day.title} /></h1>
               <Link className="btn btn-line btn-lg" href={record}>Record another take</Link>
             </div>
 

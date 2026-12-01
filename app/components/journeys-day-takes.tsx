@@ -7,6 +7,7 @@ import { useConfirm } from "./confirm-dialog";
 import { ChevronDownIcon, DownloadIcon, PlayIcon } from "./ui/icons";
 import { collapseAway } from "./motion";
 import { CamFigure } from "./journeys-cam";
+import { RevealText } from "./reveal-text";
 import { CleanupControl, CleanupError, useCleanedCopy } from "./journeys-day-cleanup";
 
 /** One take of a day, with its text formatted on the server in the person's time zone. */
@@ -185,10 +186,20 @@ export function DayTakes({ layout, heading, headingId, takes, journeyHref }: {
                 {take.chips.map((chip) => <span key={chip} className="chip">{chip}</span>)}
               </div>
             )}
-            {take.coach && <p className="card is-inset strong" style={{ padding: "12px 14px" }}>{take.coach}</p>}
+            {take.coach && <p className="card is-inset strong" style={{ padding: "12px 14px" }}><RevealText text={take.coach} /></p>}
             <div className="row dd-acts" style={{ "--gap": "4px" }}>
               <Link className="btn btn-line btn-sm" href={take.feedbackHref}>See feedback</Link>
-              <button className="btn btn-quiet btn-sm" type="button" onClick={() => download(take.id, cleaned)}>
+              <button
+                className="btn btn-quiet btn-sm"
+                type="button"
+                onClick={(event) => {
+                  // The arrow nudges into its tray, as the file leaves without the page moving.
+                  const button = event.currentTarget;
+                  button.dataset.downloading = "";
+                  window.setTimeout(() => delete button.dataset.downloading, 700);
+                  download(take.id, cleaned);
+                }}
+              >
                 <DownloadIcon className="is-s" />Download
               </button>
               <button
