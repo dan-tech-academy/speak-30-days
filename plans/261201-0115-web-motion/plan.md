@@ -116,3 +116,14 @@ a new script comes in by paragraph; the AI coach's writing shimmers; a save fill
 tone instead of the disabled dim); a day done draws its check; the ways to Pro catch the light; a finished
 journey gets a short burst of confetti. Deployed by hand as version `51f8526b-d7d8-453b-8815-c03965577711`
 (before it, `a2d776fd-5e92-40ff-8139-9d199170cdda`).
+
+## Studio, Review and Feedback pass (2026-12-01)
+
+The owner asked for the same in the three session screens ("làm tiếp hiệu ứng cho Studio, Review và Feedback").
+Added: a count of three drawn large on the camera before each take, including retakes (a change to the flow:
+recording now starts three seconds after the camera opens; the REC dot waits for the take); the clock rolls
+the digit that changes; the teleprompter's last line fades at the window's edge; mirroring flips the text over;
+the take lands on Review and its save swaps in; on Feedback the coach's words come into focus one after
+another, the moments follow one another in and the pace gauge's target band opens. Checked in Chromium with
+its fake camera and microphone: count 3, 2, 1, then recording, stop, Review, and a ready Feedback. Deployed by
+hand as version `8b53094e-c74d-40a1-8e00-c204b0fc95d9` (before it, `51f8526b-d7d8-453b-8815-c03965577711`).
