@@ -1,0 +1,194 @@
+/* 30speaks.app — motion for the web.
+   kit.css, web.css and screens/ stay byte-for-byte copies of the canvas, whose kit draws still frames and
+   moves only the sliding segment and the swapped values. This layer adds the motion a real app needs
+   (owner, 2026-12-01): smooth and light, so a person always sees that the app answers and is working.
+   One set of durations and curves; nothing draws a border, a ring or a hairline; states are told apart by
+   tone, scale and opacity; everything stands still under prefers-reduced-motion. */
+
+/* ───────── 1. Tokens ───────── */
+:root {
+  --m-fast: .16s;                                   /* a press, a hover tone */
+  --m-base: .24s;                                   /* fades and colour changes */
+  --m-slow: .38s;                                   /* sheets, folds, knobs, pages */
+  --m-ease: cubic-bezier(.2, .8, .2, 1);            /* quick start, soft landing: the kit's swap */
+  --m-spring: cubic-bezier(.3, .7, .2, 1);          /* the kit's segment thumb */
+  --m-sheet: cubic-bezier(.32, .72, 0, 1);          /* a sheet rising from the bottom */
+  /* The activity indicator: eight rounded petals fading round the clock, drawn in the control's own colour */
+  --m-spinner: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg stroke='%23000' stroke-width='2.4' stroke-linecap='round'%3E%3Cpath d='M12 2.8v4.4'/%3E%3Cpath d='M12 2.8v4.4' transform='rotate(45 12 12)' opacity='.12'/%3E%3Cpath d='M12 2.8v4.4' transform='rotate(90 12 12)' opacity='.2'/%3E%3Cpath d='M12 2.8v4.4' transform='rotate(135 12 12)' opacity='.3'/%3E%3Cpath d='M12 2.8v4.4' transform='rotate(180 12 12)' opacity='.44'/%3E%3Cpath d='M12 2.8v4.4' transform='rotate(225 12 12)' opacity='.58'/%3E%3Cpath d='M12 2.8v4.4' transform='rotate(270 12 12)' opacity='.72'/%3E%3Cpath d='M12 2.8v4.4' transform='rotate(315 12 12)' opacity='.86'/%3E%3C/g%3E%3C/svg%3E");
+}
+
+/* ───────── 2. Press and hover ───────── */
+/* Everything a person can press eases its tone and scale. */
+.s30 :is(.btn, a.chip, button.chip, .option, .scale > *, .seg > :not(.seg-thumb), .w-tab, .tab, .a-tabs a, .moment, a.cell, .jr-day, .jl-open, [class$="-take"], .list > :is(a, button), .playbtn, .recbtn, .link, .brand, .w-nav-links a, .w-footer a, .fold > summary) {
+  transition: scale var(--m-fast) var(--m-ease), filter var(--m-fast) var(--m-ease), opacity var(--m-fast) var(--m-ease), background-color var(--m-base) var(--m-ease), color var(--m-base) var(--m-ease), box-shadow var(--m-base) var(--m-ease);
+}
+.s30 .seg.is-slide > :not(.seg-thumb) { transition: color .2s ease, scale var(--m-fast) var(--m-ease), filter var(--m-fast) var(--m-ease); }
+
+/* A press sinks the control a little and deepens its tone, as a finger on glass. The individual scale and
+   translate properties compose with any transform a screen already uses to place an element. */
+.s30 :is(.btn-air, .btn-ink, .btn-line, a.chip, button.chip, .playbtn, .recbtn, a.cell, .scale > *, .seg > :is(a, button), .w-tab, .tab, .a-tabs a):active { scale: .96; }
+.s30 :is(.option, .moment, .jr-day, [class$="-take"], .list > :is(a, button)):active { scale: .985; }
+.s30 .btn-air:active { background-color: color-mix(in srgb, var(--accent) 84%, #000); }
+.s30 .btn-ink:active { background-color: color-mix(in srgb, var(--ink) 78%, var(--bg)); }
+.s30 :is(.btn-line, a.chip:not(.chip-ink, .chip-accent, .chip-signal, .chip-over), button.chip:not(.chip-ink, .chip-accent, .chip-signal, .chip-over)):active { background-color: color-mix(in srgb, var(--track), var(--ink) 9%); }
+.s30 :is(.option, .moment, a.cell, .jr-day, [class$="-take"], .list > :is(a, button), .scale > *):active { filter: brightness(.93); }
+.s30.is-studio :is(.option, .moment, .scale > *):active, .s30 .is-studio :is(.option, .moment, .scale > *):active { filter: brightness(1.25); }
+.s30 :is(.btn-quiet, .link, .brand, .jl-open, .w-nav-links a, .w-footer a, .fold > summary):active { opacity: .5; }
+.s30 .btn:not(.btn-air, .btn-ink, .btn-line, .btn-quiet):active { opacity: .6; }
+
+@media (hover: hover) and (pointer: fine) {
+  .s30 .btn-air:hover { background-color: color-mix(in srgb, var(--accent) 90%, #000); }
+  .s30 .btn-ink:hover { background-color: color-mix(in srgb, var(--ink) 86%, var(--bg)); }
+  .s30 :is(.btn-line, a.chip:not(.chip-ink, .chip-accent, .chip-signal, .chip-over), button.chip:not(.chip-ink, .chip-accent, .chip-signal, .chip-over)):hover { background-color: color-mix(in srgb, var(--track), var(--ink) 5%); }
+  .s30 :is(.btn-quiet, .link, .brand, .jl-open, .w-nav-links a, .w-footer a, .fold > summary):hover { opacity: .72; }
+  .s30 .btn:not(.btn-air, .btn-ink, .btn-line, .btn-quiet):hover { opacity: .78; }
+  .s30 :is(.option, .moment, a.cell, .jr-day, [class$="-take"], .list > :is(a, button), .scale > :not(.is-on)):hover { filter: brightness(.97); }
+  .s30.is-studio :is(.option, .moment, .scale > :not(.is-on)):hover, .s30 .is-studio :is(.option, .moment, .scale > :not(.is-on)):hover { filter: brightness(1.15); }
+  .s30 :is(.seg > :is(a, button):not(.is-on), .tab:not(.is-active), .a-tabs a:not(.is-active)):hover { color: var(--ink); }
+  .s30 .w-tab:not(.is-on):hover { background-color: color-mix(in srgb, var(--surface), var(--ink) 5%); }
+  .s30 :is(.playbtn, .recbtn):hover { scale: 1.04; }
+}
+
+/* ───────── 3. Disabled, busy and on the way ───────── */
+/* A control that cannot be used yet looks it. A busy control (aria-busy) and a link whose page is on its
+   way (data-pending, set by the app's Link) keep their size and show the activity indicator instead of the
+   label; the indicator waits a moment, so a quick answer shows only the press. */
+.s30 :is(.btn-air, .btn-ink, .btn-line):is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) { opacity: .42; }
+.s30 :is(.btn, .chip, .option, .scale > *, .seg > *, .moment):is(:disabled, [aria-disabled="true"]) { cursor: default; }
+.s30 :is(.btn, .chip, .option, .scale > *, .seg > *, .moment):is(:disabled, [aria-disabled="true"]):active { scale: none; filter: none; }
+
+:where(.s30 :is(.btn, .chip):is([aria-busy="true"], [data-pending])) { position: relative; }
+.s30 :is(.btn, .chip):is([aria-busy="true"], [data-pending]) { cursor: default; animation: m-label-out var(--m-fast) ease .12s both; }
+.s30 :is(.btn, .chip):is([aria-busy="true"], [data-pending]) > * { animation: m-fade-out var(--m-fast) ease .12s both; }
+.s30 :is(.btn, .chip):is([aria-busy="true"], [data-pending])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 20px;
+  height: 20px;
+  margin: auto;
+  background: currentColor;
+  -webkit-mask: var(--m-spinner) center / contain no-repeat;
+  mask: var(--m-spinner) center / contain no-repeat;
+  animation: m-spin .8s steps(8, end) infinite, m-fade-in var(--m-fast) ease .12s both;
+}
+.s30 .chip:is([aria-busy="true"], [data-pending])::after { width: 14px; height: 14px; }
+/* A link that is not a button keeps the look of its press until the next page is in. */
+.s30 :is(.option, .moment, a.cell, .jr-day, [class$="-take"], .list > a)[data-pending] { filter: brightness(.94); }
+.s30 :is(.link, .jl-open, .brand, .w-nav-links a, .w-footer a)[data-pending] { opacity: .55; }
+.s30 :is(.tab, .a-tabs a)[data-pending] { background-color: var(--track); color: var(--accent-text); }
+.s30 .seg > a[data-pending] { color: var(--ink); }
+
+/* A soft placeholder where content is on its way, breathing instead of shimmering. */
+.s30 .m-skel { display: block; height: 14px; border-radius: 7px; background: var(--track); animation: m-breathe 1.6s ease-in-out infinite; }
+.s30 .m-skel + .m-skel { margin-top: 14px; }
+
+/* ───────── 4. Choices ───────── */
+/* Segmented controls with two equal options slide like the kit's "is-2-3" and "is-3". */
+.s30 .seg.is-slide.is-2 { --gaps: 1; --span: .5; }
+.s30 .seg.is-slide.is-2.at-0 { --start: 0; --i: 0; }
+.s30 .seg.is-slide.is-2.at-1 { --start: .5; --i: 1; }
+
+/* The switch's knob slides instead of jumping across. */
+.s30 .switch { transition: background-color var(--m-base) var(--m-ease); }
+.s30 .switch.is-on { justify-content: flex-start; }
+.s30 .switch::after { transition: translate var(--m-slow) var(--m-spring); }
+.s30 .switch.is-on::after { translate: 20px; }
+
+/* A chosen option fills its circle and the check settles in. */
+.s30 .option .box { transition: background-color var(--m-base) var(--m-ease), color var(--m-base) var(--m-ease); }
+.s30 .option .box .ic { opacity: 0; scale: .4; transition: scale var(--m-slow) var(--m-spring), opacity var(--m-fast) ease; }
+.s30 .option.is-on .box .ic { opacity: 1; scale: none; }
+
+/* The fold's chevron turns as the fold opens (the body's height is eased in motion-runtime.tsx). */
+.s30 .fold > summary > .ic:last-child { transition: transform var(--m-slow) var(--m-ease); }
+
+/* ───────── 5. Dialogs ───────── */
+/* The scrim fades; a bottom sheet rises, a centred dialog settles from slightly smaller. Leaving plays the
+   same in reverse on a copy (ui/dialog.tsx). A dialog that replaces another keeps the scrim still. */
+.s30 .confirm { animation: m-scrim var(--m-base) ease both, m-hold var(--m-slow) both; }
+.s30 .confirm > .confirm-tile { animation: m-sheet var(--m-slow) var(--m-sheet) both; }
+.s30 .confirm.is-center > .confirm-tile { animation-name: m-zoom; animation-timing-function: var(--m-ease); }
+.s30 .confirm.is-chained { animation: none; }
+.s30 .confirm.is-leaving { pointer-events: none; animation: m-scrim .22s ease reverse both; }
+.s30 .confirm.is-leaving > .confirm-tile { animation: m-sheet .22s var(--m-ease) reverse both; }
+.s30 .confirm.is-center.is-leaving > .confirm-tile { animation-name: m-zoom; }
+.s30 .confirm.is-leaving.is-chained { background: transparent; animation: none; }
+/* While a sheet rises it reaches below the scrim's edge; the scrim does not scroll for that moment. */
+@keyframes m-hold { from, to { overflow-y: hidden; } }
+/* The leaving copy only fades: what was inside it does not replay its own entrance. */
+.s30 .confirm.is-leaving .confirm-tile * { animation: none !important; transition: none !important; }
+
+/* ───────── 6. Content that arrives ───────── */
+/* An error or a status line rises into place; so does any block marked m-in (m-in-2, m-in-3 follow it). */
+.s30 :is([role="alert"], [role="status"]):not(.sr-only, .confirm) { animation: m-rise var(--m-slow) var(--m-ease) both; }
+.s30 .m-in { animation: m-rise var(--m-slow) var(--m-ease) both; }
+.s30 .m-in-2 { animation: m-rise var(--m-slow) var(--m-ease) .07s both; }
+.s30 .m-in-3 { animation: m-rise var(--m-slow) var(--m-ease) .14s both; }
+.s30 .m-in-4 { animation: m-rise var(--m-slow) var(--m-ease) .21s both; }
+/* A picture that appears in place, such as the live camera, only fades; so does a play button when a take
+   pauses. */
+.s30 .m-show { animation: m-fade var(--m-slow) ease both; }
+.s30 .over.playbtn { animation: m-fade var(--m-base) ease both; }
+
+/* ───────── 7. Progress ───────── */
+/* Bars fill in as they appear, then follow their value smoothly between the once-a-second updates. */
+.s30 .meter > i { transition: width 1s linear; animation: m-fill .8s var(--m-ease); }
+.s30 .fr-bar-fill { animation: m-fill .8s var(--m-ease); }
+.s30 .tl-played { transition: width .25s linear; }
+.s30 .gauge-dot { animation: m-pop .5s var(--m-ease) .2s both; }
+/* The step in progress fills as its screen opens. */
+.s30 .rundown li.is-now::before { background: linear-gradient(var(--accent), var(--accent)) 0 0 / 100% 100% no-repeat var(--track); animation: m-step .7s var(--m-ease) .1s both; }
+/* Charts draw their line, grow their bars and set their points. */
+.s30 .ch-line.m-draw { stroke-dasharray: 1; animation: m-draw .9s var(--m-ease) .1s both; }
+.s30 .ch-bar { transform-box: fill-box; transform-origin: 50% 100%; animation: m-grow-y .6s var(--m-ease) both; }
+.s30 .ch-dot { transform-box: fill-box; transform-origin: center; animation: m-pop .4s var(--m-ease) .55s both; }
+.s30 .ch-target { animation: m-fade var(--m-slow) ease both; }
+
+/* ───────── 8. Live ───────── */
+/* The recording dot, the clean-up dot and the payment dot breathe while their work goes on. */
+.s30 .tally.is-live, .s30 .vq-dot { animation: m-breathe 1.6s ease-in-out infinite; }
+/* The record button's red core turns into the stop square and back. */
+.s30 .recbtn::after { transition: width var(--m-slow) var(--m-spring), height var(--m-slow) var(--m-spring), border-radius var(--m-slow) var(--m-spring); }
+/* The word being read lights up instead of jumping. */
+.s30 .prompter .now { animation: m-word var(--m-base) var(--m-ease); }
+/* The drawn caret of the code box blinks while the box has focus. */
+.s30 .otp > input.is-on:focus { animation: m-caret 1.1s ease-in-out infinite; }
+
+/* ───────── 9. Pages ───────── */
+/* A new page cross-fades over the old one (PageTransition in the root layout). The browser's own cross-fade
+   keeps the pixels both pages share, such as the tab bar, perfectly still; only its timing changes here. The
+   large-screen top bar is the same on every page, so it is captured on its own and stays put. */
+::view-transition-group(.m-page), ::view-transition-old(.m-page), ::view-transition-new(.m-page) { animation-duration: .3s; animation-timing-function: var(--m-ease); }
+.s30 .a-top { view-transition-name: m-top; }
+
+/* ───────── 10. Keyframes ───────── */
+@keyframes m-fade { from { opacity: 0; } }
+@keyframes m-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes m-fade-out { to { opacity: 0; } }
+@keyframes m-label-out { to { -webkit-text-fill-color: transparent; } }
+@keyframes m-spin { to { rotate: 360deg; } }
+@keyframes m-breathe { 50% { opacity: .45; } }
+@keyframes m-rise { from { opacity: 0; translate: 0 6px; } }
+@keyframes m-scrim { from { background-color: transparent; } }
+@keyframes m-sheet { from { opacity: 0; translate: 0 32px; } }
+@keyframes m-zoom { from { opacity: 0; scale: .96; } }
+@keyframes m-fill { from { width: 0; } }
+@keyframes m-step { from { background-size: 0 100%; } }
+@keyframes m-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes m-grow-y { from { scale: 1 0; } }
+@keyframes m-pop { from { opacity: 0; scale: 0; } }
+@keyframes m-word { from { background-color: transparent; } }
+@keyframes m-caret { 0%, 45% { background-size: 2px 26px; } 55%, 100% { background-size: 0 26px; } }
+
+/* ───────── 11. Reduced motion ───────── */
+@media (prefers-reduced-motion: reduce) {
+  .s30 *, .s30 *::before, .s30 *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0s !important;
+  }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}

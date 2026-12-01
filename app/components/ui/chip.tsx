@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "./link";
 import type { CSSProperties, ReactNode } from "react";
 
 export type ChipTone = "ink" | "accent" | "signal" | "over";

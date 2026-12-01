@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "./ui/link";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import type { ReadyFeedback } from "@/lib/feedback-view";
 import type { TakeView } from "@/lib/journeys";
@@ -61,7 +61,6 @@ export function SessionFeedback({ view }: { view: TakeView }) {
   const alert = (
     <>
       <SessionAlert code={ready.coach ? null : ready.error} />
-      <SessionAlert code={rating.error} />
     </>
   );
   return (
@@ -125,7 +124,7 @@ function PhoneFeedback({ view, ready, rating, label, links, alert }: LayoutProps
         <section className="stack" style={{ "--gap": "14px" }} aria-labelledby="rate-title">
           <h2 id="rate-title" className="display d-s">Rate it in 20 seconds</h2>
           <div className="stack" style={{ "--gap": "22px" }}>
-            <SelfRatingQuestions answers={rating.answers} answer={rating.answer} ids="q" />
+            <SelfRatingQuestions answers={rating.answers} answer={rating.answer} error={rating.error} ids="q" />
           </div>
         </section>
       </main>
@@ -183,7 +182,7 @@ function DeskFeedback({ view, ready, rating, label, links, alert }: LayoutProps)
             <section className="stack" style={{ "--gap": "14px" }} aria-labelledby="df-rate">
               <h2 id="df-rate" className="display d-s">Rate it in 20 seconds</h2>
               <div className="stack" style={{ "--gap": "22px" }}>
-                <SelfRatingQuestions answers={rating.answers} answer={rating.answer} ids="dfq" />
+                <SelfRatingQuestions answers={rating.answers} answer={rating.answer} error={rating.error} ids="dfq" />
               </div>
             </section>
           </div>

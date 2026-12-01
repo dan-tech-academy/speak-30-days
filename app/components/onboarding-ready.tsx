@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "./ui/link";
 import { setupBar, type JourneyFlow } from "@/lib/onboarding-flow";
 import { JourneyRenameButton } from "./journey-rename-button";
 import { PhoneOrDesk, SetupPhoneTop, SetupTop } from "./onboarding-layout";

@@ -2,9 +2,31 @@
 
 import { useEffect, useRef, type CSSProperties } from "react";
 import { WAVE_BARS, wavePath } from "@/lib/session-format";
+import { prefersReducedMotion } from "./motion";
 
 const SAMPLE_MS = 60;
 const SILENT_PATH = wavePath([]);
+
+/** One stroke of the wave at x, centred on the middle line: 4 units for silence up to 22 for a full level. */
+function stroke(x: number, level: number): string {
+  const height = 4 + Math.min(1, Math.max(0, level)) * 18;
+  return `M${x.toFixed(2)} ${(14 - height / 2).toFixed(2)}v${height.toFixed(2)}`;
+}
+
+/**
+ * The wave between two samples: the strokes glide left by the share of the sample interval that has
+ * passed, and the live level enters from the right edge, so the wave flows every frame instead of
+ * stepping sixteen times a second. At the next sample the live stroke becomes the newest one, in place.
+ */
+function flowingWavePath(levels: readonly number[], live: number, phase: number): string {
+  const shift = phase * 8;
+  const first = WAVE_BARS - levels.length;
+  let d = "";
+  for (let slot = 0; slot < WAVE_BARS; slot += 1) {
+    d += stroke(4 + slot * 8 - shift, slot < first ? 0 : levels[slot - first]);
+  }
+  return d + stroke(4 + WAVE_BARS * 8 - shift, live);
+}
 
 /**
  * The studio's voice wave: the artboards' 30 strokes, drawn from the microphone's level while the
@@ -37,21 +59,40 @@ export function VoiceWaveform({ stream, style }: { stream: MediaStream | null; s
     let frame = 0;
     let lastSampleAt = 0;
     let smoothed = 0;
+    // With reduced motion the wave keeps its plain steps; otherwise it flows every frame.
+    const flowing = !prefersReducedMotion();
 
-    const draw = (time: number) => {
-      frame = requestAnimationFrame(draw);
-      if (time - lastSampleAt < SAMPLE_MS) return;
-      lastSampleAt = time;
+    const readLevel = () => {
       analyser.getFloatTimeDomainData(samples);
       let sum = 0;
       for (const value of samples) sum += value * value;
       const rms = Math.sqrt(sum / samples.length);
       // -60 dB and below is silence, -10 dB and above is a full stroke.
-      const level = Math.min(1, Math.max(0, (20 * Math.log10(rms + 1e-8) + 60) / 50));
-      smoothed = level > smoothed ? level : smoothed * 0.6 + level * 0.4;
-      levels.push(smoothed);
-      if (levels.length > WAVE_BARS) levels.shift();
-      path.setAttribute("d", wavePath(levels));
+      return Math.min(1, Math.max(0, (20 * Math.log10(rms + 1e-8) + 60) / 50));
+    };
+
+    const draw = (time: number) => {
+      frame = requestAnimationFrame(draw);
+      if (!flowing) {
+        if (time - lastSampleAt < SAMPLE_MS) return;
+        lastSampleAt = time;
+        const level = readLevel();
+        smoothed = level > smoothed ? level : smoothed * 0.6 + level * 0.4;
+        levels.push(smoothed);
+        if (levels.length > WAVE_BARS) levels.shift();
+        path.setAttribute("d", wavePath(levels));
+        return;
+      }
+      // The live level rises at once and falls back softly, read on every frame.
+      const level = readLevel();
+      smoothed = level > smoothed ? level : smoothed * 0.86 + level * 0.14;
+      if (time - lastSampleAt >= SAMPLE_MS) {
+        levels.push(smoothed);
+        if (levels.length > WAVE_BARS) levels.shift();
+        // After a pause (a hidden tab) the wave restarts its interval instead of catching up at once.
+        lastSampleAt = time - lastSampleAt > SAMPLE_MS * 4 ? time : lastSampleAt + SAMPLE_MS;
+      }
+      path.setAttribute("d", flowingWavePath(levels, smoothed, Math.min(1, (time - lastSampleAt) / SAMPLE_MS)));
     };
     frame = requestAnimationFrame(draw);
 

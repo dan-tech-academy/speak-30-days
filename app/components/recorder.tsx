@@ -137,9 +137,12 @@ export function Recorder({
 
   // The phase is read by timers and media callbacks, so it changes in the ref and the state together.
   const phaseRef = useRef<Phase>(phase);
+  // Stop shows at once, while the recorder still hands over its last data (finishTake).
+  const [stopping, setStopping] = useState(false);
   const goTo = useCallback((next: Phase) => {
     phaseRef.current = next;
     setPhase(next);
+    setStopping(false);
   }, []);
 
   const scriptTokens = useMemo(() => tokenizeScript(script, language), [script, language]);
@@ -395,6 +398,7 @@ export function Recorder({
     if (phaseRef.current !== "recording") return;
     // The take moves to Review once the recorder hands over its last data (finishTake).
     phaseRef.current = "review";
+    setStopping(true);
     if (secondTimerRef.current !== null) clearInterval(secondTimerRef.current);
     secondTimerRef.current = null;
     elapsedMsRef.current = Math.min(MAX_RECORDING_SECONDS * 1000, Date.now() - startedAtRef.current);
@@ -610,6 +614,7 @@ export function Recorder({
     prompter: renderPrompter(script, scriptTokens, highlighting ? voiceFollow.cursor : null, withRefs ? tokenRefs : null),
     stream: liveStream,
     onStop: stopRecording,
+    stopping,
     alert,
     controls: layoutControls,
   });

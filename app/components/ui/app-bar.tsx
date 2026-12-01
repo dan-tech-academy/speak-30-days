@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "./link";
 import type { ReactNode } from "react";
 
 /** The wordmark with the red tally. A link when `href` is given; plain text otherwise, as during onboarding. */

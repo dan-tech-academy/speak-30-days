@@ -2,6 +2,8 @@
 
 import { useRef, useState, type ReactNode } from "react";
 import type { SelfRating, TakeView } from "@/lib/journeys";
+import { ErrorLine } from "./ui/error-line";
+import { sessionErrorMessage } from "./session-parts";
 
 /** The answers given so far; a rating is saved once all three are in. */
 export type Answers = Partial<SelfRating>;
@@ -52,12 +54,15 @@ export function useSelfRating(view: TakeView) {
 
 /**
  * The three questions of "Rate it in 20 seconds", without their wrapper, which each board draws its
- * own way. `ids` prefixes the label ids, so a page holding both markups keeps them apart.
+ * own way. `ids` prefixes the label ids, so a page holding both markups keeps them apart. A failed save
+ * shows the app's error line under the questions, whose next answer saves again.
  */
-export function SelfRatingQuestions({ answers, answer, ids }: {
+export function SelfRatingQuestions({ answers, answer, ids, error = null }: {
   answers: Answers;
   answer: (field: keyof SelfRating, value: number) => void;
   ids: string;
+  /** The code of a failed save, if the last one failed. */
+  error?: string | null;
 }) {
   return (
     <>
@@ -91,6 +96,7 @@ export function SelfRatingQuestions({ answers, answer, ids }: {
           ))}
         </div>
       </div>
+      {error && <ErrorLine>{sessionErrorMessage(error)}</ErrorLine>}
     </>
   );
 }

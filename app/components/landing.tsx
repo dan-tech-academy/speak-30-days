@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "./ui/link";
 import { PLANS, formatUsd } from "@/lib/billing/plans";
 import { weekRanges } from "@/lib/journey-rules";
 import { ArrowRightIcon, CheckIcon, ClockIcon, PlayIcon, VideoIcon } from "./ui/icons";

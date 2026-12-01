@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import "./globals.css";
 import { AppProviders } from "./components/app-providers";
 import { ConfirmProvider } from "./components/confirm-dialog";
+import { MotionRuntime } from "./components/motion-runtime";
+import { PageTransition } from "./components/page-transition";
 import { isPro } from "@/lib/entitlements";
 import { getCurrentUser } from "@/lib/server";
 
@@ -41,7 +43,10 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       <body>
         <AppProviders session={session}>
           {/* Each screen renders its own app bar, tab bar or top navigation, as its artboard shows. */}
-          <ConfirmProvider>{children}</ConfirmProvider>
+          <ConfirmProvider>
+            <PageTransition>{children}</PageTransition>
+          </ConfirmProvider>
+          <MotionRuntime />
         </AppProviders>
       </body>
     </html>

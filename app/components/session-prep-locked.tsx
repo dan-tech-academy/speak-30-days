@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "./ui/link";
 import { ChevronLeftIcon, LockIcon } from "./ui/icons";
 import { SessionBar } from "./ui/session-bar";
 

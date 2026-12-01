@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "./ui/link";
 import type { ProgressView } from "@/lib/journeys";
 import { TabBar } from "./ui/tab-bar";
 import { WaveIcon } from "./ui/icons";

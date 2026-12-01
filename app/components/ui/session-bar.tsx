@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "./link";
 import type { MouseEventHandler, ReactNode } from "react";
 import { ChevronLeftIcon } from "./icons";
 

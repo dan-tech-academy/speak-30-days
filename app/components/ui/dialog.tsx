@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { copyLeavingDialog, playLeavingDialog } from "../motion";
 
 const TILE = ".confirm-tile";
 const FOCUSABLE = [
@@ -39,6 +40,8 @@ type DialogName = { labelledBy: string; label?: undefined } | { label: string; l
  * `autoFocus`, else the first one), keeps Tab inside the tile, calls `onClose` on Escape, and
  * gives focus back to the element that opened it. A dialog opened from another dialog, such as
  * the confirmation after "Delete journey", gives focus back to the first dialog's opener.
+ * It rises in with the motion layer's CSS and leaves by playing the same motion in reverse on a copy,
+ * since the dialog itself is gone once its parent stops rendering it.
  */
 export function Dialog({
   onClose,
@@ -58,6 +61,21 @@ export function Dialog({
   children: ReactNode;
 }) {
   const tileRef = useRef<HTMLDivElement>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const overlay = overlayRef.current;
+    if (!overlay) return undefined;
+    return () => {
+      // A layout cleanup runs while the dialog is still on the page, so the copy shows it as it was.
+      const copy = copyLeavingDialog(overlay);
+      if (!copy) return;
+      // A development re-run of the effect keeps the dialog; only a real close leaves it detached.
+      queueMicrotask(() => {
+        if (!overlay.isConnected) playLeavingDialog(copy);
+      });
+    };
+  }, []);
   // Read while rendering, before React moves focus onto an `autoFocus` control inside the tile.
   const [returnTo] = useState<Element | null>(() =>
     typeof document === "undefined" ? null : returnTargetFor(document.activeElement),
@@ -114,6 +132,7 @@ export function Dialog({
 
   return (
     <div
+      ref={overlayRef}
       className={center ? "confirm is-center" : "confirm"}
       role={role}
       aria-modal="true"

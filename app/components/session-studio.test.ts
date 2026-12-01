@@ -6,7 +6,7 @@ import { SessionDeskStudioDeviceProblem, SessionStudioDeviceProblem } from "./se
 
 vi.mock("next/link", async () => {
   const { createElement } = await import("react");
-  return { default: (props: { href: string }) => createElement("a", props) };
+  return { default: (props: { href: string }) => createElement("a", props), useLinkStatus: () => ({ pending: false }) };
 });
 
 const props = (problem: DeviceProblem) => ({ prepHref: "/journeys/j1/day/9/prep", takeLabel: "Day 9, take 1", problem, onRetry: () => undefined });

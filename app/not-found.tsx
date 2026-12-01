@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "./components/ui/link";
 import { getCurrentUser } from "@/lib/server";
 import { AppBar, Brand } from "./components/ui/app-bar";
 

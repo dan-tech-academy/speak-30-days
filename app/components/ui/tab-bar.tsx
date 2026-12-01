@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "./link";
 import { NAV_TABS, type NavCurrent, type NavTab } from "./nav-tabs";
 
 /** The floating phone tab bar: Today, Journeys, Me. */

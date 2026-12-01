@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import type { CSSProperties, KeyboardEvent, ReactNode, Ref } from "react";
+import Link from "./ui/link";
+import { useState, type CSSProperties, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import { formatDuration } from "@/lib/format";
 import { shareOf, spokenDuration } from "@/lib/session-format";
 import { CameraOffIcon, ChevronLeftIcon, CloseIcon, MicIcon, PauseIcon, SettingsIcon } from "./ui/icons";
@@ -49,6 +49,8 @@ export type StudioProps = {
   prompter: ReactNode;
   stream: MediaStream | null;
   onStop: () => void;
+  /** Stop was pressed and the recorder is handing over the take: the stop square turns back into the dot. */
+  stopping?: boolean;
   /** The screen-reader-only error line. */
   alert: ReactNode;
   controls: TeleprompterControls;
@@ -128,7 +130,8 @@ function TeleprompterSets({ controls }: { controls: TeleprompterControls }) {
     <div className="st-sets">
       <div className="st-set is-stack">
         <span>Scroll with</span>
-        <span className="seg" role="group" aria-label="Scroll with">
+        <span className={`seg is-slide is-2 ${voice ? "at-0" : "at-1"}`} role="group" aria-label="Scroll with">
+          <span className="seg-thumb" aria-hidden="true"></span>
           <button type="button" className={voice ? "is-on" : undefined} aria-pressed={voice} onClick={() => controls.onScrollMode("voice")}>Voice</button>
           <button type="button" className={voice ? undefined : "is-on"} aria-pressed={!voice} onClick={() => controls.onScrollMode("time")}>Time</button>
         </span>
@@ -172,7 +175,7 @@ export function SessionStudio(props: PhoneStudioProps) {
     <div className={classes("s30 phone is-studio", props.layoutClass)} style={{ height: "100dvh" }}>
       <main className="cam" style={{ flex: "1 1 auto", borderRadius: "0" }}>
         <CamFigure style={{ top: "auto", height: "76%" }} viewBox="0 0 100 100" preserveAspectRatio="xMidYMax slice" />
-        {props.video && <video ref={props.videoRef} autoPlay muted playsInline style={LIVE_VIDEO} />}
+        {props.video && <video ref={props.videoRef} className="m-show" autoPlay muted playsInline style={LIVE_VIDEO} />}
 
         <div className="over row between" style={{ top: "12px", left: "16px", right: "16px" }}>
           <Link className="btn btn-icon st-glass" href={props.prepHref} aria-label="Leave the studio, back to prep">
@@ -184,7 +187,7 @@ export function SessionStudio(props: PhoneStudioProps) {
             role="group"
             aria-label={`Recording, target ${spokenDuration(targetSeconds * 1000)}`}
           >
-            <span className="tally"></span>
+            <span className={props.stopping ? "tally" : "tally is-live"}></span>
             <span className="timecode st-rec">REC</span>
             <span className="timecode digits" role="timer" aria-label={clock}><ClockDigits ms={elapsedSeconds * 1000} /></span>
             <span className="timecode faint">{`/ ${formatDuration(targetSeconds * 1000)}`}</span>
@@ -235,7 +238,7 @@ export function SessionStudio(props: PhoneStudioProps) {
             <button className="btn st-side" type="button" aria-pressed={controls.pausedScroll} onClick={controls.onTogglePause}>
               <PauseIcon />Pause text
             </button>
-            <button className="recbtn is-live" type="button" aria-label="Stop recording" onClick={props.onStop}></button>
+            <button className={props.stopping ? "recbtn" : "recbtn is-live"} type="button" aria-label="Stop recording" aria-busy={props.stopping || undefined} onClick={props.onStop}></button>
             {/* The sheet holds the text size, so this opens it. */}
             <button className="btn st-side" type="button" aria-haspopup="dialog" onClick={props.onOpenSettings}>
               <span className="st-aa" aria-hidden="true">Aa</span>Text size
@@ -270,7 +273,7 @@ export function SessionDeskStudio(props: StudioProps) {
         <main className="st-body">
           <section className="cam st-stage" aria-label="Your camera">
             <CamFigure style={{ inset: "auto 0 0 0", height: "70%" }} viewBox="0 0 100 100" preserveAspectRatio="xMidYMax meet" />
-            {props.video && <video ref={props.videoRef} autoPlay muted playsInline style={LIVE_VIDEO} />}
+            {props.video && <video ref={props.videoRef} className="m-show" autoPlay muted playsInline style={LIVE_VIDEO} />}
             <div
               className="over prompter st-prompter"
               style={{
@@ -282,7 +285,7 @@ export function SessionDeskStudio(props: StudioProps) {
             </div>
             <div className="over row st-live">
               <span className="chip chip-over" style={{ minHeight: "34px", padding: "0 14px" }}>
-                <span className="tally"></span><span style={{ color: "var(--rec-text)" }}>REC</span>
+                <span className={props.stopping ? "tally" : "tally is-live"}></span><span style={{ color: "var(--rec-text)" }}>REC</span>
               </span>
               <VoiceWaveform stream={props.stream} />
               {controls.scrollMode === "voice" && (
@@ -302,7 +305,7 @@ export function SessionDeskStudio(props: StudioProps) {
               <Meter value={shareOf(elapsedSeconds, targetSeconds)} label={`${elapsedSeconds} of ${targetSeconds} seconds`} />
             </div>
 
-            <button className="recbtn is-live st-stop" type="button" aria-label="Stop recording" onClick={props.onStop}></button>
+            <button className={props.stopping ? "recbtn st-stop" : "recbtn is-live st-stop"} type="button" aria-label="Stop recording" aria-busy={props.stopping || undefined} onClick={props.onStop}></button>
 
             <TeleprompterSets controls={controls} />
           </aside>
@@ -336,9 +339,19 @@ function deviceBoard(problem: DeviceProblem): DeviceBoardText {
   return { ...deviceWords(problem), phoneIds: ["sn-title", "sn-note"], deskIds: ["dsn-title", "dsn-line"] };
 }
 
+/**
+ * "Try again" waits for the browser's answer: it shows busy from the tap until the answer replaces the
+ * board, either with the studio or with a new problem.
+ */
+function useDeviceRetry(problem: DeviceProblem, onRetry: () => void): { busy: boolean; retry: () => void } {
+  const [askedFor, setAskedFor] = useState<DeviceProblem | null>(null);
+  return { busy: askedFor === problem, retry: () => { setAskedFor(problem); onRetry(); } };
+}
+
 /** The studio on a phone without a camera or microphone (StudioBlocked, StudioNoDevice). */
 export function SessionStudioDeviceProblem(props: DeviceBoardProps) {
   const { title, line, phoneIds: [titleId, lineId] } = deviceBoard(props.problem);
+  const { busy, retry } = useDeviceRetry(props.problem, props.onRetry);
   return (
     // The artboard is one 844px frame tall; in the app the studio is one window tall.
     <div className={classes("s30 phone is-studio", props.layoutClass)} style={{ height: "100dvh" }}>
@@ -362,7 +375,7 @@ export function SessionStudioDeviceProblem(props: DeviceBoardProps) {
             <h1 id={titleId} className="display d-s">{title}</h1>
             <p id={lineId} className="muted">{line}</p>
           </div>
-          <button className="btn btn-air btn-lg btn-block" type="button" onClick={props.onRetry}>Try again</button>
+          <button className="btn btn-air btn-lg btn-block" type="button" aria-busy={busy || undefined} onClick={retry}>Try again</button>
         </section>
       </main>
     </div>
@@ -372,6 +385,7 @@ export function SessionStudioDeviceProblem(props: DeviceBoardProps) {
 /** The studio on a large screen without a camera or microphone (DeskStudioBlocked, DeskStudioNoDevice). */
 export function SessionDeskStudioDeviceProblem(props: DeviceBoardProps) {
   const { title, line, deskIds: [titleId, lineId] } = deviceBoard(props.problem);
+  const { busy, retry } = useDeviceRetry(props.problem, props.onRetry);
   return (
     <div className={classes("s30 is-studio", props.layoutClass)}>
       <div className="st-shell">
@@ -389,7 +403,7 @@ export function SessionDeskStudioDeviceProblem(props: DeviceBoardProps) {
                 <h1 id={titleId} className="display d-m">{title}</h1>
                 <p id={lineId} className="muted">{line}</p>
               </div>
-              <button className="btn btn-air btn-lg btn-block" type="button" onClick={props.onRetry}>Try again</button>
+              <button className="btn btn-air btn-lg btn-block" type="button" aria-busy={busy || undefined} onClick={retry}>Try again</button>
             </div>
           </section>
         </main>
