@@ -288,3 +288,16 @@ Free's; the comparison goes row by row once the table is in view (`--r`), the Pr
 later. Lists and rows below the window wait for their block to rise into view. Checked on the dev server at both
 sizes, signed out and as a visitor from Vietnam, and on the landing's plans. Shipped by pushing to main, which the
 Deploy workflow publishes.
+
+## Landing pass (2026-12-01)
+
+The owner asked for more on the landing ("làm tiếp hiệu ứng cho màn Landing"). The hero's headline comes into
+focus word by word, its facts follow one another in and "Start Day 1 free" catches the light; the goals share one
+ink pill that slides to the goal chosen (`ActivePill`; the journey pills' rules now serve every `.w-tabs`); the REC
+dot of "How it works" breathes; each week's strip ripples in as it rises into view (the app's strip ripple now
+covers `.w-week`); the feedback points come in with their checks drawing themselves, beside the Tomorrow tile
+under the studio light; Day 1 comes in from the left and Day 30 from the right; the final tile is under the light,
+its heading comes into focus and its action catches the light. Strips, points and words in a block below the
+window wait until the block has risen into view, in the app as well. Checked on the dev server at both sizes (the
+pill crosses a wrapped row on a phone), the large screen's journey pills still slide, and with reduced motion
+nothing waits. Shipped by pushing to main, which the Deploy workflow publishes.
