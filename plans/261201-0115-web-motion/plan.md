@@ -1,6 +1,6 @@
 ---
 title: Give the web app smooth, light motion
-status: in-progress
+status: done
 created: 2026-12-01
 branch: claude/friendly-einstein-y2swef
 ---
@@ -59,5 +59,15 @@ shows that it is working. Nothing on screen jumps or freezes without a sign that
 | --- | --- | --- |
 | 1 | Motion layer CSS (`app/styles/motion.css`) | done |
 | 2 | Dialogs, folds, page cross-fade, pending links, sliding segments | done |
-| 3 | Busy, placeholder, success and removal states in the screens | in progress |
-| 4 | Verification in the browser, tests, typecheck, build | pending |
+| 3 | Busy, placeholder, success and removal states in the screens | done |
+| 4 | Verification in the browser, tests, typecheck, build | done |
+
+## Verification (2026-12-01)
+
+`npx tsc --noEmit`, `npx vitest run` (513 tests) and `npm run build` pass. In Chromium against the dev server
+with the seeded accounts: tab and view changes run a view transition and mark the tapped link pending; the
+Plan/Progress/Takes thumb starts where the last page left it and slides; dialogs rise, a replacing dialog keeps
+the scrim still, and a closing one leaves a copy that fades and removes itself; folds ease from 72 to 153 px
+and back; the switch knob slides; Prep breathes while its script is written and shows the error line with
+Try again when writing fails; with reduced motion, dialogs open in 1 ms and leave no copy; no console errors
+beyond the offline AI's 503s.
