@@ -5,6 +5,7 @@ import { prefersReducedMotion } from "./motion";
 
 /** The app's own colours: accent, good, the two data marks, ink and a warm yellow. */
 const COLORS = ["#0071E3", "#34C759", "#E8590C", "#5E5CE6", "#1D1D1F", "#FFCC00"];
+/** Pieces of a burst: a day done or a paid order; a finished journey asks for more. */
 const PIECES = 40;
 
 type Piece = { x: number; up: number; down: number; r: number; d: number; t: number; w: number; h: number; c: string };
@@ -14,12 +15,12 @@ type Piece = { x: number; up: number; down: number; r: number; d: number; t: num
  * the window, spreads and falls away in under three seconds, once per visit, and not at all with reduced
  * motion. It takes no clicks.
  */
-export function Celebrate() {
+export function Celebrate({ pieces: count = PIECES }: { pieces?: number }) {
   const [pieces, setPieces] = useState<Piece[] | null>(null);
 
   useEffect(() => {
     if (prefersReducedMotion()) return undefined;
-    setPieces(Array.from({ length: PIECES }, (_, index) => ({
+    setPieces(Array.from({ length: count }, (_, index) => ({
       x: (Math.random() * 2 - 1) * 44,
       up: 18 + Math.random() * 26,
       down: 55 + Math.random() * 35,

@@ -8,6 +8,7 @@ import { ProChip } from "./ui/chip";
 import { TabBar } from "./ui/tab-bar";
 import { TopNav } from "./ui/top-nav";
 import { ArrowRightIcon } from "./ui/icons";
+import { RevealText } from "./reveal-text";
 import { CamFigure } from "./journeys-cam";
 import { totalsCaptions } from "./journeys-progress";
 import { UNKNOWN, perMinute, rating } from "./journeys-share";
@@ -44,13 +45,23 @@ function deltaRows(view: CompleteView): Array<[measure: string, was: string, now
   ];
 }
 
-/** The 30 ticks of the recorded days, the last one in the accent. */
+/** The 30 ticks of the recorded days, the last one in the accent. They rise in order (`--i` of `--n`). */
 function DayTicks({ view }: { view: CompleteView }) {
   const last = view.journey.days;
   return (
-    <div className="cp-days m-in-2" role="img" aria-label={`${view.recorded_days} of ${last} days recorded`}>
-      {Array.from({ length: last }, (_, index) => <i key={index} className={index === last - 1 ? "is-last" : ""}></i>)}
+    <div className="cp-days m-in-2" style={{ "--n": last }} role="img" aria-label={`${view.recorded_days} of ${last} days recorded`}>
+      {Array.from({ length: last }, (_, index) => <i key={index} className={index === last - 1 ? "is-last" : ""} style={{ "--i": index }}></i>)}
     </div>
+  );
+}
+
+/** "You finished Explain code on camera.", word by word, the name kept on one line. */
+function FinishedTitle({ name }: { name: string }) {
+  return (
+    <>
+      <RevealText text="You finished" />{" "}
+      <span style={{ whiteSpace: "nowrap" }}><RevealText text={`${name}.`} start={2} /></span>
+    </>
   );
 }
 
@@ -58,7 +69,7 @@ function DayTicks({ view }: { view: CompleteView }) {
 function DeltaSection({ view, titleId }: { view: CompleteView; titleId: string }) {
   const last = view.journey.days;
   return (
-    <section className="stack m-in-4" style={{ "--gap": "14px" }} aria-labelledby={titleId}>
+    <section className="stack m-in-4 m-scroll" style={{ "--gap": "14px" }} aria-labelledby={titleId}>
       <h2 id={titleId} className="display d-s">{`From Day 1 to Day ${last}`}</h2>
       <table className="cp-delta">
         <thead>
@@ -70,8 +81,8 @@ function DeltaSection({ view, titleId }: { view: CompleteView; titleId: string }
           </tr>
         </thead>
         <tbody>
-          {deltaRows(view).map(([measure, was, now]) => (
-            <tr key={measure}>
+          {deltaRows(view).map(([measure, was, now], row) => (
+            <tr key={measure} style={{ "--r": row }}>
               <th scope="row">{measure}</th>
               <td className="was">{was}</td>
               <td className="to"><ArrowRightIcon className="is-s" /></td>
@@ -88,7 +99,7 @@ function DeltaSection({ view, titleId }: { view: CompleteView; titleId: string }
 function Totals({ view }: { view: CompleteView }) {
   const [takesCaption, minutesCaption] = totalsCaptions(view.takes, view.minutes);
   return (
-    <section className="card m-in-4" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "12px", padding: "18px 20px" }} aria-label="Journey totals">
+    <section className="card m-in-4 m-scroll" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "12px", padding: "18px 20px" }} aria-label="Journey totals">
       <div className="stat" style={{ "--gap": "2px" }}><span className="stat-value">{view.takes}</span><span className="stat-note">{takesCaption}</span></div>
       <div className="stat" style={{ "--gap": "2px" }}><span className="stat-value">{view.minutes}</span><span className="stat-note">{minutesCaption}</span></div>
     </section>
@@ -117,15 +128,15 @@ export function CompleteScreen({ view, newHref, share }: CompleteProps) {
       </AppBar>
 
       <main className="screen" style={{ "--gap": "24px", paddingTop: "6px" }}>
-        <section className="slate is-studio stack" style={{ "--gap": "20px", padding: "24px 22px 22px" }} aria-labelledby="done-title">
+        <section className="slate is-studio stack m-lit" style={{ "--gap": "20px", padding: "24px 22px 22px" }} aria-labelledby="done-title">
           <div className="stack m-in" style={{ "--gap": "10px" }}>
             <p className="num" style={{ fontSize: "92px" }}>{view.recorded_days}<span style={{ color: "var(--ink-3)" }}>{`/${last}`}</span></p>
-            <h1 id="done-title" className="display d-s">You finished <span style={{ whiteSpace: "nowrap" }}>{`${journey.name}.`}</span></h1>
+            <h1 id="done-title" className="display d-s"><FinishedTitle name={journey.name} /></h1>
           </div>
           <DayTicks view={view} />
         </section>
 
-        <section className="grid-2 m-in-3" style={{ "--gap": "10px" }} aria-label={`Day 1 and Day ${last}`}>
+        <section className="grid-2 m-in-3 m-ends" style={{ "--gap": "10px" }} aria-label={`Day 1 and Day ${last}`}>
           {takeEnds(view).map(({ day, length }) => (
             <div key={day} className="cam" style={{ aspectRatio: "4 / 5" }}>
               <CamFigure fit="slice" />
@@ -167,16 +178,16 @@ export function DeskCompleteScreen({ view, newHref, share }: CompleteProps) {
         </TopNav>
 
         <main className="a-main stack" style={{ "--gap": "24px" }}>
-          <section className="slate is-studio dcp-hero" aria-labelledby="dcp-title">
+          <section className="slate is-studio dcp-hero m-lit" aria-labelledby="dcp-title">
             <div className="stack m-in" style={{ "--gap": "12px" }}>
               <p className="num dcp-num">{view.recorded_days}<span style={{ color: "var(--ink-3)" }}>{`/${last}`}</span></p>
-              <h1 id="dcp-title" className="display dcp-title">You finished <span style={{ whiteSpace: "nowrap" }}>{`${journey.name}.`}</span></h1>
+              <h1 id="dcp-title" className="display dcp-title"><FinishedTitle name={journey.name} /></h1>
             </div>
             <DayTicks view={view} />
           </section>
 
           <div className="a-cols dcp-cols">
-            <section className="grid-2 m-in-3" style={{ "--gap": "12px" }} aria-label={`Day 1 and Day ${last}`}>
+            <section className="grid-2 m-in-3 m-ends" style={{ "--gap": "12px" }} aria-label={`Day 1 and Day ${last}`}>
               {takeEnds(view).map(({ day, length }) => (
                 <div key={day} className="cam" style={{ aspectRatio: "4 / 5", borderRadius: "24px" }}>
                   <CamFigure fit="slice" />

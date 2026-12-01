@@ -44,7 +44,7 @@ export function ShareCardSheet({
   return (
     <>
       <button
-        className="btn btn-air btn-lg btn-block"
+        className="btn btn-air btn-lg btn-block m-sheen"
         type="button"
         aria-haspopup="dialog"
         onClick={(event) => setRoot(event.currentTarget.closest(ROOT[layout]))}
