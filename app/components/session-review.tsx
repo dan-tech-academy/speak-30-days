@@ -4,12 +4,13 @@ import Link from "./ui/link";
 import type { CSSProperties, ReactNode } from "react";
 import { formatDuration } from "@/lib/format";
 import { lengthNote, lengthScaleSeconds, percentOf, shareOf, spokenDuration } from "@/lib/session-format";
-import { AlertIcon, ArrowRightIcon, ChevronLeftIcon, PlayIcon, RefreshIcon } from "./ui/icons";
+import { AlertIcon, ArrowRightIcon, CheckIcon, ChevronLeftIcon, PlayIcon, RefreshIcon } from "./ui/icons";
 import { Meter } from "./ui/meter";
 import { Rundown, SESSION_STEPS } from "./ui/rundown";
 import { SessionBar } from "./ui/session-bar";
-import { CamFigure } from "./session-parts";
+import { CamFigure, ClockDigits } from "./session-parts";
 import { useTakePlayer } from "./session-player";
+import { useHeightGlide } from "./use-height-glide";
 
 /** The recorded take fills the frame, under the chip, the play button and the scrubber. */
 const TAKE_VIDEO: CSSProperties = { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" };
@@ -43,6 +44,8 @@ export type ReviewProps = {
   saving: boolean;
   /** Whole percents of the save sent so far ("Saving 64%"). */
   savingPercent: number;
+  /** The save went through and the take's page is loading: the button says "Saved". */
+  saved?: boolean;
   /** A tile in place of the length tile after a save that failed; "Save this take" tries again. */
   problem: SaveProblem | null;
   /** The journey's takes, which a Pro member with a full storage opens to delete older ones. */
@@ -100,7 +103,7 @@ function Scrubber({ player, durationMs, style }: { player: ReturnType<typeof use
   const durationSeconds = Math.round(durationMs / 1000);
   return (
     <div className="over rv-scrub" style={style}>
-      <span className="timecode" style={{ fontSize: "12.5px" }}>{formatDuration(player.positionMs)}</span>
+      <span className="timecode digits" style={{ fontSize: "12.5px" }}><ClockDigits ms={player.positionMs} /></span>
       <input
         className="rv-range"
         type="range"
@@ -122,8 +125,18 @@ function TakeMedia({ player, mediaUrl, video }: { player: ReturnType<typeof useT
     : <audio {...player.mediaProps} src={mediaUrl} preload="metadata" />;
 }
 
-/** The blue button, or while saving the share sent; Retake waits until the save ends. */
+/**
+ * The blue button, or while saving the share sent, then "Saved" with its check while the take's page loads;
+ * Retake waits until the save ends.
+ */
 function SaveActions({ props, waitClass }: { props: ReviewProps; waitClass: string }) {
+  if (props.saving && props.saved) {
+    return (
+      <button className="btn btn-line btn-lg btn-block m-status m-in is-saved" type="button" disabled aria-live="polite">
+        <CheckIcon className="m-check" />Saved
+      </button>
+    );
+  }
   if (props.saving) {
     return (
       <button className={`btn btn-line btn-lg btn-block m-status m-progress m-in ${waitClass}`} type="button" disabled aria-live="polite" style={{ "--m-p": `${props.savingPercent}%` }}>
@@ -133,7 +146,7 @@ function SaveActions({ props, waitClass }: { props: ReviewProps; waitClass: stri
   }
   return (
     <>
-      <button className="btn btn-air btn-lg btn-block" type="button" onClick={props.onSave}>
+      <button className="btn btn-air btn-lg btn-block m-sheen" type="button" onClick={props.onSave}>
         Save this take<ArrowRightIcon />
       </button>
       <button className="btn btn-line btn-block" type="button" onClick={props.onRetake}>
@@ -150,6 +163,8 @@ function SaveActions({ props, waitClass }: { props: ReviewProps; waitClass: stri
 export function SessionReview(props: ReviewProps) {
   const player = useTakePlayer();
   const { length, note, bars } = lengthParts(props.durationMs, props.targetSeconds);
+  // Retake leaves the dock while the take saves: the dock eases to its new height, and the take with it.
+  const glide = useHeightGlide(`${props.saving}:${props.saved}`);
   return (
     // The artboard is one 844px frame tall; in the app the screen is one window tall.
     <div className="s30 phone is-studio" style={{ height: "100dvh" }}>
@@ -192,7 +207,7 @@ export function SessionReview(props: ReviewProps) {
         )}
       </main>
 
-      <div className="dock">
+      <div ref={glide} className="dock">
         <SaveActions props={props} waitClass="rs-wait" />
         <p className="caption center">Unsaved takes are lost when you leave.</p>
       </div>

@@ -132,6 +132,8 @@ export function Recorder({
   const [blob, setBlob] = useState<Blob | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sentPercent, setSentPercent] = useState(0);
+  // The save went through: Review says "Saved" while the take's page loads.
+  const [saved, setSaved] = useState(false);
   const [settings, setSettings] = useState<TeleprompterSettings>(DEFAULT_SETTINGS);
   const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -454,6 +456,7 @@ export function Recorder({
     goTo("uploading");
     setError(null);
     setSentPercent(0);
+    setSaved(false);
     const mimeType = blob.type || (kind === "video" ? "video/webm" : "audio/webm");
     const analysisBlob = kind === "video" && analysisBlobRef.current?.size ? analysisBlobRef.current : null;
     // "Saving 64%" counts every byte the save sends: the take, then the sound alone for the analysis.
@@ -508,6 +511,7 @@ export function Recorder({
       }
       if (!mountedRef.current) return;
       navigatingRef.current = true;
+      setSaved(true);
       router.push(`/journeys/${journeyId}/day/${dayNumber}/take/${id}`);
     } catch {
       failWith("upload_failed");
@@ -613,6 +617,7 @@ export function Recorder({
       targetSeconds: takeSeconds,
       saving: phase === "uploading",
       savingPercent: sentPercent,
+      saved,
       problem: phase === "uploading" ? null : problem,
       takesHref,
       onSave: () => void upload(),
