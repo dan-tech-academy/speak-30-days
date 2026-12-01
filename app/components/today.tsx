@@ -4,6 +4,8 @@
    Each journey's tile carries `data-journey-id`, so a delete folds it away before the screen loads again. */
 import Link from "./ui/link";
 import type { TodayJourney, TodayView } from "@/lib/journeys";
+import { Celebrate } from "./celebrate";
+import { RevealText } from "./reveal-text";
 import { AppBar } from "./ui/app-bar";
 import { ProChip } from "./ui/chip";
 import { CheckIcon, PlayIcon, PlusIcon } from "./ui/icons";
@@ -59,7 +61,7 @@ function WaitingTile({ journey, labelId, withOptions, className }: {
         ) : title}
         <p className="muted" style={{ textWrap: "balance" }}>{dayLine(journey)}</p>
       </div>
-      <Link className="btn btn-air btn-lg btn-block" href={prepHref(journey.id, journey.day_number)}>
+      <Link className="btn btn-air btn-lg btn-block m-sheen" href={prepHref(journey.id, journey.day_number)}>
         {recordLabel(journey.day_number)}
       </Link>
     </section>
@@ -106,7 +108,7 @@ function DeskWaitingTile({ journey, labelId, withOptions }: { journey: WaitingJo
         <h2 id={labelId} className="display a-tile-title">{journey.name}</h2>
         <p className="lead dt-day">{dayLine(journey)}</p>
       </div>
-      <Link className="btn btn-air btn-lg a-tile-go" href={prepHref(journey.id, journey.day_number)}>
+      <Link className="btn btn-air btn-lg a-tile-go m-sheen" href={prepHref(journey.id, journey.day_number)}>
         {recordLabel(journey.day_number)}
       </Link>
     </section>
@@ -157,7 +159,7 @@ function MainScreen({ view, options }: { view: TodayView; options: OptionsJourne
         </AppBar>
 
         <main className="screen" style={SCREEN_STYLE}>
-          <h1 className="display d-l">{greeting(view.name)}</h1>
+          <h1 className="display d-l"><RevealText text={greeting(view.name)} /></h1>
 
           {view.journeys.length > 0 ? (
             <div className="stack" style={{ "--gap": "14px" }}>
@@ -201,7 +203,7 @@ function DeskTodayScreen({ view, options }: { view: TodayView; options: OptionsJ
           </TopNav>
 
           <main className="a-main stack dt-main" style={{ "--gap": "24px" }}>
-            <h1 className="display" style={{ fontSize: "40px" }}>{greeting(view.name)}</h1>
+            <h1 className="display" style={{ fontSize: "40px" }}><RevealText text={greeting(view.name)} /></h1>
 
             {view.journeys.length > 0 ? (
               <div className="stack" style={{ "--gap": "24px" }}>
@@ -233,7 +235,10 @@ function DeskTodayScreen({ view, options }: { view: TodayView; options: OptionsJ
   );
 }
 
-/** Done, after "Done for today" on a phone. It arrives softly: the title, then the tiles, then the reminder. */
+/**
+ * Done, after "Done for today" on a phone. It arrives softly: the title word by word, then the tiles, then the
+ * reminder, under a short burst of confetti (Today draws it once for both layouts).
+ */
 function DoneScreen({ view }: { view: TodayView }) {
   return (
     <div className="s30 phone only-phone">
@@ -242,7 +247,7 @@ function DoneScreen({ view }: { view: TodayView }) {
       </AppBar>
 
       <main className="screen" style={SCREEN_STYLE}>
-        <h1 className="display d-l m-in">{doneTitle(view.name)}</h1>
+        <h1 className="display d-l m-in"><RevealText text={doneTitle(view.name)} /></h1>
 
         {view.journeys.map((journey, index) => isWaiting(journey) ? (
           <WaitingTile key={journey.id} journey={journey} labelId={`journey-${index + 1}`} withOptions={false} className="m-in-2" />
@@ -268,7 +273,7 @@ function DeskDoneScreen({ view }: { view: TodayView }) {
         </TopNav>
 
         <main className="a-main stack dt-main" style={{ "--gap": "24px" }}>
-          <h1 className="display m-in" style={{ fontSize: "40px" }}>{doneTitle(view.name)}</h1>
+          <h1 className="display m-in" style={{ fontSize: "40px" }}><RevealText text={doneTitle(view.name)} /></h1>
 
           <div className="dt-tiles m-in-2">
             {view.journeys.map((journey, index) => isWaiting(journey) ? (
@@ -295,6 +300,7 @@ export function Today({ view, doneJourneyId }: { view: TodayView; doneJourneyId:
         <ReminderSettings enabled={view.reminder.enabled} hour={view.reminder.hour}>
           <DoneScreen view={view} />
           <DeskDoneScreen view={view} />
+          <Celebrate />
         </ReminderSettings>
       ) : (
         <>

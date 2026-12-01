@@ -141,8 +141,9 @@ const REVEALED = [
 
 /**
  * Marks the marketing blocks still below the window and lets each rise in as it scrolls into view, with
- * its siblings a beat apart. What is already in view is left as it is, so nothing blinks on arrival. The
- * marks go once the block is in, so the block's own hover motion is untouched afterwards.
+ * its siblings a beat apart; its figures count up as it rises. What is already in view is left as it is,
+ * so nothing blinks on arrival. The marks go once the block is in, so the block's own hover motion is
+ * untouched afterwards.
  */
 export function revealOnScroll(): () => void {
   if (prefersReducedMotion() || typeof IntersectionObserver === "undefined") return () => undefined;
@@ -151,12 +152,17 @@ export function revealOnScroll(): () => void {
     (item) => !item.classList.contains("m-reveal") && item.getClientRects().length > 0 && item.getBoundingClientRect().top > below,
   );
   if (items.length === 0) return () => undefined;
+  const stops: (() => void)[] = [];
   const observer = new IntersectionObserver((entries) => {
     for (const entry of entries) {
       if (!entry.isIntersecting) continue;
       const item = entry.target as HTMLElement;
       observer.unobserve(item);
       item.classList.add("is-in");
+      for (const figure of item.querySelectorAll<HTMLElement>(FIGURES)) {
+        const stop = countUp(figure);
+        if (stop) stops.push(stop);
+      }
       const settle = (event: TransitionEvent) => {
         if (event.target !== item || event.propertyName !== "opacity") return;
         item.removeEventListener("transitionend", settle);
@@ -172,47 +178,105 @@ export function revealOnScroll(): () => void {
     item.classList.add("m-reveal");
     observer.observe(item);
   }
-  return () => observer.disconnect();
+  return () => {
+    observer.disconnect();
+    for (const stop of stops) stop();
+  };
 }
 
-/* Figures that count up as their page opens: a whole number standing alone in a figure's text. */
-const COUNTED = ".s30 :is(.num, .stat-value, .sc-num)";
-const WHOLE_NUMBER = /^(\s*)(\d{1,4})(\s*)$/;
+/* Figures that count up: a number standing alone in a figure's text ("12", "2.3", "96%") or a length ("01:31"). */
+const FIGURES = ":is(.num, .stat-value, .sc-num)";
+const COUNT_MS = 900;
+
+type Countable = { to: number; write: (value: number) => string };
 
 /**
- * Counts the page's figures up from zero as it opens, the way a dashboard fills in: only figures in view,
- * only whole numbers of two or more, a little under a second. The final text is the server's own.
+ * How a figure's text counts up: the value it ends on and how each step is written, with the figure's own
+ * decimals, percent sign, or minutes and seconds. Null for any other text, and for a whole number below 2,
+ * which has nothing to count through.
+ */
+export function countable(text: string): Countable | null {
+  const number = text.match(/^(\s*)(\d{1,4})(?:\.(\d{1,2}))?(%?)(\s*)$/);
+  if (number) {
+    const [, before, whole, decimals = "", percent, after] = number;
+    const to = Number(decimals ? `${whole}.${decimals}` : whole);
+    if (decimals ? to === 0 : to < 2) return null;
+    return { to, write: (value) => `${before}${value.toFixed(decimals.length)}${percent}${after}` };
+  }
+  const length = text.match(/^(\s*)(\d{1,2}):([0-5]\d)(\s*)$/);
+  if (length) {
+    const [, before, minutes, seconds, after] = length;
+    const to = Number(minutes) * 60 + Number(seconds);
+    if (to < 2) return null;
+    return {
+      to,
+      write: (value) => {
+        const total = Math.round(value);
+        return `${before}${String(Math.floor(total / 60)).padStart(minutes.length, "0")}:${String(total % 60).padStart(2, "0")}${after}`;
+      },
+    };
+  }
+  return null;
+}
+
+/** The count running in a figure's text, so a second count first puts the figure's own text back. */
+const counting = new WeakMap<ChildNode, () => void>();
+
+/**
+ * Counts a figure up from zero in a little under a second, the way a dashboard fills in, and ends on the
+ * server's own text. A count that the page rewrites while it runs (the figure changed) lets go. Returns what
+ * stops it early, or null when the figure has nothing to count.
+ */
+function countUp(figure: HTMLElement): (() => void) | null {
+  for (const node of Array.from(figure.childNodes)) {
+    if (node.nodeType !== Node.TEXT_NODE) continue;
+    counting.get(node)?.();
+    const text = node.nodeValue ?? "";
+    const count = countable(text);
+    if (!count) continue;
+    const start = performance.now();
+    let frame = 0;
+    let written = count.write(0);
+    const stop = () => {
+      cancelAnimationFrame(frame);
+      counting.delete(node);
+      if (node.nodeValue === written) node.nodeValue = text;
+    };
+    const step = (now: number) => {
+      if (node.nodeValue !== written) {
+        counting.delete(node);
+        return;
+      }
+      const progress = Math.min(1, (now - start) / COUNT_MS);
+      written = progress < 1 ? count.write(count.to * (1 - Math.pow(1 - progress, 3))) : text;
+      node.nodeValue = written;
+      if (progress < 1) frame = requestAnimationFrame(step);
+      else counting.delete(node);
+    };
+    node.nodeValue = written;
+    frame = requestAnimationFrame(step);
+    counting.set(node, stop);
+    return stop;
+  }
+  return null;
+}
+
+/**
+ * Counts up the figures in view as a page opens. Figures below the window count as their block rises into
+ * view (revealOnScroll), so the marks of that reveal, set first, are skipped here.
  */
 export function countUpFigures(): () => void {
   if (prefersReducedMotion()) return () => undefined;
-  const runs: { node: ChildNode; text: string; frame: number }[] = [];
-  for (const figure of document.querySelectorAll<HTMLElement>(COUNTED)) {
-    if (figure.getClientRects().length === 0) continue;
+  const stops: (() => void)[] = [];
+  for (const figure of document.querySelectorAll<HTMLElement>(`.s30 ${FIGURES}`)) {
+    if (figure.getClientRects().length === 0 || figure.closest(".m-reveal")) continue;
     const { top, bottom } = figure.getBoundingClientRect();
     if (bottom < 0 || top > window.innerHeight) continue;
-    const node = Array.from(figure.childNodes).find((child) => child.nodeType === Node.TEXT_NODE && WHOLE_NUMBER.test(child.nodeValue ?? ""));
-    if (!node) continue;
-    const text = node.nodeValue ?? "";
-    const [, before, digits, after] = text.match(WHOLE_NUMBER) ?? [];
-    const target = Number(digits);
-    if (!(target >= 2)) continue;
-    const start = performance.now();
-    const run = { node, text, frame: 0 };
-    const step = (now: number) => {
-      const progress = Math.min(1, (now - start) / 900);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      node.nodeValue = progress < 1 ? `${before}${Math.round(target * eased)}${after}` : text;
-      if (progress < 1) run.frame = requestAnimationFrame(step);
-    };
-    node.nodeValue = `${before}0${after}`;
-    run.frame = requestAnimationFrame(step);
-    runs.push(run);
+    const stop = countUp(figure);
+    if (stop) stops.push(stop);
   }
   return () => {
-    for (const run of runs) {
-      cancelAnimationFrame(run.frame);
-      run.node.nodeValue = run.text;
-    }
+    for (const stop of stops) stop();
   };
 }
 

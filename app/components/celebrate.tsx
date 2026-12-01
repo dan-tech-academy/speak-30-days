@@ -10,8 +10,9 @@ const PIECES = 40;
 type Piece = { x: number; up: number; down: number; r: number; d: number; t: number; w: number; h: number; c: string };
 
 /**
- * A short burst of confetti for a finished journey: it rises from the middle of the window, spreads and
- * falls away in under three seconds, once per visit, and not at all with reduced motion. It takes no clicks.
+ * A short burst of confetti for a finished journey, a paid order or a day done: it rises from the middle of
+ * the window, spreads and falls away in under three seconds, once per visit, and not at all with reduced
+ * motion. It takes no clicks.
  */
 export function Celebrate() {
   const [pieces, setPieces] = useState<Piece[] | null>(null);
