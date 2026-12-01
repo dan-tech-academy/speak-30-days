@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "./ui/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type MouseEvent } from "react";
 import { formatUsd, formatVnd, type BillingPlan } from "@/lib/billing/plans";
@@ -53,6 +53,9 @@ export function PricingPlans({ prices, savingsPercent, vietqr, signedIn }: {
   const router = useRouter();
   const [period, setPeriod] = useState<BillingPlan>("yearly");
   const checkingOut = useRef(false);
+  // Shown on Go Pro from the tap until the next page is in. Every outcome of the checkout request leaves
+  // this page (for Polar, sign-in or the Pro screen), so nothing turns it off.
+  const [busy, setBusy] = useState(false);
   const yearly = period === "yearly";
   const prepaid = vietqr ? " VietQR is prepaid and never renews." : "";
   const vietQrScreen = `/pro/vietqr?plan=${period}`;
@@ -64,6 +67,7 @@ export function PricingPlans({ prices, savingsPercent, vietqr, signedIn }: {
     event.preventDefault();
     if (checkingOut.current) return;
     checkingOut.current = true;
+    setBusy(true);
     try {
       const result = await startPolarCheckout(period);
       if (result === "signed_out") router.push(SIGN_IN_THEN_PRICING);
@@ -109,7 +113,7 @@ export function PricingPlans({ prices, savingsPercent, vietqr, signedIn }: {
           </div>
           <PlanList items={PRO_FEATURES} />
           <div className="stack" style={{ "--gap": "10px", marginTop: "auto" }}>
-            <Link className="btn btn-ink btn-lg" href={signedIn ? PRO_SCREEN : SIGN_IN_THEN_PRICING} onClick={(event) => void goPro(event)}>Go Pro</Link>
+            <Link className="btn btn-ink btn-lg" href={signedIn ? PRO_SCREEN : SIGN_IN_THEN_PRICING} aria-busy={busy || undefined} onClick={(event) => void goPro(event)}>Go Pro</Link>
             {vietqr && (
               <Link className="btn btn-line btn-lg" href={signedIn ? vietQrScreen : `/login?next=${encodeURIComponent(vietQrScreen)}`}>Pay by VietQR</Link>
             )}
