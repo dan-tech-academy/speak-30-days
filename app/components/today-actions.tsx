@@ -91,7 +91,14 @@ function Countdown({ className, dayNumber, opensInMs }: { className: OpensLineCl
     }, COUNTDOWN_TICK_MS);
     return () => window.clearInterval(timer);
   }, [opensInMs, router]);
-  return <p className={className}>{opensLine(dayNumber, left)}</p>;
+  // Each number is keyed by its place and value, so a number that changes rolls in while the rest stays.
+  return (
+    <p className={className}>
+      {opensLine(dayNumber, left).split(/(\d+)/).map((part, index) => (index % 2
+        ? <span key={`${index}:${part}`} className="m-roll">{part}</span>
+        : part))}
+    </p>
+  );
 }
 
 /**
