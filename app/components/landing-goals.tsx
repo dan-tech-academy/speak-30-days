@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { JOURNEY_GOAL_KEYS, JOURNEY_GOALS, type JourneyGoal } from "@/lib/journey-rules";
+import { ActivePill } from "./ui/active-pill";
 
 /** The sample day each goal shows on the landing page: its title and the start of its script. */
 const SAMPLES: Record<JourneyGoal, { title: string; script: string }> = {
@@ -30,6 +31,8 @@ export function LandingGoals() {
   return (
     <>
       <div className="w-tabs" role="group" aria-label="Goal">
+        {/* One ink pill slides to the goal chosen, as the large screen's journey pills do. */}
+        <ActivePill name="landing-goals" activeSelector=":scope > .is-on" watch={goal} />
         {JOURNEY_GOAL_KEYS.map((key) => (
           <button
             key={key}
