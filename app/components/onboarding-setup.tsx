@@ -147,7 +147,7 @@ export function OnbSetupScreen({
     </>
   );
 
-  const create = <span>{`Create my ${choices.days}-day journey`}</span>;
+  const create = <span key={choices.days} className="m-roll">{`Create my ${choices.days}-day journey`}</span>;
   const check = stepPath(flow, "check");
   const bar = setupBar(flow, "setup");
 

@@ -85,6 +85,8 @@ export function LoginForm() {
   // The request under way, if any: a code being sent or a code being checked. Every action waits for
   // it, and only the action that started it shows that it is working.
   const [busy, setBusy] = useState<"send" | "verify" | null>(null);
+  // Each refused code shakes the boxes once more (the count picks the animation, so it restarts).
+  const [shakes, setShakes] = useState(0);
   const [sends, setSends] = useState(0);
   const [resendIn, startResend] = useCountdown();
   // "Too many requests": the wait the server gave, shown until it is over.
@@ -185,6 +187,7 @@ export function LoginForm() {
       if (error === "invalid_code") wrongTries.current += 1;
       const refused = refusedCode(error, wrongTries.current);
       if (refused) {
+        setShakes((count) => count + 1);
         // The refused code stays in the boxes, none of them tinted, as LoginCodeError draws it.
         setRefusal(refused);
         blurBoxes();
@@ -312,7 +315,12 @@ export function LoginForm() {
       <p className="field-label" id="code-label">Sign-in code</p>
       {/* The boxes take any text and keep its digits, one per box: a one-character limit would cut a
           filled-in or pasted "481 902" down to its first digit. */}
-      <div className="otp login-code" role="group" aria-labelledby="code-label">
+      <div
+        className={["otp login-code", busy === "verify" && "is-checking", refusal && shakes > 0 && "is-wrong"].filter(Boolean).join(" ")}
+        style={refusal && shakes > 0 ? { animationName: shakes % 2 ? "m-shake" : "m-shake-again" } : undefined}
+        role="group"
+        aria-labelledby="code-label"
+      >
         {digits.map((digit, index) => (
           <input
             key={index}
@@ -324,6 +332,7 @@ export function LoginForm() {
             aria-label={`Digit ${index + 1}`}
             readOnly={refusal === "expired"}
             value={digit}
+            data-filled={digit ? "" : undefined}
             onChange={(event) => enter(index, event.target.value)}
             onKeyDown={(event) => onDigitKey(event, index)}
             onPaste={(event) => onDigitPaste(event, index)}
