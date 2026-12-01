@@ -7,6 +7,7 @@ import { AppBar } from "./ui/app-bar";
 import { ChevronDownIcon } from "./ui/icons";
 import { Meter } from "./ui/meter";
 import { ProChip } from "./ui/pro-chip";
+import { RevealText } from "./reveal-text";
 import { TabBar } from "./ui/tab-bar";
 import { TopNav } from "./ui/top-nav";
 import { MeManageLink, MeReminderSwitch, MeSignOut } from "./me-actions";
@@ -49,9 +50,10 @@ function ProfileSection({ state, labelId }: { state: MeState; labelId: string })
       </div>
       <div className="card" style={{ padding: "18px 20px" }}>
         <dl className="stack" style={{ "--gap": "12px" }}>
-          <div className="me-kv"><dt>Work</dt><dd>{profile.work}</dd></div>
-          <div className="me-kv"><dt>Audience</dt><dd>{profile.audience}</dd></div>
-          <div className="me-kv"><dt>Goal</dt><dd>{profile.goal}</dd></div>
+          {/* Each value comes into focus after its label, and a value just saved does so again. */}
+          <div className="me-kv"><dt>Work</dt><dd key={profile.work}>{profile.work}</dd></div>
+          <div className="me-kv"><dt>Audience</dt><dd key={profile.audience}>{profile.audience}</dd></div>
+          <div className="me-kv"><dt>Goal</dt><dd key={profile.goal}>{profile.goal}</dd></div>
         </dl>
       </div>
     </section>
@@ -74,7 +76,7 @@ function ReminderSection({ state, labelId }: { state: MeState; labelId: string }
             aria-label={`Change reminder time, now ${time}`}
             onClick={() => state.open("time")}
           >
-            {time}
+            <span key={time} className="m-roll">{time}</span>
             <ChevronDownIcon className="is-s" />
           </button>
         </p>
@@ -100,18 +102,46 @@ function MembershipSection({ state, labelId }: { state: MeState; labelId: string
           ) : (
             <>
               <p className="me-t">Free</p>
-              <Link className="btn btn-quiet btn-sm me-act" href="/pro">Go Pro</Link>
+              <Link className="btn btn-quiet btn-sm me-act m-shine" href="/pro">Go Pro</Link>
             </>
           )}
         </div>
         <div className="stack" style={{ "--gap": "8px" }}>
           <div className="row between">
             <span className="small muted">Storage</span>
-            <span className="small strong">{storage.label}</span>
+            <span className="small strong"><StorageLabel label={storage.label} /></span>
           </div>
           {/* Pro's tiny share keeps a visible stub; MeFree draws its fill without one. */}
           <Meter value={storage.percent} label={`${storage.label} used`} fillStyle={membership.pro ? { minWidth: "6px" } : undefined} />
         </div>
+      </div>
+    </section>
+  );
+}
+
+/** "312 MB of 50 GB", its amount used a figure that counts up as the page opens (motion.ts). */
+function StorageLabel({ label }: { label: string }) {
+  const [, used, rest] = /^([\d.,]+)(\s.*)$/.exec(label) ?? [];
+  if (!used || rest === undefined) return label;
+  return <><span className="m-count">{used}</span>{rest}</>;
+}
+
+/**
+ * The avatar and the name. The initial lands in its circle and the name's words come into focus; both
+ * are keyed by what they show, so a name just saved arrives again.
+ */
+function AccountHeading({ state, desk }: { state: MeState; desk: boolean }) {
+  const heading = meHeading(state.profile, state.view.email);
+  return (
+    <section className="row" style={{ "--gap": desk ? "16px" : "14px" }} aria-label="Account">
+      <span className={desk ? "avatar me-avatar" : "avatar"} aria-hidden="true">
+        <span key={heading.initial} className="m-letter">{heading.initial}</span>
+      </span>
+      <div className="stack grow" style={{ "--gap": "2px" }}>
+        <h1 className={desk ? "display" : "display d-m"} style={desk ? { fontSize: "40px" } : undefined}>
+          <RevealText key={heading.name} text={heading.name} />
+        </h1>
+        <p className="caption">{state.view.email}</p>
       </div>
     </section>
   );
@@ -130,7 +160,6 @@ function MeSheets({ state, center }: { state: MeState; center: boolean }) {
 
 /** Me, MeEditProfile, MeReminderTime and MeFree: below 900px. */
 function PhoneMe({ state }: { state: MeState }) {
-  const heading = meHeading(state.profile, state.view.email);
   return (
     <div className="s30 phone only-phone">
       <AppBar brandHref="/today">
@@ -138,13 +167,7 @@ function PhoneMe({ state }: { state: MeState }) {
       </AppBar>
 
       <main className="screen" style={{ "--gap": "24px", paddingTop: "10px" }}>
-        <section className="row" style={{ "--gap": "14px" }} aria-label="Account">
-          <span className="avatar" aria-hidden="true">{heading.initial}</span>
-          <div className="stack grow" style={{ "--gap": "2px" }}>
-            <h1 className="display d-m">{heading.name}</h1>
-            <p className="caption">{state.view.email}</p>
-          </div>
-        </section>
+        <AccountHeading state={state} desk={false} />
 
         <ProfileSection state={state} labelId="me-profile" />
         <ReminderSection state={state} labelId="me-remind" />
@@ -165,7 +188,6 @@ function PhoneMe({ state }: { state: MeState }) {
  * the phone markup's, which is on the same page.
  */
 function DeskMe({ state }: { state: MeState }) {
-  const heading = meHeading(state.profile, state.view.email);
   return (
     <div className="s30 only-desk">
       <div className="me-page">
@@ -174,13 +196,7 @@ function DeskMe({ state }: { state: MeState }) {
         </TopNav>
 
         <main className="a-main stack" style={{ "--gap": "28px" }}>
-          <section className="row" style={{ "--gap": "16px" }} aria-label="Account">
-            <span className="avatar me-avatar" aria-hidden="true">{heading.initial}</span>
-            <div className="stack grow" style={{ "--gap": "2px" }}>
-              <h1 className="display" style={{ fontSize: "40px" }}>{heading.name}</h1>
-              <p className="caption">{state.view.email}</p>
-            </div>
-          </section>
+          <AccountHeading state={state} desk />
 
           <div className="me-grid">
             <ProfileSection state={state} labelId="dme-profile" />

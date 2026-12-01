@@ -84,13 +84,15 @@ export function ReminderTimeDialog({
           onChange={(half) => setTime((current) => ({ ...current, pm: half === "pm" }))}
           label="AM or PM"
         />
-        <div className="scale rt-hours" role="group" aria-label="Hour">
-          {CLOCK_HOURS.map((clockHour) => {
+        {/* The hours ripple in, and again when AM or PM is chosen: the twelve keys now name other hours. */}
+        <div key={time.pm ? "pm" : "am"} className="scale rt-hours" role="group" aria-label="Hour">
+          {CLOCK_HOURS.map((clockHour, index) => {
             const on = clockHour === time.hour;
             return (
               <button
                 key={clockHour}
                 className={on ? "is-on" : undefined}
+                style={{ "--i": index }}
                 type="button"
                 aria-pressed={on}
                 onClick={() => setTime((current) => ({ ...current, hour: clockHour }))}
