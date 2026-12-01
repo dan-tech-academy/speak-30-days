@@ -240,3 +240,14 @@ comes into focus word by word, the length fills its bar and the target mark pops
 with the seeded ready takes and the free result at both sizes, and with reduced motion. The writing state was
 not seen in the browser: no seeded take is still being written; it carries the same `m-lit` and sheen classes.
 Shipped by pushing to main, which the Deploy workflow publishes.
+
+## Day detail pass (2026-12-01)
+
+The owner asked for more on the day ("làm tiếp hiệu ứng cho màn Day detail"). The day's title comes into focus
+word by word; the take opened brings its line, figures, coach's note and actions in one after another, its
+figures popping one by one and the coach's words coming into focus; "Clean up" sparkles now and then, and while a
+take is cleaned a soft light runs across its picture; Download nudges its arrow into the tray as the file leaves
+(a mark the button holds for 0.7 s); the script comes into focus paragraph by paragraph as its fold opens (on a
+large screen it is open, so at once). Checked on the dev server at both sizes with the clean-up answered by the
+test (available, cleaning, cleaned) and a download answered as an attachment. Shipped by pushing to main, which
+the Deploy workflow publishes.
