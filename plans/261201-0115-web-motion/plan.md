@@ -278,3 +278,13 @@ card from where its boxes stand (journeys-share-image.ts), so the painter now br
 (1.5 s) instead of as it opens; a tap before then draws it at once. Checked on the dev server: an image saved
 250 ms after opening is byte for byte the image saved at rest. Shipped by pushing to main, which the Deploy
 workflow publishes.
+
+## Pricing pass (2026-12-01)
+
+The owner asked for more on Pricing ("làm tiếp hiệu ứng cho màn Pricing"). The headline comes into focus word by
+word, its gray half continuing; the two plans land one after the other, Pro under the studio light (`m-lit`,
+also on the landing's Pro plan); each feature comes in with its check drawing itself (`--k`), Pro's a beat after
+Free's; the comparison goes row by row once the table is in view (`--r`), the Pro column answering each a beat
+later. Lists and rows below the window wait for their block to rise into view. Checked on the dev server at both
+sizes, signed out and as a visitor from Vietnam, and on the landing's plans. Shipped by pushing to main, which the
+Deploy workflow publishes.
