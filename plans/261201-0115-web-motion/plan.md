@@ -95,3 +95,13 @@ tự động, push lên master / main là tự deploy").
     build file and never serves it.
   - Checks: `/`, `/login` and `/pricing` answer 200, `/today` sends a visitor to sign in, an unknown page
     answers 404, the CSS and two JS chunks match the build byte for byte and carry their types.
+
+## Arrival pass (2026-12-01)
+
+The owner found the first pass too faint ("Hiệu ứng chuyển trang 0.3S fade khó thấy, nhưng hiệu ứng enter page
+thì phải có chứ!"; effects must sell Pro). Added: every page's main blocks and the landing hero arrive in
+order; the landing stage grows in and plays a take (REC clock, teleprompter word by word, flowing wave);
+same-page section links glide; marketing blocks rise into view; tiles lift under the pointer; the tab bar and
+top bar keep one highlight that slides between pages; figures count up. Deployed by hand as version
+`a2d776fd-5e92-40ff-8139-9d199170cdda` (before it, `c428d62b-9ec1-4f9d-84b6-142677f23605`); checked on the live
+site: the hero arrives in order, 31 blocks wait to reveal, the stage plays, a section link glides.
