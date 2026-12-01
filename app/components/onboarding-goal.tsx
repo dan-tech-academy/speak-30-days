@@ -1,12 +1,16 @@
 "use client";
 
 import Link from "./ui/link";
-import type { MouseEvent } from "react";
+import { useState, type MouseEvent } from "react";
 import { JOURNEY_GOAL_KEYS, JOURNEY_GOALS, type JourneyGoal } from "@/lib/journey-rules";
 import { setupBar, stepPath, type JourneyFlow } from "@/lib/onboarding-flow";
 import { useJourneyDraft } from "./onboarding-draft";
 import { byWidth, SetupPhoneTop, SetupTop, useWideLayout } from "./onboarding-layout";
+import { shakeStyle } from "./motion";
+import { RevealText } from "./reveal-text";
 import { CheckIcon } from "./ui/icons";
+
+const QUESTION = "What do you want to be on camera for?";
 
 /**
  * OnbGoal and DeskOnbGoal, and NewGoal for a later journey (its large screen follows DeskNewSetup's
@@ -18,6 +22,8 @@ export function OnbGoalScreen({ flow }: { flow: JourneyFlow }) {
   const goals = draft.goals;
   const next = stepPath(flow, flow === "first" ? "about" : "setup");
   const bar = setupBar(flow, "goal");
+  // Continues without a goal: each one shakes the goals once more.
+  const [refusals, setRefusals] = useState(0);
 
   function toggle(goal: JourneyGoal) {
     const on = goals.includes(goal);
@@ -28,11 +34,15 @@ export function OnbGoalScreen({ flow }: { flow: JourneyFlow }) {
     // A journey needs a goal; without one the screen stays (its hint is not drawn).
     if (goals.length) return;
     event.preventDefault();
+    setRefusals((count) => count + 1);
     event.currentTarget.closest(".s30")?.querySelector<HTMLButtonElement>(".option")?.focus();
   }
 
+  // Continue catches the light once there is a goal to go on with.
+  const continueClass = goals.length ? "btn btn-air btn-lg btn-block m-sheen" : "btn btn-air btn-lg btn-block";
+
   const options = (
-    <div className="stack" style={{ "--gap": "10px" }} role="group" aria-label="Your goal">
+    <div className="stack" style={{ "--gap": "10px", ...shakeStyle(refusals) }} role="group" aria-label="Your goal">
       {JOURNEY_GOAL_KEYS.map((goal) => {
         const on = goals.includes(goal);
         return (
@@ -57,14 +67,14 @@ export function OnbGoalScreen({ flow }: { flow: JourneyFlow }) {
 
       <main className="screen" style={{ "--gap": "24px", paddingTop: "30px" }}>
         <div className="stack" style={{ "--gap": "10px" }}>
-          <h1 className="display d-l">What do you want to be on camera for?</h1>
+          <h1 className="display d-l"><RevealText text={QUESTION} /></h1>
           <p className="hint">Pick one or more.</p>
         </div>
         {options}
       </main>
 
-      <div className="dock">
-        <Link className="btn btn-air btn-lg btn-block" href={next} onClick={onContinue}>Continue</Link>
+      <div className="dock m-dock">
+        <Link className={continueClass} href={next} onClick={onContinue}>Continue</Link>
       </div>
     </div>
   );
@@ -78,13 +88,13 @@ export function OnbGoalScreen({ flow }: { flow: JourneyFlow }) {
         <main className="a-main ob-main">
           <div className="a-cols ob-cols">
             <div className="stack ob-head" style={{ "--gap": "10px" }}>
-              <h1 className="display ob-title">What do you want to be on camera for?</h1>
+              <h1 className="display ob-title"><RevealText text={QUESTION} /></h1>
               <p className="hint">Pick one or more.</p>
             </div>
 
             <div className="stack" style={{ "--gap": "24px" }}>
               {options}
-              <Link className="btn btn-air btn-lg btn-block" href={next} onClick={onContinue}>Continue</Link>
+              <Link className={continueClass} href={next} onClick={onContinue}>Continue</Link>
             </div>
           </div>
         </main>

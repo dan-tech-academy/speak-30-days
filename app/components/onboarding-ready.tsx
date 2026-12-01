@@ -27,11 +27,14 @@ export function OnbReadyScreen({ flow, view }: { flow: JourneyFlow; view: ReadyV
   const recordLabel = open ? `Record Day ${open.day_number}` : "";
   const freeLine = "Your first take gets AI feedback, free.";
 
+  // The days ripple in week by week, each week from its first day to its last (--w, --c).
   const sheet = (
     <div className="sheet" role="img" aria-label={sheetLabel}>
-      {weeks.map((week) => (
-        <div key={week.week_number} className="sheet-row">
-          {week.days.map((day) => <i key={day.day_number} className={day.open ? "is-today" : undefined}>{day.day_number}</i>)}
+      {weeks.map((week, row) => (
+        <div key={week.week_number} className="sheet-row" style={{ "--w": row }}>
+          {week.days.map((day, column) => (
+            <i key={day.day_number} className={day.open ? "is-today" : undefined} style={{ "--c": column }}>{day.day_number}</i>
+          ))}
         </div>
       ))}
     </div>
@@ -85,7 +88,7 @@ export function OnbReadyScreen({ flow, view }: { flow: JourneyFlow; view: ReadyV
       <SetupPhoneTop bar={bar} />
 
       <main className="screen" style={{ "--gap": "26px", paddingTop: "18px" }}>
-        <section className="slate is-studio stack" style={{ "--gap": "20px", padding: "24px 22px" }} aria-labelledby="ready-title">
+        <section className="slate is-studio stack m-lit" style={{ "--gap": "20px", padding: "24px 22px" }} aria-labelledby="ready-title">
           <div className="row between is-top" style={{ "--gap": "12px" }}>
             <h1 id="ready-title" className="display d-l"><RevealText text={journey.name} /></h1>
             <JourneyRenameButton journey={renamed} className="btn btn-quiet btn-sm" style={{ margin: "-4px -12px 0 0" }} />
@@ -95,7 +98,7 @@ export function OnbReadyScreen({ flow, view }: { flow: JourneyFlow; view: ReadyV
         {details}
       </main>
 
-      <div className="dock is-sticky">
+      <div className="dock is-sticky m-dock">
         {prepHref && <Link className="btn btn-air btn-lg btn-block m-sheen" href={prepHref}>{recordLabel}</Link>}
         {view.first_take_free && <p className="caption center">{freeLine}</p>}
       </div>
@@ -110,7 +113,7 @@ export function OnbReadyScreen({ flow, view }: { flow: JourneyFlow; view: ReadyV
 
         <main className="a-main ob-main">
           <div className="a-cols">
-            <section className="slate is-studio a-tile" aria-labelledby="ready-title">
+            <section className="slate is-studio a-tile m-lit" aria-labelledby="ready-title">
               <JourneyRenameButton journey={renamed} className="btn btn-quiet btn-sm rd-rename" center />
               <div className="stack" style={{ "--gap": "28px" }}>
                 <h1 id="ready-title" className="display a-tile-title" style={{ paddingRight: "96px" }}><RevealText text={journey.name} /></h1>

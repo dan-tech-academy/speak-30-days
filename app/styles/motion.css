@@ -316,14 +316,6 @@
 .s30 .option.is-on .box, .s30 .scale > .is-on { animation: m-select .45s var(--m-spring); }
 /* A passed device test lands its check. */
 .s30 .mark:not(.is-wait) { animation: m-pop .45s var(--m-spring); }
-/* The plan sheet of the Ready screen ripples its days in, week by week. */
-.s30 .sheet-row > * { animation: m-cell .5s var(--m-spring) .2s backwards; }
-.s30 .sheet-row > :nth-child(7n+2) { animation-delay: .24s; }
-.s30 .sheet-row > :nth-child(7n+3) { animation-delay: .28s; }
-.s30 .sheet-row > :nth-child(7n+4) { animation-delay: .32s; }
-.s30 .sheet-row > :nth-child(7n+5) { animation-delay: .36s; }
-.s30 .sheet-row > :nth-child(7n+6) { animation-delay: .4s; }
-.s30 .sheet-row > :nth-child(7n) { animation-delay: .44s; }
 /* A label whose words change with a choice rolls the new one in. */
 .s30 .m-roll { display: inline-block; animation: m-digit .4s var(--m-out); }
 
@@ -602,6 +594,54 @@
 .s30 .rt-hours > * { animation: m-cell .45s var(--m-spring) calc(.1s + var(--i, 0) * 22ms) backwards; }
 .s30 .rt-hours > .is-on { animation: m-cell .45s var(--m-spring) calc(.1s + var(--i, 0) * 22ms) backwards, m-select .45s var(--m-spring); }
 
+/* ───────── 9s. Setting up a journey ───────── */
+/* Each step's question comes into focus word by word (RevealText) and its hint follows; the phone's dock rises
+   in under the step (m-dock). On a large screen the answers follow the question in, one block after another,
+   the action last; the goals keep their own order (9c). */
+.s30 h1 + .hint { animation: m-fade .6s ease .55s backwards; }
+.s30 .m-dock { animation: m-sheet .6s var(--m-out) .25s backwards; }
+.s30 .ob-cols > :last-child > :not([role="group"]) { animation: m-item .6s var(--m-out) .12s backwards; }
+.s30 .ob-cols > :last-child > :nth-child(2) { animation-delay: .18s; }
+.s30 .ob-cols > :last-child > :nth-child(3) { animation-delay: .24s; }
+.s30 .ob-cols > :last-child > :nth-child(4) { animation-delay: .3s; }
+.s30 .ob-cols > :last-child > :nth-child(n+5) { animation-delay: .36s; }
+.s30 .ob-cols > :last-child > a.btn:last-child { animation-delay: .42s; }
+/* About's answers follow one another in, the optional ones last (and again as their fold opens). The answer
+   that holds Continue back shakes, as the goals do when none is picked (shakeStyle); Continue catches the light
+   once it can go on (m-sheen). */
+.s30 .field:has(> [id^="about-"]) { animation: m-item .55s var(--m-out) .16s backwards; }
+.s30 .field:has(> [id^="about-"]):nth-child(2) { animation-delay: .22s; }
+.s30 .field:has(> [id^="about-"]):nth-child(3) { animation-delay: .28s; }
+.s30 .fold-body > .field:has(> [id^="about-"]) { animation-delay: .34s; }
+.s30 .fold-body > .field:has(> [id^="about-"]):nth-child(2) { animation-delay: .4s; }
+/* The device check: on a large screen the rail's parts follow one another in; the three checks follow one
+   another in, and a check passed pops its mark and draws its tick (9e). While the microphone waits for a voice
+   a light runs along its wave, listening; once it hears one the wave springs and holds. Without a camera the
+   line across the camera draws itself, as in the studio. */
+.s30 .oc-rail > * { animation: m-item .6s var(--m-out) .2s backwards; }
+.s30 .oc-rail > :nth-child(2) { animation-delay: .28s; }
+.s30 .oc-rail > :nth-child(n+3) { animation-delay: .36s; }
+.s30 .oc-rail > .m-in { animation-delay: 0s; }
+.s30 :is(.chk, .oc-list) > li { animation: m-item .5s var(--m-out) .35s backwards; }
+.s30 :is(.chk, .oc-list) > li:nth-child(2) { animation-delay: .43s; }
+.s30 :is(.chk, .oc-list) > li:nth-child(3) { animation-delay: .51s; }
+.s30 li:has(> .mark.is-wait) > .wave {
+  -webkit-mask: linear-gradient(90deg, rgb(0 0 0 / .3) 35%, #000 50%, rgb(0 0 0 / .3) 65%) 100% 0 / 300% 100% no-repeat;
+  mask: linear-gradient(90deg, rgb(0 0 0 / .3) 35%, #000 50%, rgb(0 0 0 / .3) 65%) 100% 0 / 300% 100% no-repeat;
+  animation: m-listen 1.8s ease-in-out infinite;
+}
+.s30 li:has(> .mark:not(.is-wait)) > .wave { animation: m-select .5s var(--m-spring); }
+.s30 :is(.cam-off, .oc-off) > svg > path:last-child { stroke-dasharray: 26; stroke-dashoffset: 26; animation: m-check .7s var(--m-out) .4s forwards; }
+/* Ready: the journey's tile has the studio light (m-lit). Its days ripple in week by week, each week from its
+   first day to its last (--w, --c), and the day that opens springs once they are in; what the AI knows comes
+   into focus line by line, and the line about the free feedback follows Record. */
+.s30 .sheet-row > * { animation: m-cell .5s var(--m-spring) calc(.2s + min(var(--w, 0) * 70ms, .7s) + var(--c, 0) * 35ms) backwards; }
+.s30 .sheet-row > .is-today { animation: m-cell .5s var(--m-spring) calc(.2s + min(var(--w, 0) * 70ms, .7s) + var(--c, 0) * 35ms) backwards, m-select .55s var(--m-spring) 1.25s; }
+.s30 .ready-facts > div > dd { animation: m-word-in .7s var(--m-out) .3s backwards; }
+.s30 .ready-facts > div:nth-child(2) > dd { animation-delay: .38s; }
+.s30 .ready-facts > div:nth-child(n+3) > dd { animation-delay: .46s; }
+.s30 :is(.m-dock, .rd-go) > .caption { animation: m-fade .6s ease .7s backwards; }
+
 /* ───────── 10. Keyframes ───────── */
 @keyframes m-fade { from { opacity: 0; } }
 @keyframes m-fade-in { from { opacity: 0; } to { opacity: 1; } }
@@ -669,6 +709,7 @@
 @keyframes m-light { to { translate: 55% 45%; } }
 @keyframes m-ring { 0%, 100% { rotate: 0deg; } 12% { rotate: 18deg; } 30% { rotate: -14deg; } 48% { rotate: 9deg; } 66% { rotate: -5deg; } 84% { rotate: 2deg; } }
 @keyframes m-nudge { 0%, 70%, 100% { translate: 0; } 80% { translate: 4px; } 90% { translate: 0; } }
+@keyframes m-listen { to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
 @keyframes m-letter { from { opacity: 0; scale: 1.8; filter: blur(6px); } }
 @keyframes m-shine { 0% { background-position: 100% 0; } 28%, 100% { background-position: 0 0; } }
 @keyframes m-caret { 0%, 45% { background-size: 2px 26px; } 55%, 100% { background-size: 0 26px; } }

@@ -1,12 +1,22 @@
 /* Motion that needs a script: what CSS alone cannot ease (a fold's height, an element leaving the page).
    Durations and curves match the tokens of app/styles/motion.css. */
 
+import type { CSSProperties } from "react";
+
 const SLOW_MS = 380;
 const LEAVE_MS = 320;
 const EASE = "cubic-bezier(.2, .8, .2, 1)";
 
 export function prefersReducedMotion(): boolean {
   return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+/**
+ * The style that shakes a refused answer once more each time `refusals` grows, as a refused code does; none
+ * before the first refusal. The two names hold the same keyframes, so a new name plays them again.
+ */
+export function shakeStyle(refusals: number): CSSProperties | undefined {
+  return refusals > 0 ? { animation: `${refusals % 2 ? "m-shake" : "m-shake-again"} .5s var(--m-ease)` } : undefined;
 }
 
 const folds = new WeakMap<HTMLDetailsElement, { animation: Animation; opening: boolean }>();
