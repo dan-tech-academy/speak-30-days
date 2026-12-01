@@ -1,7 +1,8 @@
 /* The Today screen with the markup of its artboards: Main and its states below 900px and DeskToday and
    its states from 900px, or Done and DeskDone after "Done for today". Rendered on the server; the three
-   dots, the dialogs, the countdown and the reminder row are the client islands of today-actions.tsx. */
-import Link from "next/link";
+   dots, the dialogs, the countdown and the reminder row are the client islands of today-actions.tsx.
+   Each journey's tile carries `data-journey-id`, so a delete folds it away before the screen loads again. */
+import Link from "./ui/link";
 import type { TodayJourney, TodayView } from "@/lib/journeys";
 import { AppBar } from "./ui/app-bar";
 import { ProChip } from "./ui/chip";
@@ -36,11 +37,19 @@ const isWaiting = (journey: TodayJourney): journey is WaitingJourney => journey.
 
 const SCREEN_STYLE = { "--gap": "14px", paddingTop: "6px", paddingBottom: "16px" } as const;
 
+/** Classes with an extra one appended, such as the entrance of a screen that arrives. */
+const classes = (base: string, extra: string | undefined) => (extra ? `${base} ${extra}` : base);
+
 /** A journey that waits today, as a phone's black tile (Main; Done draws it without the three dots). */
-function WaitingTile({ journey, labelId, withOptions }: { journey: WaitingJourney; labelId: string; withOptions: boolean }) {
+function WaitingTile({ journey, labelId, withOptions, className }: {
+  journey: WaitingJourney;
+  labelId: string;
+  withOptions: boolean;
+  className?: string;
+}) {
   const title = <h2 id={labelId} className="display d-m">{journey.name}</h2>;
   return (
-    <section className="slate is-studio stack" style={{ "--gap": "18px" }} aria-labelledby={labelId}>
+    <section className={classes("slate is-studio stack", className)} style={{ "--gap": "18px" }} aria-labelledby={labelId} data-journey-id={journey.id}>
       <div className="stack" style={{ "--gap": "6px" }}>
         {withOptions ? (
           <div className="row between is-top" style={{ "--gap": "8px" }}>
@@ -61,9 +70,9 @@ function WaitingTile({ journey, labelId, withOptions }: { journey: WaitingJourne
  * A journey with nothing to record until midnight, as the phone's white tile of Done: recorded today
  * ("Day 9 done", the countdown and "Watch today's take"), or opening later with the countdown alone.
  */
-function LaterTile({ journey, labelId }: { journey: LaterJourney; labelId: string }) {
+function LaterTile({ journey, labelId, className }: { journey: LaterJourney; labelId: string; className?: string }) {
   return (
-    <section className="card stack" style={{ "--gap": "16px", padding: "22px" }} aria-labelledby={labelId}>
+    <section className={classes("card stack", className)} style={{ "--gap": "16px", padding: "22px" }} aria-labelledby={labelId} data-journey-id={journey.id}>
       <div className="stack" style={{ "--gap": "6px" }}>
         <h2 id={labelId} className="display d-m">{journey.name}</h2>
         {journey.state === "done" && (
@@ -91,7 +100,7 @@ function LaterTile({ journey, labelId }: { journey: LaterJourney; labelId: strin
 /** A journey that waits today, as a large screen's black tile (DeskToday; DeskDone draws it without the three dots). */
 function DeskWaitingTile({ journey, labelId, withOptions }: { journey: WaitingJourney; labelId: string; withOptions: boolean }) {
   return (
-    <section className="slate is-studio a-tile" aria-labelledby={labelId}>
+    <section className="slate is-studio a-tile" aria-labelledby={labelId} data-journey-id={journey.id}>
       {withOptions && <MoreButton journeyId={journey.id} name={journey.name} className="a-tile-more" />}
       <div className="stack" style={{ "--gap": "16px" }}>
         <h2 id={labelId} className="display a-tile-title">{journey.name}</h2>
@@ -110,7 +119,7 @@ function DeskWaitingTile({ journey, labelId, withOptions }: { journey: WaitingJo
  */
 function DeskLaterTile({ journey, labelId }: { journey: LaterJourney; labelId: string }) {
   return (
-    <section className="card a-tile" aria-labelledby={labelId}>
+    <section className="card a-tile" aria-labelledby={labelId} data-journey-id={journey.id}>
       <div className="stack" style={{ "--gap": "16px" }}>
         <h2 id={labelId} className="display a-tile-title">{journey.name}</h2>
         <div className="stack" style={{ "--gap": "6px" }}>
@@ -224,7 +233,7 @@ function DeskTodayScreen({ view, options }: { view: TodayView; options: OptionsJ
   );
 }
 
-/** Done, after "Done for today" on a phone. */
+/** Done, after "Done for today" on a phone. It arrives softly: the title, then the tiles, then the reminder. */
 function DoneScreen({ view }: { view: TodayView }) {
   return (
     <div className="s30 phone only-phone">
@@ -233,15 +242,15 @@ function DoneScreen({ view }: { view: TodayView }) {
       </AppBar>
 
       <main className="screen" style={SCREEN_STYLE}>
-        <h1 className="display d-l">{doneTitle(view.name)}</h1>
+        <h1 className="display d-l m-in">{doneTitle(view.name)}</h1>
 
         {view.journeys.map((journey, index) => isWaiting(journey) ? (
-          <WaitingTile key={journey.id} journey={journey} labelId={`journey-${index + 1}`} withOptions={false} />
+          <WaitingTile key={journey.id} journey={journey} labelId={`journey-${index + 1}`} withOptions={false} className="m-in-2" />
         ) : (
-          <LaterTile key={journey.id} journey={journey} labelId={`journey-${index + 1}`} />
+          <LaterTile key={journey.id} journey={journey} labelId={`journey-${index + 1}`} className="m-in-2" />
         ))}
 
-        <ReminderRow className="dn-toggle dn-remind" center={false} />
+        <ReminderRow className="dn-toggle dn-remind m-in-3" center={false} />
       </main>
 
       <TabBar active="today" />
@@ -249,7 +258,7 @@ function DoneScreen({ view }: { view: TodayView }) {
   );
 }
 
-/** DeskDone, after "Done for today" on a large screen. */
+/** DeskDone, after "Done for today" on a large screen. It arrives as Done does. */
 function DeskDoneScreen({ view }: { view: TodayView }) {
   return (
     <div className="s30 only-desk">
@@ -259,9 +268,9 @@ function DeskDoneScreen({ view }: { view: TodayView }) {
         </TopNav>
 
         <main className="a-main stack dt-main" style={{ "--gap": "24px" }}>
-          <h1 className="display" style={{ fontSize: "40px" }}>{doneTitle(view.name)}</h1>
+          <h1 className="display m-in" style={{ fontSize: "40px" }}>{doneTitle(view.name)}</h1>
 
-          <div className="dt-tiles">
+          <div className="dt-tiles m-in-2">
             {view.journeys.map((journey, index) => isWaiting(journey) ? (
               <DeskWaitingTile key={journey.id} journey={journey} labelId={`ddn-${index + 1}`} withOptions={false} />
             ) : (
@@ -269,7 +278,7 @@ function DeskDoneScreen({ view }: { view: TodayView }) {
             ))}
           </div>
 
-          <ReminderRow className="dn-toggle dn-remind ddn-remind" center />
+          <ReminderRow className="dn-toggle dn-remind ddn-remind m-in-3" center />
         </main>
       </div>
     </div>

@@ -116,8 +116,12 @@
 .s30 .confirm.is-leaving.is-chained { background: transparent; animation: none; }
 /* While a sheet rises it reaches below the scrim's edge; the scrim does not scroll for that moment. */
 @keyframes m-hold { from, to { overflow-y: hidden; } }
-/* The leaving copy only fades: what was inside it does not replay its own entrance. */
+/* The leaving copy only fades: what was inside it does not replay its own entrance. A busy button in it
+   keeps its indicator turning instead of showing its label again. */
 .s30 .confirm.is-leaving .confirm-tile * { animation: none !important; transition: none !important; }
+.s30 .confirm.is-leaving :is(.btn, .chip):is([aria-busy="true"], [data-pending]) { -webkit-text-fill-color: transparent; }
+.s30 .confirm.is-leaving :is(.btn, .chip):is([aria-busy="true"], [data-pending]) > * { opacity: 0; }
+.s30 .confirm.is-leaving :is(.btn, .chip):is([aria-busy="true"], [data-pending])::after { animation: m-spin .8s steps(8, end) infinite; }
 
 /* ───────── 6. Content that arrives ───────── */
 /* An error or a status line rises into place; so does any block marked m-in (m-in-2, m-in-3 follow it). */

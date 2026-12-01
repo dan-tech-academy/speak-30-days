@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "./ui/link";
 import { useRouter } from "next/navigation";
 import { CheckIcon, PlusIcon } from "./ui/icons";
 import { JourneyOptions } from "./journeys-options";
@@ -9,7 +9,8 @@ import { journeyHref } from "./journeys-text";
 /**
  * The row of pills that switches the journey on the large-screen Journeys page, with "New journey"
  * and the three-dot button of the selected journey at its end. A check marks the pill of a finished
- * journey (DeskJourneyFinished).
+ * journey (DeskJourneyFinished). `data-journey-id` lets a delete fold the pill away before the page
+ * loads again.
  */
 export function DeskJourneyPills({
   journeys,
@@ -40,6 +41,7 @@ export function DeskJourneyPills({
               type="button"
               aria-pressed={on}
               aria-label={`${journey.name}, finished`}
+              data-journey-id={journey.id}
               onClick={open}
             >
               <CheckIcon className="is-s" />
@@ -53,6 +55,7 @@ export function DeskJourneyPills({
             className={on ? "w-tab is-on" : "w-tab"}
             type="button"
             aria-pressed={on}
+            data-journey-id={journey.id}
             onClick={open}
           >
             {journey.name}

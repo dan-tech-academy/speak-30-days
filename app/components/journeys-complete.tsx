@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "./ui/link";
 import type { ReactNode } from "react";
 import type { CompleteView } from "@/lib/journeys";
 import type { PaceVerdict } from "@/lib/pace";
@@ -48,7 +48,7 @@ function deltaRows(view: CompleteView): Array<[measure: string, was: string, now
 function DayTicks({ view }: { view: CompleteView }) {
   const last = view.journey.days;
   return (
-    <div className="cp-days" role="img" aria-label={`${view.recorded_days} of ${last} days recorded`}>
+    <div className="cp-days m-in-2" role="img" aria-label={`${view.recorded_days} of ${last} days recorded`}>
       {Array.from({ length: last }, (_, index) => <i key={index} className={index === last - 1 ? "is-last" : ""}></i>)}
     </div>
   );
@@ -58,7 +58,7 @@ function DayTicks({ view }: { view: CompleteView }) {
 function DeltaSection({ view, titleId }: { view: CompleteView; titleId: string }) {
   const last = view.journey.days;
   return (
-    <section className="stack" style={{ "--gap": "14px" }} aria-labelledby={titleId}>
+    <section className="stack m-in-4" style={{ "--gap": "14px" }} aria-labelledby={titleId}>
       <h2 id={titleId} className="display d-s">{`From Day 1 to Day ${last}`}</h2>
       <table className="cp-delta">
         <thead>
@@ -88,7 +88,7 @@ function DeltaSection({ view, titleId }: { view: CompleteView; titleId: string }
 function Totals({ view }: { view: CompleteView }) {
   const [takesCaption, minutesCaption] = totalsCaptions(view.takes, view.minutes);
   return (
-    <section className="card" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "12px", padding: "18px 20px" }} aria-label="Journey totals">
+    <section className="card m-in-4" style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "12px", padding: "18px 20px" }} aria-label="Journey totals">
       <div className="stat" style={{ "--gap": "2px" }}><span className="stat-value">{view.takes}</span><span className="stat-note">{takesCaption}</span></div>
       <div className="stat" style={{ "--gap": "2px" }}><span className="stat-value">{view.minutes}</span><span className="stat-note">{minutesCaption}</span></div>
     </section>
@@ -103,7 +103,10 @@ function takeEnds(view: CompleteView): Array<{ day: number; length: string }> {
   ];
 }
 
-/** Complete on the phone: a finished journey, from day 1 to the last day (Complete, CompleteShare). */
+/**
+ * Complete on the phone: a finished journey, from day 1 to the last day (Complete, CompleteShare). It
+ * arrives softly, in reading order: the count and the line, the day ticks, the two frames, then the rest.
+ */
 export function CompleteScreen({ view, newHref, share }: CompleteProps) {
   const { journey } = view;
   const last = journey.days;
@@ -115,14 +118,14 @@ export function CompleteScreen({ view, newHref, share }: CompleteProps) {
 
       <main className="screen" style={{ "--gap": "24px", paddingTop: "6px" }}>
         <section className="slate is-studio stack" style={{ "--gap": "20px", padding: "24px 22px 22px" }} aria-labelledby="done-title">
-          <div className="stack" style={{ "--gap": "10px" }}>
+          <div className="stack m-in" style={{ "--gap": "10px" }}>
             <p className="num" style={{ fontSize: "92px" }}>{view.recorded_days}<span style={{ color: "var(--ink-3)" }}>{`/${last}`}</span></p>
             <h1 id="done-title" className="display d-s">You finished <span style={{ whiteSpace: "nowrap" }}>{`${journey.name}.`}</span></h1>
           </div>
           <DayTicks view={view} />
         </section>
 
-        <section className="grid-2" style={{ "--gap": "10px" }} aria-label={`Day 1 and Day ${last}`}>
+        <section className="grid-2 m-in-3" style={{ "--gap": "10px" }} aria-label={`Day 1 and Day ${last}`}>
           {takeEnds(view).map(({ day, length }) => (
             <div key={day} className="cam" style={{ aspectRatio: "4 / 5" }}>
               <CamFigure fit="slice" />
@@ -138,7 +141,7 @@ export function CompleteScreen({ view, newHref, share }: CompleteProps) {
 
         <Totals view={view} />
 
-        <div className="stack" style={{ "--gap": "10px" }}>
+        <div className="stack m-in-4" style={{ "--gap": "10px" }}>
           <ShareCardSheet layout="phone" {...share} />
           <Link className="btn btn-line btn-lg btn-block" href={newHref}>Start a new journey</Link>
         </div>
@@ -151,7 +154,7 @@ export function CompleteScreen({ view, newHref, share }: CompleteProps) {
 
 /**
  * Complete on a large screen (DeskComplete, DeskCompleteShare): the black tile across the page, then the
- * day 1 and last-day frames beside the measures, the totals and the actions.
+ * day 1 and last-day frames beside the measures, the totals and the actions. It arrives as the phone's does.
  */
 export function DeskCompleteScreen({ view, newHref, share }: CompleteProps) {
   const { journey } = view;
@@ -165,7 +168,7 @@ export function DeskCompleteScreen({ view, newHref, share }: CompleteProps) {
 
         <main className="a-main stack" style={{ "--gap": "24px" }}>
           <section className="slate is-studio dcp-hero" aria-labelledby="dcp-title">
-            <div className="stack" style={{ "--gap": "12px" }}>
+            <div className="stack m-in" style={{ "--gap": "12px" }}>
               <p className="num dcp-num">{view.recorded_days}<span style={{ color: "var(--ink-3)" }}>{`/${last}`}</span></p>
               <h1 id="dcp-title" className="display dcp-title">You finished <span style={{ whiteSpace: "nowrap" }}>{`${journey.name}.`}</span></h1>
             </div>
@@ -173,7 +176,7 @@ export function DeskCompleteScreen({ view, newHref, share }: CompleteProps) {
           </section>
 
           <div className="a-cols dcp-cols">
-            <section className="grid-2" style={{ "--gap": "12px" }} aria-label={`Day 1 and Day ${last}`}>
+            <section className="grid-2 m-in-3" style={{ "--gap": "12px" }} aria-label={`Day 1 and Day ${last}`}>
               {takeEnds(view).map(({ day, length }) => (
                 <div key={day} className="cam" style={{ aspectRatio: "4 / 5", borderRadius: "24px" }}>
                   <CamFigure fit="slice" />
@@ -191,7 +194,7 @@ export function DeskCompleteScreen({ view, newHref, share }: CompleteProps) {
 
               <Totals view={view} />
 
-              <div className="stack" style={{ "--gap": "10px" }}>
+              <div className="stack m-in-4" style={{ "--gap": "10px" }}>
                 <ShareCardSheet layout="desk" {...share} />
                 <Link className="btn btn-line btn-lg btn-block" href={newHref}>Start a new journey</Link>
               </div>

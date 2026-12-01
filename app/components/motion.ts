@@ -49,15 +49,24 @@ export function toggleFold(fold: HTMLDetailsElement): void {
  */
 export function collapseAway(element: unknown): Promise<void> {
   if (!(element instanceof HTMLElement) || prefersReducedMotion() || element.getClientRects().length === 0) return Promise.resolve();
-  const { height } = element.getBoundingClientRect();
+  // An item in a row (a pill among pills) folds its width; an item in a column folds its height. The
+  // minimum size folds too, or a row with a minimum height (a list row) would keep its room.
+  const parent = element.parentElement ? getComputedStyle(element.parentElement) : null;
+  const inRow = parent !== null && parent.display.includes("flex") && !parent.flexDirection.startsWith("column");
+  const { width, height } = element.getBoundingClientRect();
   element.style.overflow = "hidden";
-  const animation = element.animate(
-    [
-      { height: `${height}px`, opacity: 1 },
-      { height: "0px", opacity: 0, paddingTop: "0px", paddingBottom: "0px", marginTop: "0px", marginBottom: "0px" },
-    ],
-    { duration: LEAVE_MS, easing: EASE, fill: "forwards" },
-  );
+  // A narrowing pill keeps its label on one line instead of growing taller.
+  if (inRow) element.style.whiteSpace = "nowrap";
+  const keyframes: Keyframe[] = inRow
+    ? [
+      { width: `${width}px`, minWidth: "0px", opacity: 1 },
+      { width: "0px", minWidth: "0px", opacity: 0, paddingLeft: "0px", paddingRight: "0px", marginLeft: "0px", marginRight: "0px" },
+    ]
+    : [
+      { height: `${height}px`, minHeight: "0px", opacity: 1 },
+      { height: "0px", minHeight: "0px", opacity: 0, paddingTop: "0px", paddingBottom: "0px", marginTop: "0px", marginBottom: "0px" },
+    ];
+  const animation = element.animate(keyframes, { duration: LEAVE_MS, easing: EASE, fill: "forwards" });
   return animation.finished.then(
     () => undefined,
     () => undefined,
