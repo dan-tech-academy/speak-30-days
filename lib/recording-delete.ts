@@ -1,3 +1,5 @@
+import { releaseCoachingOnDelete } from "./coaching-usage";
+
 /** The bindings a deletion touches: the database and the recordings bucket. */
 export type DeletionBindings = {
   DB: D1Database;
@@ -17,7 +19,8 @@ async function deletePrefix(bucket: DeletionBindings["RECORDINGS"], prefix: stri
 /**
  * Deletes one ready take of the user: the recording file, its analysis sidecar, its cleaned copy and the
  * clean-up work files, then its rows (feedback, versions and self-rating go with it), and gives the
- * storage back. The AI analysis it used stays counted. Returns false when no such take exists.
+ * storage back. An AI analysis that saved results for the take stays counted; one bound to the take
+ * before any results were saved is given back. Returns false when no such take exists.
  */
 export async function deleteRecording(bindings: DeletionBindings, userId: string, recordingId: string): Promise<boolean> {
   const { DB, RECORDINGS } = bindings;
@@ -42,6 +45,8 @@ export async function deleteRecording(bindings: DeletionBindings, userId: string
          SELECT 1 FROM recordings WHERE id = ? AND user_id = ? AND status = 'ready'
        )`,
     ).bind(recordingId, userId, recordingId, userId, recordingId, userId),
+    // Settle the AI analysis while the feedback row still shows whether this take received results.
+    releaseCoachingOnDelete(DB, userId, recordingId),
     DB.prepare("DELETE FROM recording_feedback WHERE recording_id = ? AND user_id = ?").bind(recordingId, userId),
     DB.prepare("DELETE FROM recordings WHERE id = ? AND user_id = ? AND status = 'ready'").bind(recordingId, userId),
   ]);
@@ -53,7 +58,7 @@ export async function deleteRecording(bindings: DeletionBindings, userId: string
 /**
  * Deletes one of the user's journeys: every ready take goes through deleteRecording, so files and
  * storage are handled exactly as for a single take, then the plan goes with its days and any unfinished
- * uploads. The free AI analysis is never given back. Returns false when the journey is not the user's.
+ * uploads. An analysis that saved results is never given back. Returns false when the journey is not the user's.
  * A failure part way leaves the journey in place with fewer takes, so deleting again finishes the job.
  */
 export async function deleteJourney(bindings: DeletionBindings, userId: string, planId: string): Promise<boolean> {

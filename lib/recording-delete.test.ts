@@ -51,6 +51,22 @@ describe("deleting a take", () => {
     expect(scalar("SELECT COUNT(*) FROM coaching_usage WHERE recording_id = ?", DAY_ONE)).toBe(1);
   });
 
+  it("gives the AI analysis back when the take had no results saved yet", async () => {
+    // The analysis was bound to the take, but it was deleted while the analysis still ran.
+    db.sqlite.prepare(
+      "UPDATE recording_feedback SET status = 'processing', metrics_json = NULL, feedback_json = NULL WHERE recording_id = ?",
+    ).run(DAY_ONE);
+    expect(await deleteRecording(bindings(), DAN, DAY_ONE)).toBe(true);
+    expect(scalar("SELECT COUNT(*) FROM coaching_usage WHERE recording_id = ?", DAY_ONE)).toBe(0);
+  });
+
+  it("keeps the analysis of an analysed take that two requests delete at once", async () => {
+    // Both requests find the take before either batch runs; the second batch then finds it gone.
+    await Promise.all([deleteRecording(bindings(), DAN, DAY_ONE), deleteRecording(bindings(), DAN, DAY_ONE)]);
+    expect(scalar("SELECT COUNT(*) FROM recordings WHERE id = ?", DAY_ONE)).toBe(0);
+    expect(scalar("SELECT COUNT(*) FROM coaching_usage WHERE recording_id = ?", DAY_ONE)).toBe(1);
+  });
+
   it("refuses another person's take", async () => {
     expect(await deleteRecording(bindings(), "dev-free", DAY_ONE)).toBe(false);
     expect(scalar("SELECT COUNT(*) FROM recordings WHERE id = ?", DAY_ONE)).toBe(1);
@@ -76,7 +92,7 @@ describe("deleting a journey", () => {
     expect(scalar("SELECT COUNT(*) FROM recording_feedback WHERE user_id = ?", DAN)).toBe(0);
     expect(scalar("SELECT COUNT(*) FROM self_ratings WHERE user_id = ?", DAN)).toBe(0);
     expect(scalar("SELECT COUNT(*) FROM recordings WHERE plan_id = ?", PITCH)).toBe(3);
-    // The AI analyses that were used stay used: deleting a journey never gives a free analysis back.
+    // Every analysis bound to the journey's takes saved results, so deleting the journey gives none of them back.
     expect(scalar("SELECT COUNT(*) FROM coaching_usage WHERE user_id = ?", DAN)).toBe(coachingBefore);
   });
 

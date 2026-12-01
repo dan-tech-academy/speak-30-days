@@ -48,9 +48,9 @@ class SqliteStatement {
 export class SqliteD1 {
   readonly sqlite: DatabaseSync;
 
-  constructor() {
-    this.sqlite = new DatabaseSync(":memory:");
-    this.sqlite.exec("PRAGMA foreign_keys = ON");
+  /** Foreign keys are enforced, as D1 does; `foreignKeys: false` lets a test insert rows without their parents. */
+  constructor({ foreignKeys = true }: { foreignKeys?: boolean } = {}) {
+    this.sqlite = new DatabaseSync(":memory:", { enableForeignKeyConstraints: foreignKeys });
   }
 
   prepare(sql: string): SqliteStatement {
@@ -110,4 +110,14 @@ export class MemoryBucket {
   binding(): Pick<R2Bucket, "delete" | "list"> {
     return this as unknown as Pick<R2Bucket, "delete" | "list">;
   }
+}
+
+/**
+ * A migrated database without the dev seed and without foreign keys, for tests that write only the rows
+ * a query reads (a recording without its user or plan): the D1 binding view and the SQLite handle that
+ * sets those rows up.
+ */
+export function migratedTestDatabase(): { db: D1Database; sqlite: DatabaseSync } {
+  const database = new SqliteD1({ foreignKeys: false }).migrate();
+  return { db: database.binding(), sqlite: database.sqlite };
 }
