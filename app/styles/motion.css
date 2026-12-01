@@ -250,7 +250,7 @@
 .s30 .tl > :is(.mk-filler, .mk-pause) { animation: m-pop .45s var(--m-spring) .3s backwards; }
 .s30 .tl > :is(.mk-filler, .mk-pause):nth-child(2n) { animation-delay: .38s; }
 .s30 .tl > :is(.mk-filler, .mk-pause):nth-child(3n) { animation-delay: .46s; }
-.s30 .m-reveal:not(.is-in) :is(.ch-line, .ch-bar, .ch-dot, .ch-target, .gauge-dot, .mk-filler, .mk-pause, .meter > i, .cp-delta tbody tr, .cp-delta tbody td) { animation-play-state: paused; }
+.s30 .m-reveal:not(.is-in) :is(.ch-line, .ch-bar, .ch-dot, .ch-target, .gauge-dot, .mk-filler, .mk-pause, .meter > i, .cp-delta tbody tr, .cp-delta tbody td, .w-list > li, .w-list path, .w-table tbody tr > *) { animation-play-state: paused; }
 
 /* The tab a page arrives on gives a small bounce, as a tapped tab does on the phone. */
 .s30 :is(.tab, .a-tabs a)[data-arrived] .ic { animation: m-bounce .6s var(--m-spring); }
@@ -532,6 +532,20 @@
 .s30 .sc-facts > div:nth-child(2) { animation-delay: .65s; }
 .s30 .sc-facts > div:nth-child(3) { animation-delay: .75s; }
 .s30.is-studio > footer { animation: m-fade .5s ease .9s backwards; }
+
+/* ───────── 9p. Pricing ───────── */
+/* The two plans land one after the other under the pricing headline (whose words come into focus), and Pro has
+   the studio light (m-lit). */
+.s30 .w-hero + .w-plans > .w-plan { animation: m-note .8s var(--m-out) .3s backwards; }
+.s30 .w-hero + .w-plans > .w-plan:nth-child(2) { animation-delay: .42s; }
+/* Each feature of a plan comes in and its check draws itself, one after another (`--k`), Pro's a beat after
+   Free's. A plan below the window waits until it has risen into view. */
+.s30 .w-plan.is-studio { --b: .2s; }
+.s30 .w-list > li { animation: m-item .45s var(--m-out) calc(.5s + var(--b, 0s) + var(--k, 0) * 70ms) backwards; }
+.s30 .w-list > li > .ic path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: m-check .5s var(--m-out) calc(.65s + var(--b, 0s) + var(--k, 0) * 70ms) forwards; }
+/* Free and Pro compared, row by row once the table is in view, the Pro column answering each a beat later. */
+.s30 .w-table tbody > tr > * { animation: m-fade .45s ease calc(.15s + var(--r, 0) * 70ms) backwards; }
+.s30 .w-table tbody > tr > td:last-child { animation: m-pro-cell .5s var(--m-spring) calc(.3s + var(--r, 0) * 70ms) backwards; }
 
 /* ───────── 10. Keyframes ───────── */
 @keyframes m-fade { from { opacity: 0; } }

@@ -59,7 +59,8 @@ export function MarketingFooter({ links }: { links: readonly FooterLink[] }) {
 export function PlanList({ items }: { items: readonly string[] }) {
   return (
     <ul className="w-list">
-      {items.map((item) => <li key={item}><CheckIcon />{item}</li>)}
+      {/* Each feature comes in with its check drawing itself, one after another (`--k`). */}
+      {items.map((item, index) => <li key={item} style={{ "--k": index }}><CheckIcon />{item}</li>)}
     </ul>
   );
 }

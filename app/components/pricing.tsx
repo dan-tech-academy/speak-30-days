@@ -47,7 +47,7 @@ export function Pricing({ view }: { view: ProView }) {
           <table className="w-table">
             <thead><tr><th scope="col"><span className="sr-only">Feature</span></th><th scope="col">Free</th><th scope="col">Pro</th></tr></thead>
             <tbody>
-              {COMPARISON.map((row) => <tr key={row.feature}><th scope="row">{row.feature}</th><td>{row.free}</td><td>{row.pro}</td></tr>)}
+              {COMPARISON.map((row, index) => <tr key={row.feature} style={{ "--r": index }}><th scope="row">{row.feature}</th><td>{row.free}</td><td>{row.pro}</td></tr>)}
             </tbody>
           </table>
         </div>
