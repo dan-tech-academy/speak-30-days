@@ -77,6 +77,22 @@ export function collapseAway(element: unknown): Promise<void> {
   );
 }
 
+const glides = new WeakMap<HTMLElement, Animation>();
+
+/**
+ * Eases an element from the height it had (`from`, measured before its content changed) to the height its
+ * new content gives it, instead of jumping; what does not fit yet is clipped while it eases.
+ */
+export function glideHeight(element: HTMLElement, from: number): void {
+  glides.get(element)?.cancel();
+  const to = element.offsetHeight;
+  if (prefersReducedMotion() || from === 0 || to === 0 || Math.abs(to - from) < 2) return;
+  glides.set(element, element.animate(
+    [{ height: `${from}px`, overflow: "hidden" }, { height: `${to}px`, overflow: "hidden" }],
+    { duration: 520, easing: EASE },
+  ));
+}
+
 /* A copy of a dialog plays its leaving motion after React has removed the dialog itself. The copy sits in
    a wrapper with the screen root's classes, so the kit's ".s30 …" rules still draw it, while the wrapper's
    own box takes no room and no clicks. */

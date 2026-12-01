@@ -229,11 +229,12 @@
 .s30 main .strip > .cell:nth-child(7n) { animation-delay: .36s; }
 /* Today's day keeps its dot breathing, as the recording dot does while a take runs. */
 .s30 .cell.is-today .tally { animation: m-breathe 1.8s ease-in-out infinite; }
-/* A new script comes in paragraph by paragraph. */
-.s30 .script.m-in > p { animation: m-item .6s var(--m-out) backwards; }
-.s30 .script.m-in > p:nth-child(2) { animation-delay: .08s; }
-.s30 .script.m-in > p:nth-child(3) { animation-delay: .16s; }
-.s30 .script.m-in > p:nth-child(n+4) { animation-delay: .24s; }
+/* A new script comes into focus paragraph by paragraph. */
+.s30 .script.m-in > p { animation: m-para .7s var(--m-out) backwards; }
+.s30 .script.m-in > p:nth-child(2) { animation-delay: .09s; }
+.s30 .script.m-in > p:nth-child(3) { animation-delay: .18s; }
+.s30 .script.m-in > p:nth-child(4) { animation-delay: .27s; }
+.s30 .script.m-in > p:nth-child(n+5) { animation-delay: .36s; }
 
 /* Charts: the bars rise one after another, the pace dot glides along its track to its place, and the marks
    of the timeline land one by one. Below the window they wait until their card has risen into view. */
@@ -373,18 +374,43 @@
 
 /* ───────── 9h. Today and Progress ───────── */
 /* A heading that comes into focus word by word, such as Today's greeting, takes its words at a pace that can
-   be seen; a long line keeps the quick pace of 9d. */
-.s30 :is(h1, h2) .m-words > span { animation-delay: calc(.15s + var(--i, 0) * 110ms); }
+   be seen, and a long one is in within a second; a long line keeps the quick pace of 9d. */
+.s30 :is(h1, h2) .m-words > span { animation-delay: calc(.15s + min(var(--i, 0) * 100ms, .7s)); }
 /* Today's journeys land one after another. */
 .s30 main > .stack > section[data-journey-id], .s30 .dt-tiles > * { animation: m-note .7s var(--m-out) .12s backwards; }
 .s30 main > .stack > section[data-journey-id]:nth-child(2), .s30 .dt-tiles > :nth-child(2) { animation-delay: .22s; }
 .s30 main > .stack > section[data-journey-id]:nth-child(n+3), .s30 .dt-tiles > :nth-child(n+3) { animation-delay: .32s; }
-/* The black tile of a journey that waits has a soft studio light drifting across it; its Record action
-   catches the light now and then (m-sheen). */
-.s30 main .slate.is-studio[data-journey-id] { position: relative; isolation: isolate; overflow: clip; }
-.s30 main .slate.is-studio[data-journey-id]::before { content: ""; position: absolute; z-index: -1; left: -35%; top: -75%; width: 115%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 255 255 / .12), transparent); pointer-events: none; animation: m-light 16s ease-in-out infinite alternate; }
+/* The black tile of a journey that waits (and of a day that opens at midnight, 9i) has a soft studio light
+   drifting across it; its Record action catches the light now and then (m-sheen). */
+.s30 main .slate.is-studio:is([data-journey-id], :has(> :is(.pl-when, .dpl-when))) { position: relative; isolation: isolate; overflow: clip; }
+.s30 main .slate.is-studio:is([data-journey-id], :has(> :is(.pl-when, .dpl-when)))::before { content: ""; position: absolute; z-index: -1; left: -35%; top: -75%; width: 115%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 255 255 / .12), transparent); pointer-events: none; animation: m-light 16s ease-in-out infinite alternate; }
 /* Turning the reminder on rings its bell. */
 .s30 .dn-remind:has(.switch.is-on) > p > svg:first-child { transform-origin: 50% 12%; animation: m-ring .9s var(--m-ease); }
+
+/* ───────── 9i. Prep ───────── */
+/* Today's skill and the coach's note follow one another in; the note's words come into focus (RevealText). */
+.s30 :is(.pp-pair, .dp-pair) > * { animation: m-item .6s var(--m-out) .12s backwards; }
+.s30 :is(.pp-pair, .dp-pair) > :nth-child(2) { animation-delay: .22s; }
+/* While the AI writes the script, a light runs along its lines one after another. */
+.s30 .script > .m-skel { position: relative; overflow: hidden; }
+.s30 .script > .m-skel::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 30%, transparent), transparent); translate: -100% 0; animation: m-sweep 1.8s ease-in-out infinite; }
+.s30 .script > .m-skel:nth-child(2)::after { animation-delay: .14s; }
+.s30 .script > .m-skel:nth-child(3)::after { animation-delay: .28s; }
+.s30 .script > .m-skel:nth-child(4)::after { animation-delay: .42s; }
+.s30 .script > .m-skel:nth-child(5)::after { animation-delay: .56s; }
+.s30 .script > .m-skel:nth-child(n+6)::after { animation-delay: .7s; }
+/* A script being rewritten steps back until the new one comes in; a new script's chips pop in. */
+.s30 .script.m-in { transition: opacity .45s ease, filter .45s ease; }
+.s30 .script.is-rewriting { opacity: .32; filter: blur(2px); }
+.s30 .m-chips > .chip { animation: m-pop .45s var(--m-spring) .25s backwards; }
+.s30 .m-chips > .chip + .chip { animation-delay: .33s; }
+/* Record catches the light once there is a script to read, and not while it waits for one. */
+.s30 .m-sheen[aria-disabled="true"]::before { animation: none; }
+/* The chosen recording mode springs its icon; the phone's dock rises in under the page. */
+.s30 .seg > .is-on > svg { animation: m-select .45s var(--m-spring); }
+.s30 .dock:has(> .seg) { animation: m-sheet .6s var(--m-out) .2s backwards; }
+/* A day that opens at midnight: the lock's shackle drops shut. */
+.s30 :is(.pl-when, .dpl-when) > svg > path { animation: m-shackle .6s var(--m-spring) .55s backwards; }
 
 /* ───────── 10. Keyframes ───────── */
 @keyframes m-fade { from { opacity: 0; } }
@@ -436,6 +462,8 @@
 @keyframes m-pro-cell { from { opacity: 0; scale: .8; } }
 @keyframes m-qr { from { opacity: .3; clip-path: inset(0 0 100% 0); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
 @keyframes m-await { 0%, 100% { box-shadow: var(--shadow-1); } 50% { box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 12%, transparent), 0 16px 44px color-mix(in srgb, var(--accent) 26%, transparent); } }
+@keyframes m-para { from { opacity: 0; translate: 0 10px; filter: blur(6px); } }
+@keyframes m-shackle { from { translate: 0 -3.5px; } }
 @keyframes m-light { to { translate: 55% 45%; } }
 @keyframes m-ring { 0%, 100% { rotate: 0deg; } 12% { rotate: 18deg; } 30% { rotate: -14deg; } 48% { rotate: 9deg; } 66% { rotate: -5deg; } 84% { rotate: 2deg; } }
 @keyframes m-nudge { 0%, 70%, 100% { translate: 0; } 80% { translate: 4px; } 90% { translate: 0; } }

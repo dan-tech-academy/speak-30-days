@@ -11,7 +11,9 @@ import { Rundown, SESSION_STEPS } from "./ui/rundown";
 import { Seg } from "./ui/seg";
 import { SessionBar } from "./ui/session-bar";
 import { ErrorLine } from "./ui/error-line";
+import { RevealText } from "./reveal-text";
 import { sessionErrorMessage } from "./session-parts";
+import { useHeightGlide } from "./use-height-glide";
 
 type Mode = "video" | "audio";
 /** The recording mode last chosen in this browser. */
@@ -129,17 +131,22 @@ export function SessionPrep({
   };
   const dayLabel = `Day ${dayNumber} of ${days}`;
   const paragraphs = script.split(/\r?\n/).map((line) => line.trim()).filter(Boolean).map((paragraph, index) => <p key={index}>{paragraph}</p>);
+  const units = script ? scriptUnitsLabel(countSpokenUnits(script, language), unit) : "";
+  // The chips pop in with a new script; a rewritten script's count rolls in (keyed by its words).
   const chips = script && (
-    <span className="row" style={{ "--gap": "6px" }}>
-      <span className="chip">{scriptUnitsLabel(countSpokenUnits(script, language), unit)}</span>
+    <span className="row m-chips" style={{ "--gap": "6px" }}>
+      <span className="chip"><span key={units} className="m-roll">{units}</span></span>
       <span className="chip">{formatDuration(takeSeconds * 1000)}</span>
     </span>
   );
   // A failure sits right above the action that tries again: Rewrite when a script is shown, otherwise
-  // "Try again" inside the card. While the script is on its way the card breathes in its place.
-  const failure = error && !busy ? <ErrorLine>{sessionErrorMessage(error)}</ErrorLine> : null;
+  // "Try again" inside the card. While the script is on its way the card breathes in its place; while it
+  // is rewritten the old one steps back, and the card eases to the height of whatever comes in.
+  const failed = Boolean(error && !busy);
+  const failure = failed ? <ErrorLine>{sessionErrorMessage(error ?? "")}</ErrorLine> : null;
+  const glide = useHeightGlide(`${failed}:${script}`);
   const scriptBody = script
-    ? <div key={script} className="script m-in" lang={language}>{paragraphs}</div>
+    ? <div key={script} className={busy ? "script m-in is-rewriting" : "script m-in"} lang={language}>{paragraphs}</div>
     : failure
       ? (
         <div className="stack" style={{ "--gap": "14px" }}>
@@ -166,6 +173,7 @@ export function SessionPrep({
     </>
   );
   const modes = <Seg options={MODES} value={mode} onChange={chooseMode} label="Recording mode" />;
+  // The coach's note comes into focus word by word, as the coach's words do on Feedback.
   const tiles = (padding: string): ReactNode => (
     <>
       <div className="card" style={{ padding }}>
@@ -173,7 +181,7 @@ export function SessionPrep({
       </div>
       {coachNote && (
         <div className="card" style={{ padding }}>
-          <p className="title">{withLabel("Coach", coachNote)}</p>
+          <p className="title"><RevealText text={withLabel("Coach", coachNote)} /></p>
         </div>
       )}
     </>
@@ -186,7 +194,7 @@ export function SessionPrep({
         <Rundown steps={SESSION_STEPS} current={0} label="Session steps" />
 
         <main className="screen" style={{ "--gap": "28px", paddingTop: "26px" }}>
-          <h1 className="display d-l">{title}</h1>
+          <h1 className="display d-l"><RevealText text={title} /></h1>
 
           <section className="stack pp-pair" style={{ "--gap": "2px" }}>
             {tiles("16px 20px")}
@@ -197,7 +205,7 @@ export function SessionPrep({
               <h2 id="script-title" className="display d-s">Your script</h2>
               {chips}
             </div>
-            <div className="card" style={{ padding: "24px 22px 26px" }} aria-busy={!script && !failure}>
+            <div ref={glide} className="card" style={{ padding: "24px 22px 26px" }} aria-busy={!script && !failure}>
               {scriptBody}
             </div>
             {rewriteButton}
@@ -206,7 +214,7 @@ export function SessionPrep({
 
         <div className="dock is-sticky">
           {modes}
-          <Link className="btn btn-air btn-lg btn-block" {...record}>Record</Link>
+          <Link className="btn btn-air btn-lg btn-block m-sheen" {...record}>Record</Link>
         </div>
       </div>
 
@@ -218,7 +226,7 @@ export function SessionPrep({
         </header>
 
         <main className="a-main stack" style={{ "--gap": "28px" }}>
-          <h1 className="display dp-title">{title}</h1>
+          <h1 className="display dp-title"><RevealText text={title} /></h1>
 
           <div className="a-cols dp-cols">
             <section className="stack" style={{ "--gap": "12px" }} aria-labelledby="dp-script-title">
@@ -226,7 +234,7 @@ export function SessionPrep({
                 <h2 id="dp-script-title" className="display d-s">Your script</h2>
                 {chips}
               </div>
-              <div className="card dp-script" aria-busy={!script && !failure}>
+              <div ref={glide} className="card dp-script" aria-busy={!script && !failure}>
                 {scriptBody}
               </div>
               {rewriteButton}
@@ -238,7 +246,7 @@ export function SessionPrep({
               </section>
               <div className="stack" style={{ "--gap": "10px" }}>
                 {modes}
-                <Link className="btn btn-air btn-lg btn-block" {...record}>Record</Link>
+                <Link className="btn btn-air btn-lg btn-block m-sheen" {...record}>Record</Link>
               </div>
             </div>
           </div>
