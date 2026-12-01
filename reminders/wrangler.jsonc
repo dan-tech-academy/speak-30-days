@@ -19,7 +19,7 @@
   ],
   "vars": {
     "EMAIL_FROM": "30speaks.app <noreply@speak.dantech.app>",
-    "APP_URL": "https://speak-30-days.dan-tran.workers.dev",
+    "APP_URL": "https://30s.dantech.app",
     "REMINDERS_PER_RUN": "20"
   },
   "env": {

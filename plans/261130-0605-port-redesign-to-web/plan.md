@@ -173,7 +173,8 @@ The owner asked for the deploy: "làm xong hết deploy lên 30s.dantech.app lu�
   - `workers.dev`, where the Polar and SePay webhooks point.
 
   It keeps every production setting and the nine secrets. Only the mail sender's name changes, to "30speaks.app", as the code has said since the brand change.
-- **Reminder worker.** Version `e7baf9a8-8643-4b7f-9b0d-987d8a830f03` runs every 15 minutes, as before.
+- **Reminder worker.** Version `b6ea80b1-25d9-473c-b85c-7a267fb97ce3` runs every 15 minutes, as before.
+  - Its `APP_URL` is `https://30s.dantech.app` (the owner, 2026-12-01: "em sửa đi"), so a reminder opens the app at the new address.
 - **How the assets went up.**
   - The session's proxy rewrites every `Authorization` header to `api.cloudflare.com`, so the CLI's asset upload answered 401: `/workers/assets/upload` takes only the upload session's token.
   - The 63 asset files went up through the Cloudflare MCP server's sandbox instead, which sends its own header. They were staged in a temporary R2 bucket, then uploaded under the CLI's hashes.
@@ -190,4 +191,3 @@ The owner asked for the deploy: "làm xong hết deploy lên 30s.dantech.app lu�
   - the app's version before: `7b24980d-82d8-43c4-b2b7-a535158d9ffa`;
   - the reminder worker's version before: `2710d7d0-4a77-47a3-88e1-98862aab0eba`;
   - D1 Time Travel bookmark `00000222-00000000-00005133-ea7054e30186630f9c938b605868cdd0`, taken before the migrations.
-- **Open:** the reminder worker's `APP_URL` still points at `workers.dev`, so a reminder opens the app there.
