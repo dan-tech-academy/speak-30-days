@@ -65,7 +65,7 @@ function browserTimezone(): string | null {
 }
 
 function Mark({ done }: { done: boolean }) {
-  return done ? <span className="mark"><CheckIcon /></span> : <span className="mark is-wait"></span>;
+  return done ? <span className="mark"><CheckIcon className="m-check" /></span> : <span className="mark is-wait"></span>;
 }
 
 /** The crossed-out camera drawn where the picture would be while the browser gives no devices. */
@@ -339,6 +339,7 @@ export function OnbCheckScreen({ flow, profile }: { flow: JourneyFlow; profile: 
         </span>
       </div>
       <Meter
+        className="m-shimmer"
         value={progress}
         label="Journey writing progress"
         progress={{ now: progress, max: 100 }}
@@ -379,7 +380,7 @@ export function OnbCheckScreen({ flow, profile }: { flow: JourneyFlow; profile: 
     <button className="btn btn-air btn-lg btn-block" type="button" onClick={writeAgain}>Try again</button>
   ) : (
     <a
-      className="btn btn-line btn-block m-status"
+      className="btn btn-line btn-block m-status m-glow"
       href={stepPath(flow, "ready")}
       aria-disabled="true"
       style={{ color: "var(--ink-3)", cursor: "default" }}

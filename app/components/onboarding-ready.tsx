@@ -1,4 +1,5 @@
 import Link from "./ui/link";
+import { RevealText } from "./reveal-text";
 import { setupBar, type JourneyFlow } from "@/lib/onboarding-flow";
 import { JourneyRenameButton } from "./journey-rename-button";
 import { PhoneOrDesk, SetupPhoneTop, SetupTop } from "./onboarding-layout";
@@ -86,7 +87,7 @@ export function OnbReadyScreen({ flow, view }: { flow: JourneyFlow; view: ReadyV
       <main className="screen" style={{ "--gap": "26px", paddingTop: "18px" }}>
         <section className="slate is-studio stack" style={{ "--gap": "20px", padding: "24px 22px" }} aria-labelledby="ready-title">
           <div className="row between is-top" style={{ "--gap": "12px" }}>
-            <h1 id="ready-title" className="display d-l">{journey.name}</h1>
+            <h1 id="ready-title" className="display d-l"><RevealText text={journey.name} /></h1>
             <JourneyRenameButton journey={renamed} className="btn btn-quiet btn-sm" style={{ margin: "-4px -12px 0 0" }} />
           </div>
           {sheet}
@@ -95,7 +96,7 @@ export function OnbReadyScreen({ flow, view }: { flow: JourneyFlow; view: ReadyV
       </main>
 
       <div className="dock is-sticky">
-        {prepHref && <Link className="btn btn-air btn-lg btn-block" href={prepHref}>{recordLabel}</Link>}
+        {prepHref && <Link className="btn btn-air btn-lg btn-block m-sheen" href={prepHref}>{recordLabel}</Link>}
         {view.first_take_free && <p className="caption center">{freeLine}</p>}
       </div>
     </div>
@@ -112,11 +113,11 @@ export function OnbReadyScreen({ flow, view }: { flow: JourneyFlow; view: ReadyV
             <section className="slate is-studio a-tile" aria-labelledby="ready-title">
               <JourneyRenameButton journey={renamed} className="btn btn-quiet btn-sm rd-rename" center />
               <div className="stack" style={{ "--gap": "28px" }}>
-                <h1 id="ready-title" className="display a-tile-title" style={{ paddingRight: "96px" }}>{journey.name}</h1>
+                <h1 id="ready-title" className="display a-tile-title" style={{ paddingRight: "96px" }}><RevealText text={journey.name} /></h1>
                 {sheet}
               </div>
               <div className="rd-go">
-                {prepHref && <Link className="btn btn-air btn-lg a-tile-go" href={prepHref}>{recordLabel}</Link>}
+                {prepHref && <Link className="btn btn-air btn-lg a-tile-go m-sheen" href={prepHref}>{recordLabel}</Link>}
                 {view.first_take_free && <p className="caption">{freeLine}</p>}
               </div>
             </section>

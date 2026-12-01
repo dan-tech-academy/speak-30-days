@@ -252,7 +252,7 @@
 .s30 :is(.tab, .a-tabs a)[data-arrived] .ic { animation: m-bounce .6s var(--m-spring); }
 
 /* While the AI coach writes, its line shimmers and its bar carries a moving light. */
-.s30 .m-glow { background: linear-gradient(90deg, var(--ink) 0 35%, var(--accent-text) 50%, var(--ink) 65% 100%) 0 0 / 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: m-glow 2.6s linear infinite; }
+.s30 .m-glow { background: linear-gradient(90deg, currentColor 0 35%, var(--accent-text) 50%, currentColor 65% 100%) 0 0 / 250% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: m-glow 2.6s linear infinite; }
 .s30 .meter.m-shimmer > i { position: relative; overflow: hidden; }
 .s30 .meter.m-shimmer > i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .6), transparent); translate: -100% 0; animation: m-sweep 1.4s ease-in-out infinite; }
 
@@ -290,6 +290,34 @@
 .s30 main li:nth-child(4) > :is(a, button).moment { animation-delay: .25s; }
 .s30 main li:nth-child(n+5) > :is(a, button).moment { animation-delay: .3s; }
 .s30 .gauge-zone { animation: m-zone .8s var(--m-out) .1s backwards; }
+
+/* ───────── 9e. Sign-in and setup ───────── */
+/* A field's focus ring settles in around it instead of appearing. */
+.s30 :is(input, textarea, select):focus-visible { animation: m-focus .3s var(--m-out); }
+/* A digit typed into the code pops its box; a code being checked ripples along the boxes; a refused code
+   shakes the row, as a wrong passcode does on a phone. */
+.s30 .otp > input[data-filled] { animation: m-otp .4s var(--m-spring); }
+.s30 .otp.is-checking > input { animation: m-wave 1s ease-in-out infinite; }
+.s30 .otp.is-checking > input:nth-child(2) { animation-delay: .08s; }
+.s30 .otp.is-checking > input:nth-child(3) { animation-delay: .16s; }
+.s30 .otp.is-checking > input:nth-child(4) { animation-delay: .24s; }
+.s30 .otp.is-checking > input:nth-child(5) { animation-delay: .32s; }
+.s30 .otp.is-checking > input:nth-child(6) { animation-delay: .4s; }
+.s30 .otp.is-wrong { animation-duration: .5s; animation-timing-function: var(--m-ease); }
+/* A choice taken springs its circle; a self-rating answer springs its key. */
+.s30 .option.is-on .box, .s30 .scale > .is-on { animation: m-select .45s var(--m-spring); }
+/* A passed device test lands its check. */
+.s30 .mark:not(.is-wait) { animation: m-pop .45s var(--m-spring); }
+/* The plan sheet of the Ready screen ripples its days in, week by week. */
+.s30 .sheet-row > * { animation: m-cell .5s var(--m-spring) .2s backwards; }
+.s30 .sheet-row > :nth-child(7n+2) { animation-delay: .24s; }
+.s30 .sheet-row > :nth-child(7n+3) { animation-delay: .28s; }
+.s30 .sheet-row > :nth-child(7n+4) { animation-delay: .32s; }
+.s30 .sheet-row > :nth-child(7n+5) { animation-delay: .36s; }
+.s30 .sheet-row > :nth-child(7n+6) { animation-delay: .4s; }
+.s30 .sheet-row > :nth-child(7n) { animation-delay: .44s; }
+/* A label whose words change with a choice rolls the new one in. */
+.s30 .m-roll { display: inline-block; animation: m-digit .4s var(--m-out); }
 
 /* ───────── 10. Keyframes ───────── */
 @keyframes m-fade { from { opacity: 0; } }
@@ -329,6 +357,12 @@
 @keyframes m-take { from { opacity: 0; scale: .94; } }
 @keyframes m-word-in { from { opacity: 0; filter: blur(8px); } }
 @keyframes m-zone { from { opacity: 0; scale: 0 1; } }
+@keyframes m-focus { from { outline-offset: 8px; outline-color: transparent; } }
+@keyframes m-otp { 0% { scale: 1; background-color: var(--accent-soft); } 40% { scale: 1.12; } 100% { scale: 1; } }
+@keyframes m-wave { 50% { translate: 0 -5px; } }
+@keyframes m-shake { 0%, 100% { translate: 0; } 15% { translate: -10px; } 30% { translate: 9px; } 45% { translate: -7px; } 60% { translate: 5px; } 75% { translate: -3px; } }
+@keyframes m-shake-again { 0%, 100% { translate: 0; } 15% { translate: -10px; } 30% { translate: 9px; } 45% { translate: -7px; } 60% { translate: 5px; } 75% { translate: -3px; } }
+@keyframes m-select { 0% { scale: 1; } 35% { scale: 1.22; } 100% { scale: 1; } }
 @keyframes m-caret { 0%, 45% { background-size: 2px 26px; } 55%, 100% { background-size: 0 26px; } }
 
 /* ───────── 11. Reduced motion ───────── */
