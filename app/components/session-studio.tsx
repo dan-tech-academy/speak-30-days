@@ -51,6 +51,8 @@ export type StudioProps = {
   onStop: () => void;
   /** Stop was pressed and the recorder is handing over the take: the stop square turns back into the dot. */
   stopping?: boolean;
+  /** The count before a take starts (3, 2, 1), drawn large on the camera; null once recording. */
+  countdown?: number | null;
   /** The screen-reader-only error line. */
   alert: ReactNode;
   controls: TeleprompterControls;
@@ -92,7 +94,7 @@ function PrompterWindow({ lines, lineHeight, scrollRef, children }: {
   children: ReactNode;
 }) {
   return (
-    <div ref={scrollRef} style={{ position: "relative", maxHeight: `calc(${lines} * ${lineHeight})`, overflow: "hidden" }}>
+    <div ref={scrollRef} className="m-fade-edge" style={{ position: "relative", maxHeight: `calc(${lines} * ${lineHeight})`, overflow: "hidden" }}>
       {children}
     </div>
   );
@@ -176,6 +178,7 @@ export function SessionStudio(props: PhoneStudioProps) {
       <main className="cam" style={{ flex: "1 1 auto", borderRadius: "0" }}>
         <CamFigure style={{ top: "auto", height: "76%" }} viewBox="0 0 100 100" preserveAspectRatio="xMidYMax slice" />
         {props.video && <video ref={props.videoRef} className="m-show" autoPlay muted playsInline style={LIVE_VIDEO} />}
+        {props.countdown ? <div key={props.countdown} className="over m-countdown" role="timer" aria-live="assertive">{props.countdown}</div> : null}
 
         <div className="over row between" style={{ top: "12px", left: "16px", right: "16px" }}>
           <Link className="btn btn-icon st-glass" href={props.prepHref} aria-label="Leave the studio, back to prep">
@@ -187,7 +190,7 @@ export function SessionStudio(props: PhoneStudioProps) {
             role="group"
             aria-label={`Recording, target ${spokenDuration(targetSeconds * 1000)}`}
           >
-            <span className={props.stopping ? "tally" : "tally is-live"}></span>
+            <span className={props.stopping || props.countdown ? "tally" : "tally is-live"}></span>
             <span className="timecode st-rec">REC</span>
             <span className="timecode digits" role="timer" aria-label={clock}><ClockDigits ms={elapsedSeconds * 1000} /></span>
             <span className="timecode faint">{`/ ${formatDuration(targetSeconds * 1000)}`}</span>
@@ -274,6 +277,7 @@ export function SessionDeskStudio(props: StudioProps) {
           <section className="cam st-stage" aria-label="Your camera">
             <CamFigure style={{ inset: "auto 0 0 0", height: "70%" }} viewBox="0 0 100 100" preserveAspectRatio="xMidYMax meet" />
             {props.video && <video ref={props.videoRef} className="m-show" autoPlay muted playsInline style={LIVE_VIDEO} />}
+        {props.countdown ? <div key={props.countdown} className="over m-countdown" role="timer" aria-live="assertive">{props.countdown}</div> : null}
             <div
               className="over prompter st-prompter"
               style={{
@@ -285,7 +289,7 @@ export function SessionDeskStudio(props: StudioProps) {
             </div>
             <div className="over row st-live">
               <span className="chip chip-over" style={{ minHeight: "34px", padding: "0 14px" }}>
-                <span className={props.stopping ? "tally" : "tally is-live"}></span><span style={{ color: "var(--rec-text)" }}>REC</span>
+                <span className={props.stopping || props.countdown ? "tally" : "tally is-live"}></span><span style={{ color: "var(--rec-text)" }}>REC</span>
               </span>
               <VoiceWaveform stream={props.stream} />
               {controls.scrollMode === "voice" && (

@@ -126,7 +126,7 @@ function TakeMedia({ player, mediaUrl, video }: { player: ReturnType<typeof useT
 function SaveActions({ props, waitClass }: { props: ReviewProps; waitClass: string }) {
   if (props.saving) {
     return (
-      <button className={`btn btn-line btn-lg btn-block m-status m-progress ${waitClass}`} type="button" disabled aria-live="polite" style={{ "--m-p": `${props.savingPercent}%` }}>
+      <button className={`btn btn-line btn-lg btn-block m-status m-progress m-in ${waitClass}`} type="button" disabled aria-live="polite" style={{ "--m-p": `${props.savingPercent}%` }}>
         {`Saving ${props.savingPercent}%`}
       </button>
     );
@@ -157,7 +157,7 @@ export function SessionReview(props: ReviewProps) {
       <Rundown steps={SESSION_STEPS} current={2} label="Session steps" />
 
       <main className="screen" style={{ "--gap": "12px", padding: "18px 20px 12px" }}>
-        <div className="cam" style={{ flex: "1 1 auto", minHeight: "0" }}>
+        <div className="cam m-take" style={{ flex: "1 1 auto", minHeight: "0" }}>
           <CamFigure viewBox="0 0 100 100" preserveAspectRatio="xMidYMax slice" />
           <TakeMedia player={player} mediaUrl={props.mediaUrl} video={props.video} />
           <span className="over chip chip-over" style={{ left: "14px", top: "14px" }}><span className="tally is-off"></span>Not saved</span>
@@ -215,7 +215,7 @@ export function SessionDeskReview(props: ReviewProps) {
         </header>
 
         <main className="st-body">
-          <section className="cam st-stage" aria-label="Your take">
+          <section className="cam st-stage m-take" aria-label="Your take">
             <CamFigure style={{ inset: "auto 0 0 0", height: "70%" }} viewBox="0 0 100 100" preserveAspectRatio="xMidYMax meet" />
             <TakeMedia player={player} mediaUrl={props.mediaUrl} video={props.video} />
             <span className="over chip chip-over" style={{ left: "24px", top: "24px", minHeight: "34px", padding: "0 14px" }}><span className="tally is-off"></span>Not saved</span>

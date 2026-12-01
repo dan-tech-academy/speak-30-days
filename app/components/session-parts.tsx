@@ -23,7 +23,8 @@ export function CamFigure({ viewBox, preserveAspectRatio, style }: {
 export function ClockDigits({ ms }: { ms: number }) {
   return (
     <>
-      {clockCharacters(ms).map((character, index) => (character === ":" ? ":" : <b key={index}>{character}</b>))}
+      {/* Keyed by place and value, so a digit that changes rolls in afresh while the others stay. */}
+      {clockCharacters(ms).map((character, index) => (character === ":" ? ":" : <b key={`${index}${character}`}>{character}</b>))}
     </>
   );
 }
