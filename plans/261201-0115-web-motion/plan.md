@@ -226,3 +226,17 @@ through turns the button green with "Saved" and a drawn check while the take's p
 the recorder, no added wait); a save that did not go through shakes its sign once. Checked on the dev server at
 both sizes with Chromium's fake camera and the saves answered by the test (saved, failed, storage full). Shipped
 by pushing to main, which the Deploy workflow publishes.
+
+## Feedback pass (2026-12-01)
+
+The owner asked for the same in Feedback ("làm tiếp hiệu ứng cho màn Feedback"). Tomorrow's tip comes into focus
+word by word once the coach's summary has, under the studio light; the light also falls on the tile where the
+coach writes and on the way to Pro on the free result, and is now one class, `m-lit`, which Today and the locked
+day use too. Each filler counted rises in as a tick and each long pause as a block, one after another (waiting
+until their tile has risen into view). Opening an improvement springs its number and lights its drill; opening
+the transcript marks its fillers and pauses in turn, like a highlighter. "Done for today" catches the light now
+and then (not on the free result, where the way to Pro keeps the only sheen). On the free result the heading
+comes into focus word by word, the length fills its bar and the target mark pops in. Checked on the dev server
+with the seeded ready takes and the free result at both sizes, and with reduced motion. The writing state was
+not seen in the browser: no seeded take is still being written; it carries the same `m-lit` and sheen classes.
+Shipped by pushing to main, which the Deploy workflow publishes.
