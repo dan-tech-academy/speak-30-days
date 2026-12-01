@@ -127,3 +127,14 @@ the take lands on Review and its save swaps in; on Feedback the coach's words co
 another, the moments follow one another in and the pace gauge's target band opens. Checked in Chromium with
 its fake camera and microphone: count 3, 2, 1, then recording, stop, Review, and a ready Feedback. Deployed by
 hand as version `8b53094e-c74d-40a1-8e00-c204b0fc95d9` (before it, `51f8526b-d7d8-453b-8815-c03965577711`).
+
+## Sign-in and setup pass (2026-12-01)
+
+The owner asked for the same in onboarding and sign-in ("làm tiếp hiệu ứng cho các màn onboarding và login").
+Added: a field's focus ring settles in; each typed code digit pops its box, a code being checked ripples along
+the boxes and a refused code shakes the row; a goal taken springs its circle (so does a self-rating answer);
+the setup action rolls in its new number of days; a passed device test lands and draws its check, and the
+journey being written shimmers; on Ready the name comes into focus word by word, the plan sheet ripples in
+and "Record Day 1" catches the light. Checked on the dev server with the code requests answered by the test
+(a refused code shakes) and Chromium's fake camera on the device check. Deployed by hand as version
+`9267780c-1001-466f-ab32-254c6b548426` (before it, `8b53094e-c74d-40a1-8e00-c204b0fc95d9`).
