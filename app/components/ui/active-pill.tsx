@@ -43,8 +43,15 @@ export function ActivePill({ name }: { name: string }) {
     };
 
     const from = lastRects.get(name);
+    const to = measure();
     let frame = 0;
-    if (from && measure()) {
+    // The tab gives a small bounce when the highlight comes to it from another tab.
+    const arrived = from && to && (from.left !== to.left || from.top !== to.top) ? nav.querySelector<HTMLElement>(":scope > .is-active") : null;
+    if (arrived) {
+      arrived.dataset.arrived = "";
+      window.setTimeout(() => delete arrived.dataset.arrived, 700);
+    }
+    if (from && to) {
       // Drawn where it was, then moved a frame later so the move is seen.
       pill.style.transition = "none";
       place(pill, from);

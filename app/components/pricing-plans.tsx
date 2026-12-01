@@ -113,7 +113,7 @@ export function PricingPlans({ prices, savingsPercent, vietqr, signedIn }: {
           </div>
           <PlanList items={PRO_FEATURES} />
           <div className="stack" style={{ "--gap": "10px", marginTop: "auto" }}>
-            <Link className="btn btn-ink btn-lg" href={signedIn ? PRO_SCREEN : SIGN_IN_THEN_PRICING} aria-busy={busy || undefined} onClick={(event) => void goPro(event)}>Go Pro</Link>
+            <Link className="btn btn-ink btn-lg m-sheen" href={signedIn ? PRO_SCREEN : SIGN_IN_THEN_PRICING} aria-busy={busy || undefined} onClick={(event) => void goPro(event)}>Go Pro</Link>
             {vietqr && (
               <Link className="btn btn-line btn-lg" href={signedIn ? vietQrScreen : `/login?next=${encodeURIComponent(vietQrScreen)}`}>Pay by VietQR</Link>
             )}

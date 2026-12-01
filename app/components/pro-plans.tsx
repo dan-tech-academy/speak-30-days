@@ -206,7 +206,7 @@ export function ProActions() {
     <div className="stack" style={{ "--gap": "14px" }}>
       {failures > 0 && <ErrorLine key={failures}>{NOT_OPENED}</ErrorLine>}
       <div className="stack" style={{ "--gap": "10px" }}>
-        <button className="btn btn-air btn-lg btn-block" type="button" aria-busy={busy || undefined} onClick={goPro}>Go Pro</button>
+        <button className="btn btn-air btn-lg btn-block m-sheen" type="button" aria-busy={busy || undefined} onClick={goPro}>Go Pro</button>
         {vietqr && <Link className="btn btn-line btn-lg btn-block" href={`/pro/vietqr?plan=${plan}`}>Pay by VietQR</Link>}
       </div>
       <div className="notice">

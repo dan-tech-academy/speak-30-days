@@ -135,6 +135,8 @@ const REVEALED = [
   ".s30 .w-band :is(.w-steps, .w-trio, .w-weeks, .w-duo, .w-proof, .w-plans, .w-faq) > *",
   ".s30 .w-band :is(.w-sheet, .w-tabs, .w-final, .w-table)",
   ".s30 .w-footer",
+  // Inside the app: cards, rows, take tiles and folds below the window (a block of main arrives on its own).
+  ".s30 main :is(.card, .list > *, a[class$=\"-take\"], .fold):not(main > *)",
 ].join(", ");
 
 /**

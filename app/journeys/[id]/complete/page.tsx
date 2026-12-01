@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { listJourneys, loadComplete } from "@/lib/journeys";
 import { findJourney, requireCurrentUser } from "@/lib/server";
 import { CompleteScreen, DeskCompleteScreen, type ShareSheetProps } from "../../../components/journeys-complete";
+import { Celebrate } from "../../../components/celebrate";
 import { shareCardDescription, shareCardFileName, shareCardOf } from "../../../components/journeys-share";
 import { ShareCardScreen } from "../../../components/journeys-share-card";
 import { journeyHref, newJourneyHref } from "../../../components/journeys-text";
@@ -31,6 +32,8 @@ export default async function CompletePage({ params }: { params: Promise<{ id: s
     <>
       <CompleteScreen view={view} newHref={newHref} share={share} />
       <DeskCompleteScreen view={view} newHref={newHref} share={share} />
+      {/* The journey is finished: one short burst over whichever layout the window shows. */}
+      <Celebrate />
     </>
   );
 }
