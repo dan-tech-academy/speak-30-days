@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { AppBar, Brand } from "./ui/app-bar";
 import { ErrorLine } from "./ui/error-line";
+import { RevealText } from "./reveal-text";
 
 // The line above "Turn off reminders" when the request failed; the no-break space keeps "Please retry." on one line.
 const NOT_TURNED_OFF = "Couldn’t turn off reminders. Please retry.";
@@ -49,12 +50,13 @@ export function UnsubscribeScreen({ token }: { token: string }) {
 
         <main className="screen" style={{ "--gap": "14px", paddingTop: "6px", paddingBottom: "16px" }}>
           {off ? (
-            <section className="slate is-studio" role="status" aria-labelledby="un-done">
-              <h1 id="un-done" className="display d-m">Reminders are off.</h1>
+            // Reminders off: the tile's studio light goes out (m-dim) as its words come into focus.
+            <section className="slate is-studio m-lit m-dim" role="status" aria-labelledby="un-done">
+              <h1 id="un-done" className="display d-m"><RevealText text="Reminders are off." /></h1>
             </section>
           ) : (
-            <section className="slate is-studio stack" style={{ "--gap": "18px" }} aria-labelledby="un-title">
-              <h1 id="un-title" className="display d-m">Turn off reminders?</h1>
+            <section className="slate is-studio stack m-lit" style={{ "--gap": "18px" }} aria-labelledby="un-title">
+              <h1 id="un-title" className="display d-m"><RevealText text="Turn off reminders?" /></h1>
               {failure}
               <button className="btn btn-air btn-lg btn-block" type="button" disabled={!token} aria-busy={busy || undefined} onClick={() => void turnOff()}>
                 Turn off reminders
@@ -73,12 +75,12 @@ export function UnsubscribeScreen({ token }: { token: string }) {
           <main className="a-main">
             <div className="sys-tiles">
               {off ? (
-                <section className="slate is-studio a-tile" role="status" aria-labelledby="dun-done">
-                  <h1 id="dun-done" className="display a-tile-title">Reminders are off.</h1>
+                <section className="slate is-studio a-tile m-lit m-dim" role="status" aria-labelledby="dun-done">
+                  <h1 id="dun-done" className="display a-tile-title"><RevealText text="Reminders are off." /></h1>
                 </section>
               ) : (
-                <section className="slate is-studio a-tile" aria-labelledby="dun-title">
-                  <h1 id="dun-title" className="display a-tile-title">Turn off reminders?</h1>
+                <section className="slate is-studio a-tile m-lit" aria-labelledby="dun-title">
+                  <h1 id="dun-title" className="display a-tile-title"><RevealText text="Turn off reminders?" /></h1>
                   {failure}
                   <button className="btn btn-air btn-lg a-tile-go" type="button" disabled={!token} aria-busy={busy || undefined} onClick={() => void turnOff()}>
                     Turn off reminders
