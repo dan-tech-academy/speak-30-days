@@ -442,3 +442,53 @@ Checked on the dev server at both sizes, signed out and signed in (the way home 
 Today"), with the unsubscribe request answered in the browser so no account's reminders changed, and with reduced
 motion the light is already out and the words already in; the missing page's own 404 status is the console's only
 error, as expected. Shipped by pushing to main, which the Deploy workflow publishes.
+
+## Consistency pass (2026-12-02)
+
+The owner asked to go over all the motion so that it is even ("rà lại toàn bộ hiệu ứng cho đồng đều", in rhythm
+and in strength), and answered the open questions: no pause after the right sign-in code, confetti every day (as
+it already was), the coach's wait made easier where that helps, nothing yet for Share on iOS, and no glint on
+"Turn off reminders".
+
+Pass by pass, each kind of motion had drifted to several values: a row following in took .45 s to .7 s, siblings
+followed 40 to 140 ms apart, a dot breathed at 1.6, 1.8, 2 or 2.4 s, an invitation came round every 2.4, 3.2, 3.6 or
+5 s, a running light took 1.4 or 1.8 s, a bar filled in .8 to 1.1 s, focus started 6 or 8 px out, and a lift or a
+nudge went 2 to 6 px. `motion.css` now holds one token per kind (section 1) and every rule uses them:
+
+| Kind | Value |
+|---|---|
+| A block, a tile or a take lands | `--m-block` .8 s |
+| A row, field, fact, caption or column follows | `--m-item` .6 s |
+| A dot, chip, cell or choice springs | `--m-pop` .45 s |
+| Words, a figure or a letter come into focus | `--m-focus` .7 s |
+| A tick draws itself / a large check or a line across | `--m-draw` .5 s / `--m-line` .7 s |
+| A bar fills (its figure counts up as long, `motion.ts`) | `--m-fill` 1 s |
+| The first part after its block / siblings / a second tile or column | `--m-after` .12 s / `--m-step` 60 ms / `--m-pair` 120 ms |
+| Cells rippling / a heading's words | `--m-tick` 40 ms / `--m-word` 90 ms |
+| An invitation (glint, nudge, glow, sparkle) | every `--m-again` 5 s, first at `--m-first` 1.4 s |
+| A dot breathing while work goes on / where something waits | `--m-pulse` 1.6 s / `--m-wait` 2.4 s |
+| A light running across work in progress | `--m-run` 1.8 s |
+
+Every invitation now moves at the start of its cycle, so they come round together instead of at four rhythms.
+The distances are even as well: a block rises 24 px (the scroll reveal rose 36 px), a row 14 px, a side comes in
+28 px (the landing's Day 1 and Day 30 came 40 px), a tile lifts 4 px toward a pointer (marketing tiles lifted
+6 px), an arrow nudges 3 px, focus starts 8 px out and a spring peaks 22% larger. Choreographies of their own keep
+their timing: the chart's pen, the AI's scan, the countdown, the confetti, and the share card, still in by 1.5 s.
+
+Found on the way: a script being rewritten on Prep dropped to its dim at once, since its arrival's fill holds its
+opacity; it now steps back through a filter over .5 s, as the account does while signing out.
+
+The coach's wait: the line's light crossed it about every 1.3 s (its gradient repeated), busy beside the bar's own
+light and the counting clock. It now runs one pass every 1.8 s together with the bar's light, so the tile rests
+between passes, and the take's play button invites listening back now and then (`m-replay`), as on the day,
+giving the wait something to do. A take in the seed that has no analysis yet showed the state, its request held
+open in the browser, so no data had to be added.
+
+Sign-in: the code's boxes still turn green, and the next page now opens at once (`login-form.tsx`).
+
+Checked on the dev server: every animation, delay, transition and timing property of the layer, applied in the
+browser with its tokens filled in (385 declarations, none dropped); the earlier probes of every screen re-run at
+both sizes and with reduced motion (VietQR with its local test settings), with no new console errors (the
+clean-up status 404, the take's media 404, the next script's prefetch 503 and the stubbed sign-out failure are as
+before); and a tour of the main screens recorded at both sizes. Shipped by pushing to main, which the Deploy
+workflow publishes.
