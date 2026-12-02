@@ -25,15 +25,18 @@ Feedback player shows a still frame. Audio takes keep the figure.
 ## Approach
 
 - The browser makes the GIF while recording. From second 2 to second 5 it samples the live camera ten times a
-  second into a small canvas (the take's own framing, not the mirrored preview), and encodes the frames
-  during Review with gifenc: one palette for every frame, and a pixel that has not visibly changed stays
-  transparent, so a talking head costs a few hundred KB.
-- It is uploaded after the take and its analysis audio, the way the analysis audio is.
-  `PUT /api/recordings/:id/preview` stores it once per video take at `users/:user/recordings/:id/preview.gif`
-  (private R2), counts it in the storage used, and deleting the take removes it and gives the bytes back.
-- `GET /api/recordings/:id/preview` serves it to its owner. `?still=1` serves its first frame alone, cut from
-  the GIF without decoding, for people who ask for reduced motion (a `<picture>` source), since the rest of
-  the app's motion stands still for them.
+  second into a small canvas (the take's own framing, not the mirrored preview, downscaled smoothly), and
+  encodes the frames during Review with gifenc: one palette for every frame, and a pixel that has not changed
+  beyond the camera's grain stays transparent, so a talking head costs 80 to 200 KB even in dim light.
+- It is uploaded after the take and its analysis audio, the way the analysis audio is, and not at all above
+  the server's 3 MB cap. `PUT /api/recordings/:id/preview` stores it once per video take at
+  `users/:user/recordings/:id/preview-<uuid>.gif` (private R2; each attempt writes its own file, so one that
+  loses a race removes only its own), counts it in the storage used, and deleting the take removes it and
+  gives the bytes back.
+- `GET /api/recordings/:id/preview` serves it to its owner as `private, no-cache` with an ETag: the browser
+  asks again before each use (304 from the row alone), so a deleted take or a signed-out browser stops
+  showing it. `?still=1` serves its first frame alone, cut from the GIF without decoding, for people who ask
+  for reduced motion (a `<picture>` source, and the Feedback poster once the browser has said which it wants).
 - A take without a GIF (an audio take, an older take, a GIF that failed) keeps the stand-in figure.
 - Server-side ffmpeg is not used: the media stack is not deployed in production (it needs Workers Paid and
   Containers).
@@ -45,7 +48,8 @@ Migration `0011_recording_preview.sql`: `recordings.preview_r2_key TEXT` and
 
 ## Files
 
-- `lib/take-preview-gif.ts` and its test: the encoder, the first-frame cut, the frame size.
+- `lib/take-preview.ts` (timings, size, address, the first-frame cut), `lib/take-preview-encode.ts` (the
+  encoder), `lib/gifenc.d.ts` (types for gifenc), and `lib/take-preview.test.ts`.
 - `app/api/recordings/[id]/preview/route.ts` and its test.
 - `lib/recording-delete.ts` and its test: the preview's bytes are given back.
 - `app/components/take-preview-capture.ts`: sampling the camera. `app/components/recorder.tsx`: start,
@@ -78,6 +82,19 @@ take's prefix and are removed with the take.
   10 fps). It showed on Takes, Day detail (open take and on a large screen), Journeys on a large screen,
   the Feedback player's poster and, once stored on a finished journey's two ends, Complete. Under reduced
   motion every picture and the poster asked for `?still=1`.
+
+### Review round (2026-12-02)
+
+An independent review found no critical or high issue. Applied from it: the revalidated private cache
+(a year-long immutable cache kept face clips readable after a delete or sign-out), a file per upload attempt
+(an overlapping, larger attempt could replace the counted GIF), the GIF sent after the take and skipped
+above the cap, the grain-aware threshold (the reviewer measured 1.3 to 2.6 MB at heavy grain; it is now
+under 200 KB, capped so a moving camera still updates), the hover lean-in for GIF tiles, no poster before
+the motion preference is known, and loader and overlap tests. Afterwards: 564 tests pass, `tsc` is clean,
+the build completes, and a new take in the browser stored its GIF, revalidated with 304 and leaned in under
+the pointer. The same overlap exists in the analysis-audio route, which is left to its own task.
+
+Open with the owner: the GIFs loop for as long as they are on screen; reduced motion stills them.
 
 ## Backfill after the release
 
