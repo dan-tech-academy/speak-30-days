@@ -30,6 +30,20 @@ function noise(seed: number): Uint8ClampedArray {
   return rgba;
 }
 
+/** A flat frame with strong camera grain: every channel of every pixel off by up to 12 either way. */
+function grainy(seed: number): Uint8ClampedArray {
+  const rgba = new Uint8ClampedArray(W * H * 4);
+  let state = seed;
+  for (let at = 0; at < rgba.length; at += 4) {
+    for (let channel = 0; channel < 3; channel += 1) {
+      state = (state * 1664525 + 1013904223) >>> 0;
+      rgba[at + channel] = 120 + channel * 10 + ((state >>> 24) % 25) - 12;
+    }
+    rgba[at + 3] = 255;
+  }
+  return rgba;
+}
+
 type Block =
   | { kind: "loop" }
   | { kind: "control"; disposal: number; transparent: boolean; delay: number }
@@ -105,6 +119,21 @@ describe("encoding the preview", () => {
     // Nine more frames of a still picture add under 100 bytes each: their 1,200 pixels are all transparent.
     expect(still.length - one.length).toBeLessThan(9 * 100);
     expect(changing.length).toBeGreaterThan(still.length * 5);
+  });
+
+  it("leaves the camera's grain out, so a grainy picture that holds still stays small", async () => {
+    const one = (await encodePreviewGif([grainy(1)], W, H))!;
+    const ten = (await encodePreviewGif(Array.from({ length: 10 }, (_, at) => grainy(at + 1)), W, H))!;
+    // Nine more frames of grain cost about what nine frames of a still picture do.
+    expect(ten.length - one.length).toBeLessThan(9 * 150);
+  });
+
+  it("still draws a picture that moves as a whole, however much it changes", async () => {
+    // Every pixel changes a lot from one frame to the next: that is movement, not grain.
+    const moving = Array.from({ length: 10 }, (_, at) => noise(at + 1));
+    const gif = (await encodePreviewGif(moving, W, H))!;
+    const still = (await encodePreviewGif(Array.from({ length: 10 }, () => noise(1)), W, H))!;
+    expect(gif.length).toBeGreaterThan(still.length * 5);
   });
 
   it("stops when the page no longer wants the preview", async () => {

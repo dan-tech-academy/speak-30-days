@@ -21,9 +21,9 @@ function subscribeToMotion(onChange: () => void) {
   return () => query.removeEventListener("change", onChange);
 }
 
-/** True when the person asks for reduced motion; false while the server renders (it cannot know). */
-function useLessMotion(): boolean {
-  return useSyncExternalStore(subscribeToMotion, () => window.matchMedia(LESS_MOTION).matches, () => false);
+/** True when the person asks for reduced motion; null while the server renders (it cannot know). */
+function useLessMotion(): boolean | null {
+  return useSyncExternalStore(subscribeToMotion, () => window.matchMedia(LESS_MOTION).matches, () => null);
 }
 
 /**
@@ -33,7 +33,8 @@ function useLessMotion(): boolean {
 export function TakeMedia({ view, player }: { view: TakeView; player: Player }) {
   const src = `/api/recordings/${view.take.id}/media`;
   const still = useLessMotion();
-  const poster = view.take.has_preview ? previewUrl(view.take.id, still) : undefined;
+  // No poster until the browser has said which one it wants, so the moving one never starts for nothing.
+  const poster = view.take.has_preview && still !== null ? previewUrl(view.take.id, still) : undefined;
   return view.take.kind === "video"
     ? <video {...player.mediaProps} src={src} poster={poster} preload="metadata" playsInline style={TAKE_VIDEO} onClick={player.toggle} />
     : <audio {...player.mediaProps} src={src} preload="metadata" />;

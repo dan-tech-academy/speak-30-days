@@ -329,3 +329,27 @@ describe("Me and Pro", () => {
     expect(loadPro(users.dan, new Headers())).toMatchObject({ vietqr: false, membership: { is_pro: true, polar_subscription_active: true } });
   });
 });
+
+describe("A take's GIF preview", () => {
+  it("is offered where the take's picture is shown, and only for a take that has one", async () => {
+    const dayEight = takeId("dan", 8, 2);
+    const setPreview = (id: string, key: string | null) =>
+      db.sqlite.prepare("UPDATE recordings SET preview_r2_key = ? WHERE id = ?").run(key, id);
+    const ends = (await loadComplete(users.done, journeyId("done")))!;
+    setPreview(dayEight, `users/dev-dan/recordings/${dayEight}/preview-1.gif`);
+    setPreview(ends.first_take!.take_id, "users/dev-done/recordings/first/preview-1.gif");
+    try {
+      const takes = (await loadTakes(users.dan, journeyId("dan")))!.weeks.flatMap((week) => week.takes);
+      expect(takes.filter((take) => take.has_preview).map((take) => take.id)).toEqual([dayEight]);
+      const day = (await loadDay(users.dan, journeyId("dan"), 8))!;
+      expect(day.takes.map((take) => [take.take_number, take.has_preview])).toEqual([[2, true], [1, false]]);
+      expect((await loadTake(users.dan, journeyId("dan"), dayEight))!.take.has_preview).toBe(true);
+      expect((await loadTake(users.dan, journeyId("dan"), takeId("dan", 8, 1)))!.take.has_preview).toBe(false);
+      const complete = (await loadComplete(users.done, journeyId("done")))!;
+      expect([complete.first_take!.has_preview, complete.last_take!.has_preview]).toEqual([true, false]);
+    } finally {
+      setPreview(dayEight, null);
+      setPreview(ends.first_take!.take_id, null);
+    }
+  });
+});

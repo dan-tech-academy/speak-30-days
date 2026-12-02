@@ -385,8 +385,8 @@
 .s30 .jr-day.is-today > .ic:last-child { animation: m-nudge var(--m-again) ease-in-out var(--m-first) infinite; }
 /* On a pointer, a take's picture leans in a little. */
 @media (hover: hover) and (pointer: fine) {
-  .s30 :is(a.tk-take, a.dj-take) .cam > svg { transition: scale .8s var(--m-out); }
-  .s30 :is(a.tk-take, a.dj-take):hover .cam > svg { scale: 1.06; }
+  .s30 :is(a.tk-take, a.dj-take) .cam > svg, .s30 :is(a.tk-take, a.dj-take) .cam .cam-gif { transition: scale .8s var(--m-out); }
+  .s30 :is(a.tk-take, a.dj-take):hover .cam > svg, .s30 :is(a.tk-take, a.dj-take):hover .cam .cam-gif { scale: 1.06; }
 }
 /* On the day, the take opened lands, the others rise in as rows, and a cleaned copy's switch springs in. */
 .s30 article[data-take-id] { animation: m-take var(--m-block) var(--m-out) both; }

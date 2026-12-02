@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { tokenizeScript, type ScriptToken } from "@/lib/script-align";
+import { MAX_PREVIEW_BYTES } from "@/lib/take-preview";
 import { useConfirm } from "./confirm-dialog";
 import { findDeviceProblem, type DeviceProblem } from "./media-device-error";
 import { useVoiceFollow } from "./use-voice-follow";
@@ -39,7 +40,7 @@ const COUNTDOWN_SECONDS = 3;
 const MAX_RECORDING_SECONDS = 300;
 /** A take shorter than this asks whether to record it again. */
 const SHORT_TAKE_MS = 10_000;
-/** A save waits this long at most for the take's GIF preview, which is usually ready before Save is tapped. */
+/** Once the take is sent, the save waits this long at most for its GIF preview, which is ready long before. */
 const PREVIEW_WAIT_MS = 3_000;
 /** The large-screen layout (DeskStudio) from this width, as `only-desk` in app.css. */
 const WIDE_QUERY = "(min-width: 900px)";
@@ -480,10 +481,10 @@ export function Recorder({
     setSaved(false);
     const mimeType = blob.type || (kind === "video" ? "video/webm" : "audio/webm");
     const analysisBlob = kind === "video" && analysisBlobRef.current?.size ? analysisBlobRef.current : null;
-    const preview = await settledPreview(previewGifRef.current);
-    // "Saving 64%" counts every byte the save sends: the take, the sound alone for the analysis, then the GIF.
+    // "Saving 64%" counts every byte the save sends: the take, then the sound alone for the analysis; the GIF
+    // joins the count once it is sent, without moving the figure back.
     const analysisBytes = analysisBlob?.size ?? 0;
-    const totalBytes = blob.size + analysisBytes + (preview?.size ?? 0);
+    const totalBytes = blob.size + analysisBytes;
     const failWith = (code: string) => {
       goTo("review");
       setError(code);
@@ -532,14 +533,15 @@ export function Recorder({
           console.error("Analysis audio upload failed", cause);
         }
       }
-      if (preview) {
-        // Without the GIF the take shows the camera figure, as takes did before previews.
+      // Without the GIF the take shows the camera figure, as takes did before previews.
+      const preview = await settledPreview(previewGifRef.current);
+      if (preview && preview.size <= MAX_PREVIEW_BYTES) {
         try {
           const stored = await putWithProgress(
             `/api/recordings/${id}/preview`,
             preview,
             "image/gif",
-            (sent) => setSentPercent(savingPercent(blob.size + analysisBytes + sent, totalBytes)),
+            (sent) => setSentPercent((shown) => Math.max(shown, savingPercent(totalBytes + sent, totalBytes + preview.size))),
           );
           if (!stored.ok) console.error("Preview upload failed", stored.status);
         } catch (cause) {

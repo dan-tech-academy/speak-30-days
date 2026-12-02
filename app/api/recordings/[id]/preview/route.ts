@@ -3,8 +3,21 @@ import { MAX_PREVIEW_BYTES, firstFrameGif } from "@/lib/take-preview";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
-/** A take's preview never changes once stored, and the address goes with the take. */
-const CACHE = "private, max-age=31536000, immutable";
+/**
+ * The browser may keep a preview but asks again before each use, so a deleted take or a signed-out browser stops
+ * showing it; an unchanged preview answers 304 from its row alone. A preview's file name is its version.
+ */
+const CACHE = "private, no-cache";
+
+function entityTag(key: string, still: boolean): string {
+  return `"${key.slice(key.lastIndexOf("/") + 1)}${still ? ":still" : ""}"`;
+}
+
+/** True when the browser already holds this version (If-None-Match lists it, weak or strong). */
+function alreadyHeld(request: Request, tag: string): boolean {
+  const held = request.headers.get("if-none-match");
+  return held !== null && held.split(",").some((value) => value.trim().replace(/^W\//, "") === tag);
+}
 
 /**
  * Stores a ready video take's GIF preview (lib/take-preview.ts), once. Body: the GIF. 200 { ok, preview_size_bytes };
@@ -37,7 +50,8 @@ export async function PUT(request: Request, context: RouteContext) {
   // Only a well-formed GIF is kept: it is served back as an image, and its first frame is cut from it.
   if (!firstFrameGif(new Uint8Array(body))) return json({ error: "invalid_preview" }, 415);
 
-  const key = `users/${user.id}/recordings/${id}/preview.gif`;
+  // Each attempt writes a file of its own, so an attempt that loses to another removes only what it wrote.
+  const key = `users/${user.id}/recordings/${id}/preview-${crypto.randomUUID()}.gif`;
   await bindings.RECORDINGS.put(key, body, { httpMetadata: { contentType: "image/gif" } });
   const results = await bindings.DB.batch([
     bindings.DB.prepare(
@@ -53,7 +67,7 @@ export async function PUT(request: Request, context: RouteContext) {
     ).bind(key, body.byteLength, id, user.id),
   ]);
   if (!(results[0]?.meta.changes && results[1]?.meta.changes)) {
-    // Another save stored the preview first (the same key, which stays), the take went away, or the storage is full.
+    // Another attempt stored its preview first, the take went away, or the storage is full.
     const existing = await bindings.DB.prepare(
       "SELECT kind, status, preview_r2_key FROM recordings WHERE id = ? AND user_id = ?",
     ).bind(id, user.id).first<{ kind: string; status: string; preview_r2_key: string | null }>();
@@ -74,13 +88,16 @@ export async function GET(request: Request, context: RouteContext) {
     "SELECT preview_r2_key FROM recordings WHERE id = ? AND user_id = ? AND status = 'ready' AND preview_r2_key IS NOT NULL",
   ).bind(id, user.id).first<{ preview_r2_key: string }>();
   if (!recording) return json({ error: "preview_not_found" }, 404);
+  const still = new URL(request.url).searchParams.get("still") === "1";
+  const tag = entityTag(recording.preview_r2_key, still);
+  if (alreadyHeld(request, tag)) return new Response(null, { status: 304, headers: { etag: tag, "cache-control": CACHE } });
   const object = await bindings.RECORDINGS.get(recording.preview_r2_key);
   if (!object) return json({ error: "preview_not_found" }, 404);
-  const headers = { "content-type": "image/gif", "cache-control": CACHE, "x-content-type-options": "nosniff" };
-  if (new URL(request.url).searchParams.get("still") !== "1") {
+  const headers = { "content-type": "image/gif", "cache-control": CACHE, etag: tag, "x-content-type-options": "nosniff" };
+  if (!still) {
     return new Response(object.body, { headers: { ...headers, "content-length": String(object.size) } });
   }
-  const still = firstFrameGif(new Uint8Array(await object.arrayBuffer()));
-  if (!still) return json({ error: "preview_not_found" }, 404);
-  return new Response(still, { headers: { ...headers, "content-length": String(still.length) } });
+  const firstFrame = firstFrameGif(new Uint8Array(await object.arrayBuffer()));
+  if (!firstFrame) return json({ error: "preview_not_found" }, 404);
+  return new Response(firstFrame, { headers: { ...headers, "content-length": String(firstFrame.length) } });
 }

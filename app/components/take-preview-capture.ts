@@ -44,6 +44,8 @@ export function capturePreview(camera: () => HTMLVideoElement | null, startedAt:
         canvas.width = shape.width;
         canvas.height = shape.height;
         context = canvas.getContext("2d", { willReadFrequently: true });
+        // Averaging the camera's pixels as the picture shrinks also smooths away much of its grain.
+        if (context) context.imageSmoothingQuality = "high";
       }
       if (context) {
         context.drawImage(video, 0, 0, shape.width, shape.height);
