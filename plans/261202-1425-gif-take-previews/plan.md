@@ -94,7 +94,16 @@ the motion preference is known, and loader and overlap tests. Afterwards: 564 te
 the build completes, and a new take in the browser stored its GIF, revalidated with 304 and leaned in under
 the pointer. The same overlap exists in the analysis-audio route, which is left to its own task.
 
-Open with the owner: the GIFs loop for as long as they are on screen; reduced motion stills them.
+### Play on hover (owner, 2026-12-02)
+
+Asked whether the GIFs should keep looping on screen, the owner answered: "có thể không cần lặp, chỉ play khi
+được hover (giống youtube)". Every take's picture is now the GIF's first frame. The GIF above it is hidden
+until the take is hovered or has the keyboard's focus; a touch screen, which cannot hover, plays a take while
+it crosses the middle fifth of the screen, as a video feed does. Reduced motion never shows it, and the
+Feedback player's poster is the still. The hidden GIF is lazy, so a page loads only the stills (about 35 KB
+each) and a GIF the first time it plays. Checked in Chromium: at rest only the stills load; hover and focus
+show the GIF, leaving hides it; reduced motion keeps the still under the pointer; on an iPhone 13 profile the
+row in the middle plays and stops once scrolled away.
 
 ## Backfill after the release
 
