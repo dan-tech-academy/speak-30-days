@@ -333,3 +333,16 @@ misordered), the open day springs once they are in, what the AI knows comes into
 Record. Checked on the dev server at both sizes with the AI's answers stubbed in the browser (failure, retry and
 success; nothing written to the local database), with a blocked camera, and with reduced motion nothing waits.
 Shipped by pushing to main, which the Deploy workflow publishes.
+
+## Login pass (2026-12-02)
+
+The owner asked for more on sign-in ("làm tiếp hiệu ứng cho màn Login"). Each step's black tile has the studio
+light and its title comes into focus word by word; the field, the action and the facts follow one another in, each
+fact's tick drawing itself, and "Send sign-in code" catches the light (no `m-sheen` now plays on a disabled control).
+An address refused as invalid shakes its field (`shakeStyle`). On the code step "Use another email" comes in from
+the side, the six boxes pop in one after another, and the resend count rolls each second. A code that goes through
+turns the boxes green in a wave; the form holds that for 0.4 s before the next page opens (none under reduced
+motion), since a warm page replaced it before the wave could be seen. Checked on the dev server at both sizes with
+the sign-in calls answered in the browser (no code mailed): a refused address, a wrong code, a code that goes
+through to Today, and with reduced motion nothing waits. Shipped by pushing to main, which the Deploy workflow
+publishes.
