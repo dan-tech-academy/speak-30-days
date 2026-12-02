@@ -406,3 +406,16 @@ tap (a first, fainter glow went unnoticed in the recordings). On a pointer, anot
 the way it opens. On a large screen the record action follows the day's title in, and the script follows the takes.
 Checked on the dev server at both sizes, and with reduced motion nothing waits; the clean-up status check's 404 for a
 take without a cleaned copy is the same as before. Shipped by pushing to main, which the Deploy workflow publishes.
+
+## Feedback pass, further (2026-12-02)
+
+The owner asked for more on Feedback ("làm tiếp hiệu ứng cho màn Feedback"). The AI's scan runs along the take's
+timeline once, and each filler and long pause lands as the scan passes its place (`--x` on each mark, a share of the
+take); the legend's counts count up (`m-count`). An improvement opened brings what happened into focus before its
+drill lights up. The self-rating's questions rise in as they scroll into view (they joined the scroll reveal) and
+their choices ripple in; the chosen one springs without the others playing their arrival again (each choice keeps
+its arrival first in its animation list). On a large screen the actions follow the coach's summary in, and the
+right column follows the player. Checked on the dev server at both sizes, with the self-rating's save answered in the
+browser so the seeded take keeps its rating, and with reduced motion nothing waits; the take's media 404 and the next
+script's prefetch 503 are local limits, the same as before. Shipped by pushing to main, which the Deploy workflow
+publishes.
