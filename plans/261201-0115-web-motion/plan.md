@@ -346,3 +346,17 @@ motion), since a warm page replaced it before the wave could be seen. Checked on
 the sign-in calls answered in the browser (no code mailed): a refused address, a wrong code, a code that goes
 through to Today, and with reduced motion nothing waits. Shipped by pushing to main, which the Deploy workflow
 publishes.
+
+## Pro pass (2026-12-02)
+
+The owner asked for more on Pro ("làm tiếp hiệu ứng cho màn Pro"). Pro's headline comes into focus word by word and
+the price comes into focus in its card, the VietQR price following; on a large screen the price and the actions
+follow the headline in, then the comparison and the questions. In the comparison the ticks draw themselves, Free's
+then Pro's, rows below the window rise in as they scroll into view (`.pr-cmp` rows joined the scroll reveal), and the
+Pro column's name catches the light now and then (`m-shine`). On VietQR the headline comes into focus, the amount
+follows the code, the large screen's note, status and steps follow one another, each step's number pops in, a code
+that could not be made has its line drawn across it, and once paid the tile springs in a green glow while the code
+steps back. Checked on the dev server at both sizes as a Free member in Vietnam (test VietQR settings in the dev
+server's process only), with the order, its code and its payment answered in the browser; one recording first ran
+without those answers and stored a pending order in the local database, which was deleted (the local order table
+is empty again). With reduced motion nothing waits. Shipped by pushing to main, which the Deploy workflow publishes.
