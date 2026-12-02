@@ -253,7 +253,7 @@
 .s30 .tl > :is(.mk-filler, .mk-pause) { animation: m-pop .45s var(--m-spring) .3s backwards; }
 .s30 .tl > :is(.mk-filler, .mk-pause):nth-child(2n) { animation-delay: .38s; }
 .s30 .tl > :is(.mk-filler, .mk-pause):nth-child(3n) { animation-delay: .46s; }
-.s30 .m-reveal:not(.is-in) :is(.ch-line, .ch-bar, .ch-dot, .ch-target, .gauge-dot, .mk-filler, .mk-pause, .meter > i, .cp-delta tbody tr, .cp-delta tbody td, .w-list > li, .w-list path, .w-table tbody tr > *, .strip > .cell, .w-points > li, .w-points path, .m-words > span) { animation-play-state: paused; }
+.s30 .m-reveal:not(.is-in) :is(.ch-line, .ch-bar, .ch-dot, .ch-target, .gauge-dot, .mk-filler, .mk-pause, .meter > i, .cp-delta tbody tr, .cp-delta tbody td, .w-list > li, .w-list path, .w-table tbody tr > *, .strip > .cell, .w-points > li, .w-points path, .login-facts > li, .login-facts path, .m-words > span) { animation-play-state: paused; }
 
 /* The tab a page arrives on gives a small bounce, as a tapped tab does on the phone. */
 .s30 :is(.tab, .a-tabs a)[data-arrived] .ic { animation: m-bounce .6s var(--m-spring); }
@@ -402,8 +402,9 @@
 .s30 .script.is-rewriting { opacity: .32; filter: blur(2px); }
 .s30 .m-chips > .chip { animation: m-pop .45s var(--m-spring) .25s backwards; }
 .s30 .m-chips > .chip + .chip { animation-delay: .33s; }
-/* Record catches the light once there is a script to read, and not while it waits for one. */
-.s30 .m-sheen[aria-disabled="true"]::before { animation: none; }
+/* Record catches the light once there is a script to read, and not while it waits for one; no control that
+   cannot be used yet catches it. */
+.s30 .m-sheen:is([aria-disabled="true"], :disabled)::before { animation: none; }
 /* The chosen recording mode springs its icon; the phone's dock rises in under the page. */
 .s30 .seg > .is-on > svg { animation: m-select .45s var(--m-spring); }
 .s30 .dock:has(> .seg) { animation: m-sheet .6s var(--m-out) .2s backwards; }
@@ -641,6 +642,39 @@
 .s30 .ready-facts > div:nth-child(2) > dd { animation-delay: .38s; }
 .s30 .ready-facts > div:nth-child(n+3) > dd { animation-delay: .46s; }
 .s30 :is(.m-dock, .rd-go) > .caption { animation: m-fade .6s ease .7s backwards; }
+
+/* ───────── 9t. Sign-in ───────── */
+/* Each step rises in where the other was (m-in); its black tile has the studio light (m-lit) and its title comes
+   into focus word by word, while the parts of the form follow one another in and "Send sign-in code" catches
+   the light. The facts come in one by one, each tick drawing itself. "Use another email" comes in from the side,
+   and an address refused as invalid shakes its field (shakeStyle). */
+.s30 :is(.login-step, .lg-form) > :not(.slate, [role="alert"]) { animation: m-item .55s var(--m-out) .12s backwards; }
+.s30 :is(.login-step, .lg-form) > .field { animation-delay: .18s; }
+.s30 :is(.login-step, .lg-form) > :is(.btn, .stack) { animation-delay: .26s; }
+.s30 :is(.login-step, .lg-form) > .login-facts { animation-delay: .34s; }
+.s30 .login-facts > li { animation: m-item .5s var(--m-out) .42s backwards; }
+.s30 .login-facts > li:nth-child(2) { animation-delay: .5s; }
+.s30 .login-facts > li:nth-child(3) { animation-delay: .58s; }
+.s30 .login-facts > li > .ic path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: m-check .5s var(--m-out) .55s forwards; }
+.s30 .login-facts > li:nth-child(2) > .ic path { animation-delay: .63s; }
+.s30 .login-facts > li:nth-child(3) > .ic path { animation-delay: .71s; }
+.s30 .lg-back { animation: m-from-right .5s var(--m-out) .1s backwards; }
+/* The code's six boxes pop in one after another, the one with the cursor first; each digit typed pops its box
+   (9e). A code that goes through turns the boxes green in a wave (is-done), which login-form.tsx holds for a
+   moment before the next page opens; the resend count rolls each second (m-roll). */
+.s30 .login-code > input { transition: background-color .3s ease, color .3s ease; }
+.s30 .login-code > input:not([data-filled]) { animation: m-cell .45s var(--m-spring) .22s backwards; }
+.s30 .login-code > input:not([data-filled]):nth-child(2) { animation-delay: .26s; }
+.s30 .login-code > input:not([data-filled]):nth-child(3) { animation-delay: .3s; }
+.s30 .login-code > input:not([data-filled]):nth-child(4) { animation-delay: .34s; }
+.s30 .login-code > input:not([data-filled]):nth-child(5) { animation-delay: .38s; }
+.s30 .login-code > input:not([data-filled]):nth-child(6) { animation-delay: .42s; }
+.s30 .otp.is-done > input[data-filled] { background: color-mix(in srgb, var(--good-text) 16%, var(--surface)); color: var(--good-text); animation: m-select .4s var(--m-spring) backwards; }
+.s30 .otp.is-done > input[data-filled]:nth-child(2) { animation-delay: .04s; }
+.s30 .otp.is-done > input[data-filled]:nth-child(3) { animation-delay: .08s; }
+.s30 .otp.is-done > input[data-filled]:nth-child(4) { animation-delay: .12s; }
+.s30 .otp.is-done > input[data-filled]:nth-child(5) { animation-delay: .16s; }
+.s30 .otp.is-done > input[data-filled]:nth-child(6) { animation-delay: .2s; }
 
 /* ───────── 10. Keyframes ───────── */
 @keyframes m-fade { from { opacity: 0; } }

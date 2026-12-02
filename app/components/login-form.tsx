@@ -6,13 +6,17 @@ import {
   sendsAtOnce, type CodeRefusal, type EmailRefusal,
 } from "@/lib/onboarding-flow";
 import { safeNextPath } from "@/lib/safe-next-path";
+import { prefersReducedMotion, shakeStyle } from "./motion";
 import { clearJourneyDraft } from "./onboarding-draft";
+import { RevealText } from "./reveal-text";
 import { byWidth, useWideLayout } from "./onboarding-layout";
 import { Brand } from "./ui/app-bar";
 import { CheckIcon, ChevronLeftIcon } from "./ui/icons";
 import { ErrorLine } from "./ui/error-line";
 
 const NO_DIGITS: readonly string[] = Array<string>(CODE_LENGTH).fill("");
+/** How long the boxes show the code going through, green, before the next page opens. */
+const ACCEPTED_MS = 400;
 
 const titleStyle = { fontSize: "40px", lineHeight: "1.08", letterSpacing: "-.032em" };
 const slateStyle = { flex: "1 1 auto", justifyContent: "flex-end", padding: "26px 22px" };
@@ -87,6 +91,10 @@ export function LoginForm() {
   const [busy, setBusy] = useState<"send" | "verify" | null>(null);
   // Each refused code shakes the boxes once more (the count picks the animation, so it restarts).
   const [shakes, setShakes] = useState(0);
+  // Each address the server refuses as invalid shakes the field once more.
+  const [addressShakes, setAddressShakes] = useState(0);
+  // The code went through: the boxes turn green while the next page loads.
+  const [accepted, setAccepted] = useState(false);
   const [sends, setSends] = useState(0);
   const [resendIn, startResend] = useCountdown();
   // "Too many requests": the wait the server gave, shown until it is over.
@@ -109,6 +117,7 @@ export function LoginForm() {
   }, [sends]);
 
   function refuse(target: string, refusal: EmailRefusal) {
+    if (refusal === "invalid") setAddressShakes((count) => count + 1);
     setAddress(target);
     startLimit(0);
     setEmailRefusal(refusal);
@@ -179,8 +188,11 @@ export function LoginForm() {
         clearJourneyDraft();
         const hasPlan = Boolean(result && typeof result === "object" && (result as { has_plan?: unknown }).has_plan === true);
         const next = safeNextPath(new URLSearchParams(window.location.search).get("next"), window.location.origin);
-        // The action stays busy until the next page is in.
-        window.location.assign(pathAfterSignIn(next, hasPlan));
+        // The action stays busy until the next page is in; first the boxes turn green, so the person sees
+        // the code go through.
+        setAccepted(true);
+        const destination = pathAfterSignIn(next, hasPlan);
+        window.setTimeout(() => window.location.assign(destination), prefersReducedMotion() ? 0 : ACCEPTED_MS);
         return;
       }
       const error = errorOf(result);
@@ -267,7 +279,7 @@ export function LoginForm() {
   // The field points at either line, as LoginEmailError draws it; only a refused address marks it invalid.
   const invalidAddress = emailRefusal === "invalid";
   const emailField = (
-    <div className="field">
+    <div className="field" style={shakeStyle(addressShakes)}>
       <label className="field-label" htmlFor="email">Email</label>
       <input
         className="input"
@@ -297,7 +309,7 @@ export function LoginForm() {
   );
 
   const sendButton = (
-    <button className="btn btn-air btn-lg btn-block" type="submit" disabled={!interactive || busy !== null} aria-busy={busy === "send" || undefined}>Send sign-in code</button>
+    <button className="btn btn-air btn-lg btn-block m-sheen" type="submit" disabled={!interactive || busy !== null} aria-busy={busy === "send" || undefined}>Send sign-in code</button>
   );
 
   const facts = (
@@ -316,7 +328,7 @@ export function LoginForm() {
       {/* The boxes take any text and keep its digits, one per box: a one-character limit would cut a
           filled-in or pasted "481 902" down to its first digit. */}
       <div
-        className={["otp login-code", busy === "verify" && "is-checking", refusal && shakes > 0 && "is-wrong"].filter(Boolean).join(" ")}
+        className={["otp login-code", busy === "verify" && "is-checking", refusal && shakes > 0 && "is-wrong", accepted && "is-done"].filter(Boolean).join(" ")}
         style={refusal && shakes > 0 ? { animationName: shakes % 2 ? "m-shake" : "m-shake-again" } : undefined}
         role="group"
         aria-labelledby="code-label"
@@ -365,7 +377,14 @@ export function LoginForm() {
         style={resendIn > 0 ? { color: "var(--ink-3)", cursor: "default" } : undefined}
         onClick={() => void requestCode(email)}
       >
-        {resendIn > 0 ? `Resend in ${seconds(resendIn)}` : "Resend code"}
+        {/* The count rolls each second, as Today's countdown does; one span keeps the button's gap out of the line. */}
+        {resendIn > 0 ? (
+          <span>
+            {`Resend in ${seconds(resendIn)}`.split(/(\d+)/).map((part, index) => (index % 2
+              ? <span key={`${index}:${part}`} className="m-roll">{part}</span>
+              : part))}
+          </span>
+        ) : "Resend code"}
       </button>
     </div>
   );
@@ -375,7 +394,7 @@ export function LoginForm() {
       <header className="appbar">
         <Brand href="/" />
         {step === "code" && (
-          <button className="btn btn-quiet btn-sm" type="button" onClick={backToEmail} style={{ marginRight: "-12px" }}>
+          <button className="btn btn-quiet btn-sm lg-back" type="button" onClick={backToEmail} style={{ marginRight: "-12px" }}>
             <ChevronLeftIcon className="is-s" />Use another email
           </button>
         )}
@@ -385,8 +404,8 @@ export function LoginForm() {
         {/* The two steps swap in place, and the one that arrives rises in. */}
         {step === "email" && (
           <form key="email" className="login-step m-in" onSubmit={onSend}>
-            <section className="slate is-studio stack" style={slateStyle} aria-labelledby="login-title">
-              <h1 id="login-title" className="display" style={titleStyle}>Day 1 starts with an email.</h1>
+            <section className="slate is-studio stack m-lit" style={slateStyle} aria-labelledby="login-title">
+              <h1 id="login-title" className="display" style={titleStyle}><RevealText text="Day 1 starts with an email." /></h1>
             </section>
             {emailField}
             {emailNotice}
@@ -398,8 +417,8 @@ export function LoginForm() {
 
         {step === "code" && (
           <form key="code" className="login-step m-in" onSubmit={onConfirm}>
-            <section className="slate is-studio stack" style={slateStyle} aria-labelledby="code-title">
-              <h1 id="code-title" className="display" style={titleStyle}>Check your inbox.</h1>
+            <section className="slate is-studio stack m-lit" style={slateStyle} aria-labelledby="code-title">
+              <h1 id="code-title" className="display" style={titleStyle}><RevealText text="Check your inbox." /></h1>
             </section>
             {sentLine}
             {codeField}
@@ -427,8 +446,8 @@ export function LoginForm() {
         <main className="a-main lg-main">
           {step === "email" && (
             <div key="email" className="a-cols lg-cols m-in">
-              <section className="slate is-studio a-tile lg-hero" aria-labelledby="login-title">
-                <h1 id="login-title" className="display a-tile-title lg-title">Day 1 starts with an email.</h1>
+              <section className="slate is-studio a-tile lg-hero m-lit" aria-labelledby="login-title">
+                <h1 id="login-title" className="display a-tile-title lg-title"><RevealText text="Day 1 starts with an email." /></h1>
               </section>
               <form className="lg-form" onSubmit={onSend}>
                 {emailField}
@@ -442,8 +461,8 @@ export function LoginForm() {
 
           {step === "code" && (
             <div key="code" className="a-cols lg-cols m-in">
-              <section className="slate is-studio a-tile lg-hero" aria-labelledby="code-title">
-                <h1 id="code-title" className="display a-tile-title lg-title">Check your inbox.</h1>
+              <section className="slate is-studio a-tile lg-hero m-lit" aria-labelledby="code-title">
+                <h1 id="code-title" className="display a-tile-title lg-title"><RevealText text="Check your inbox." /></h1>
               </section>
               <form className="lg-form" onSubmit={onConfirm}>
                 {sentLine}
