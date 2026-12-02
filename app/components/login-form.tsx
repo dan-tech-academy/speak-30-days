@@ -6,7 +6,7 @@ import {
   sendsAtOnce, type CodeRefusal, type EmailRefusal,
 } from "@/lib/onboarding-flow";
 import { safeNextPath } from "@/lib/safe-next-path";
-import { prefersReducedMotion, shakeStyle } from "./motion";
+import { shakeStyle } from "./motion";
 import { clearJourneyDraft } from "./onboarding-draft";
 import { RevealText } from "./reveal-text";
 import { byWidth, useWideLayout } from "./onboarding-layout";
@@ -15,8 +15,6 @@ import { CheckIcon, ChevronLeftIcon } from "./ui/icons";
 import { ErrorLine } from "./ui/error-line";
 
 const NO_DIGITS: readonly string[] = Array<string>(CODE_LENGTH).fill("");
-/** How long the boxes show the code going through, green, before the next page opens. */
-const ACCEPTED_MS = 400;
 
 const titleStyle = { fontSize: "40px", lineHeight: "1.08", letterSpacing: "-.032em" };
 const slateStyle = { flex: "1 1 auto", justifyContent: "flex-end", padding: "26px 22px" };
@@ -188,11 +186,10 @@ export function LoginForm() {
         clearJourneyDraft();
         const hasPlan = Boolean(result && typeof result === "object" && (result as { has_plan?: unknown }).has_plan === true);
         const next = safeNextPath(new URLSearchParams(window.location.search).get("next"), window.location.origin);
-        // The action stays busy until the next page is in; first the boxes turn green, so the person sees
-        // the code go through.
+        // The action stays busy until the next page is in, and the boxes turn green while it loads; the next
+        // page opens at once (the owner chose no pause to show the code going through).
         setAccepted(true);
-        const destination = pathAfterSignIn(next, hasPlan);
-        window.setTimeout(() => window.location.assign(destination), prefersReducedMotion() ? 0 : ACCEPTED_MS);
+        window.location.assign(pathAfterSignIn(next, hasPlan));
         return;
       }
       const error = errorOf(result);
