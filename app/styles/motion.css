@@ -768,8 +768,8 @@
    glows softly now and then, inviting a tap. On a pointer, another take's row nudges its arrow down, the way it
    opens. On a large screen the record action follows the day's title in, and the script follows the takes. */
 .s30 :is(article[data-take-id], button.dd-take) .cam > .cam-fig { animation: m-develop .9s var(--m-out) .2s backwards; }
-.s30 article[data-take-id] .over.playbtn { animation: m-play .45s var(--m-spring) both, m-invite 3.6s ease-in-out 1.6s infinite; }
-.s30 article[data-take-id] .over.playbtn > svg { animation: m-invite-icon 3.6s ease-in-out 1.6s infinite; }
+.s30 :is(article[data-take-id], .m-take) .over.playbtn { animation: m-play .45s var(--m-spring) both, m-invite 3.6s ease-in-out 1.6s infinite; }
+.s30 :is(article[data-take-id], .m-take) .over.playbtn > svg { animation: m-invite-icon 3.6s ease-in-out 1.6s infinite; }
 @media (hover: hover) and (pointer: fine) {
   .s30 button.dd-take > .ic:last-child { transition: translate .4s var(--m-out); }
   .s30 button.dd-take:hover > .ic:last-child { translate: 0 2px; }
@@ -793,6 +793,20 @@
 .s30 main .scale > :nth-child(n+5) { --d: .31s; }
 .s30 .df-lead > .row { animation: m-item .6s var(--m-out) .5s backwards; }
 .s30 .df-cols > :nth-child(2) { animation: m-item .7s var(--m-out) .2s backwards; }
+
+/* ───────── 9za. Review, further ───────── */
+/* The take just recorded comes into focus as it lands (m-develop), its "Not saved" dot breathes while it waits,
+   and its play button invites a tap now and then (9y). Its length counts up as its tile appears (session-review
+   .tsx) and the note follows. "Save this take" points the way with a nudge of its arrow now and then; on a
+   pointer, Retake's arrow turns as the pointer reaches it. */
+.s30 .m-take > :is(video, .cam-fig) { animation: m-develop .9s var(--m-out) .15s backwards; }
+.s30 .m-take > .chip .tally.is-off { animation: m-breathe 2s ease-in-out 1s infinite; }
+.s30 [aria-label="Length of the take"] .muted { animation: m-fade .6s ease .8s backwards; }
+.s30.is-studio > .dock > .btn-air > .ic:last-child, .s30 .dr-acts > .btn-air > .ic:last-child { animation: m-nudge 2.4s ease-in-out 1.6s infinite; }
+@media (hover: hover) and (pointer: fine) {
+  .s30.is-studio > .dock > .btn-line > .ic:first-child, .s30 .dr-acts > .btn-line > .ic:first-child { transition: rotate .6s var(--m-out); }
+  .s30.is-studio > .dock > .btn-line:hover > .ic:first-child, .s30 .dr-acts > .btn-line:hover > .ic:first-child { rotate: -180deg; }
+}
 
 /* ───────── 10. Keyframes ───────── */
 @keyframes m-fade { from { opacity: 0; } }
