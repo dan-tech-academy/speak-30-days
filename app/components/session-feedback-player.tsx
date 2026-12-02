@@ -31,7 +31,8 @@ export function PlayButton({ player }: { player: Player }) {
 
 /**
  * The take's timeline: its fillers and long pauses at their place once the analysis is in (none
- * before), and how far the take has played.
+ * before), and how far the take has played. Each mark carries its place as a share of the take (`--x`),
+ * so it lands as the motion layer's scan passes it.
  */
 export function Timeline({ durationMs, marks, label, positionMs, pauseMinWidth }: {
   durationMs: number;
@@ -44,9 +45,12 @@ export function Timeline({ durationMs, marks, label, positionMs, pauseMinWidth }
     <div className="tl" role="img" aria-label={label}>
       <span className="tl-track"></span>
       {positionMs > 0 && <span className="tl-played" style={{ width: percentOf(positionMs, durationMs) }}></span>}
-      {marks.map((mark, index) => (mark.kind === "filler"
-        ? <span key={index} className="mk-filler" style={{ left: percentOf(mark.start_ms, durationMs) }}></span>
-        : <span key={index} className="mk-pause" style={{ left: percentOf(mark.start_ms, durationMs), width: percentOf(mark.duration_ms, durationMs), ...(pauseMinWidth ? { minWidth: pauseMinWidth } : null) }}></span>))}
+      {marks.map((mark, index) => {
+        const at = durationMs > 0 ? Math.min(1, Math.max(0, mark.start_ms / durationMs)) : 0;
+        return mark.kind === "filler"
+          ? <span key={index} className="mk-filler" style={{ left: percentOf(mark.start_ms, durationMs), "--x": at }}></span>
+          : <span key={index} className="mk-pause" style={{ left: percentOf(mark.start_ms, durationMs), "--x": at, width: percentOf(mark.duration_ms, durationMs), ...(pauseMinWidth ? { minWidth: pauseMinWidth } : null) }}></span>;
+      })}
     </div>
   );
 }

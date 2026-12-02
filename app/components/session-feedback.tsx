@@ -210,8 +210,8 @@ function MarkedTimeline({ ready, positionMs, pauseMinWidth }: { ready: ReadyFeed
 function Legend({ ready, gap, paddingTop }: { ready: ReadyFeedback; gap: string; paddingTop: string }) {
   return (
     <div className="row wrap" style={{ "--gap": gap, paddingTop }}>
-      <span className="key">Filler words<span className="strong">{ready.stats.fillers}</span></span>
-      <span className="key is-pause">Long pauses<span className="strong">{ready.stats.long_pauses}</span></span>
+      <span className="key">Filler words<span className="strong m-count">{ready.stats.fillers}</span></span>
+      <span className="key is-pause">Long pauses<span className="strong m-count">{ready.stats.long_pauses}</span></span>
     </div>
   );
 }

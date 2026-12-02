@@ -243,7 +243,8 @@
 .s30 .script.m-in > p:nth-child(n+5) { animation-delay: .36s; }
 
 /* Charts: the bars rise one after another, the pace dot glides along its track to its place, and the marks
-   of the timeline land one by one. Below the window they wait until their card has risen into view. */
+   of the timeline land as the AI's scan passes them (9z). Below the window they wait until their card has
+   risen into view. */
 .s30 .ch-bar:nth-of-type(2) { animation-delay: .04s; }
 .s30 .ch-bar:nth-of-type(3) { animation-delay: .08s; }
 .s30 .ch-bar:nth-of-type(4) { animation-delay: .12s; }
@@ -253,10 +254,9 @@
 .s30 .ch-bar:nth-of-type(8) { animation-delay: .28s; }
 .s30 .ch-bar:nth-of-type(n+9) { animation-delay: .32s; }
 .s30 .gauge-dot { animation: m-glide-x .9s var(--m-out) .25s backwards; }
-.s30 .tl > :is(.mk-filler, .mk-pause) { animation: m-pop .45s var(--m-spring) .3s backwards; }
-.s30 .tl > :is(.mk-filler, .mk-pause):nth-child(2n) { animation-delay: .38s; }
-.s30 .tl > :is(.mk-filler, .mk-pause):nth-child(3n) { animation-delay: .46s; }
-.s30 .m-reveal:not(.is-in) :is(.ch-line, .ch-bar, .ch-dot, .ch-target, .gauge-dot, .mk-filler, .mk-pause, .meter > i, .cp-delta tbody tr, .cp-delta tbody td, .w-list > li, .w-list path, .w-table tbody tr > *, .strip > .cell, .w-points > li, .w-points path, .login-facts > li, .login-facts path, .pr-cmp tbody tr > *, .pr-cmp path, .vq-steps .index, .ch-pen, .ch-tick, .stat-value, .ic path, .cam-fig, :is(.tk-shot, .dj-shot) > .chip, .m-words > span) { animation-play-state: paused; }
+.s30 .tl > :is(.mk-filler, .mk-pause) { animation: m-pop .45s var(--m-spring) calc(.4s + var(--x, 0) * 1.1s) backwards; }
+.s30 .m-reveal:not(.is-in) :is(.ch-line, .ch-bar, .ch-dot, .ch-target, .gauge-dot, .mk-filler, .mk-pause, .meter > i, .cp-delta tbody tr, .cp-delta tbody td, .w-list > li, .w-list path, .w-table tbody tr > *, .strip > .cell, .w-points > li, .w-points path, .login-facts > li, .login-facts path, .pr-cmp tbody tr > *, .pr-cmp path, .vq-steps .index, .ch-pen, .ch-tick, .stat-value, .ic path, .cam-fig, :is(.tk-shot, .dj-shot) > .chip, .scale > *, .m-words > span) { animation-play-state: paused; }
+.s30 .m-reveal:not(.is-in) .tl::after { animation-play-state: paused; }
 
 /* The tab a page arrives on gives a small bounce, as a tapped tab does on the phone. */
 .s30 :is(.tab, .a-tabs a)[data-arrived] .ic { animation: m-bounce .6s var(--m-spring); }
@@ -777,6 +777,23 @@
 .s30 .ddd-head > .btn { animation: m-item .6s var(--m-out) .2s backwards; }
 .s30 .ddd-cols > :nth-child(2) { animation: m-item .7s var(--m-out) .2s backwards; }
 
+/* ───────── 9z. Feedback, further ───────── */
+/* The AI's scan runs along the take's timeline once, and each filler and long pause lands as the scan passes its
+   place (--x, from the markup); the legend's counts count up (m-count). An improvement opened brings what happened
+   into focus before its drill lights up (9l). The self-rating's questions rise in as they scroll into view and
+   their choices ripple in, the chosen one springing without the others playing their arrival again. On a large
+   screen the actions follow the coach's summary in, and the right column follows the player. */
+.s30 .tl:has(> :is(.mk-filler, .mk-pause))::after { content: ""; position: absolute; top: 4px; bottom: 4px; left: 0; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--accent); box-shadow: 0 0 10px 1px var(--accent); opacity: 0; pointer-events: none; animation: m-scan 1.1s linear .4s; }
+.s30 .fold[open] .quote { animation: m-word-in .6s var(--m-out) .1s backwards; }
+.s30 main .scale > * { animation: m-cell .45s var(--m-spring) var(--d, .15s) backwards; }
+.s30 main .scale > .is-on { animation: m-cell .45s var(--m-spring) var(--d, .15s) backwards, m-select .45s var(--m-spring); }
+.s30 main .scale > :nth-child(2) { --d: .19s; }
+.s30 main .scale > :nth-child(3) { --d: .23s; }
+.s30 main .scale > :nth-child(4) { --d: .27s; }
+.s30 main .scale > :nth-child(n+5) { --d: .31s; }
+.s30 .df-lead > .row { animation: m-item .6s var(--m-out) .5s backwards; }
+.s30 .df-cols > :nth-child(2) { animation: m-item .7s var(--m-out) .2s backwards; }
+
 /* ───────── 10. Keyframes ───────── */
 @keyframes m-fade { from { opacity: 0; } }
 @keyframes m-fade-in { from { opacity: 0; } to { opacity: 1; } }
@@ -844,6 +861,7 @@
 @keyframes m-light { to { translate: 55% 45%; } }
 @keyframes m-ring { 0%, 100% { rotate: 0deg; } 12% { rotate: 18deg; } 30% { rotate: -14deg; } 48% { rotate: 9deg; } 66% { rotate: -5deg; } 84% { rotate: 2deg; } }
 @keyframes m-nudge { 0%, 70%, 100% { translate: 0; } 80% { translate: 4px; } 90% { translate: 0; } }
+@keyframes m-scan { 0% { left: 0; opacity: 1; } 92% { opacity: 1; } 100% { left: 100%; opacity: 0; } }
 @keyframes m-invite { 0%, 60%, 100% { box-shadow: 0 0 0 0 rgb(255 255 255 / 0); } 80% { box-shadow: 0 0 28px 6px rgb(255 255 255 / .42); } }
 @keyframes m-invite-icon { 0%, 66%, 94%, 100% { scale: 1; } 80% { scale: 1.18; } }
 @keyframes m-develop { from { filter: blur(8px) brightness(.5); scale: 1.12; } }
