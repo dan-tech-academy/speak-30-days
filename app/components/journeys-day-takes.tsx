@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "./ui/link";
-import { useState, type CSSProperties } from "react";
+import { useCallback, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { useConfirm } from "./confirm-dialog";
 import { ChevronDownIcon, DownloadIcon, PlayIcon } from "./ui/icons";
-import { collapseAway } from "./motion";
+import { collapseAway, countUpWithin } from "./motion";
 import { CamFigure } from "./journeys-cam";
 import { RevealText } from "./reveal-text";
 import { CleanupControl, CleanupError, useCleanedCopy } from "./journeys-day-cleanup";
@@ -56,6 +56,16 @@ const LAYOUTS: Record<"phone" | "desk", Layout> = {
 
 const mediaUrl = (id: string, cleaned: boolean) => `/api/recordings/${encodeURIComponent(id)}/media${cleaned ? "?version=cleaned" : ""}`;
 
+/**
+ * A chip's figure ("152 wpm", "3 fillers", "96% on script"): its number counts up as the chip pops in (m-count).
+ * One span keeps the chip's gap out of the words.
+ */
+function ChipText({ text }: { text: string }) {
+  const [, value, rest] = /^(\d+(?:\.\d+)?%?)(\D*)$/.exec(text) ?? [];
+  if (!value) return text;
+  return <span><span className="m-count">{value}</span>{rest}</span>;
+}
+
 /** Saves the take's file; the route answers with an attachment, so the page stays where it is. */
 function download(id: string, cleaned: boolean) {
   const link = document.createElement("a");
@@ -96,6 +106,8 @@ export function DayTakes({ layout, heading, headingId, takes, journeyHref }: {
   const shownId = takes.some((take) => take.id === openId) ? openId : (takes[0]?.id ?? null);
   const cleaned = useCleanedCopy(shownId);
   const measures = LAYOUTS[layout];
+  // The open take's figures count up whenever a take opens, a take opened from its row included.
+  const countUp = useCallback((article: HTMLElement | null) => (article ? countUpWithin(article) : undefined), []);
 
   async function remove(take: DayTakeItem) {
     if (deletingId) return;
@@ -133,7 +145,7 @@ export function DayTakes({ layout, heading, headingId, takes, journeyHref }: {
       <h2 id={headingId} className="title" style={{ padding: "0 4px" }}>{heading}</h2>
 
       {takes.map((take) => take.id === shownId ? (
-        <article key={take.id} className={measures.article.className} style={measures.article.style} aria-label={`Take ${take.number}`} data-take-id={take.id}>
+        <article key={take.id} ref={countUp} className={measures.article.className} style={measures.article.style} aria-label={`Take ${take.number}`} data-take-id={take.id}>
           {/* Above the picture, whose top corner holds "Clean up": the failure sits right above the retry. */}
           <CleanupError takeId={take.id} />
           <div className="cam" style={measures.cam}>
@@ -178,12 +190,12 @@ export function DayTakes({ layout, heading, headingId, takes, journeyHref }: {
           <div className="stack" style={measures.body}>
             <p className="row is-base wrap" style={{ "--gap": "12px" }}>
               <span className="dd-name">{`Take ${take.number}`}</span>
-              <span className="small muted dd-time">{take.length}</span>
+              <span className="small muted dd-time m-count">{take.length}</span>
               <span className="small muted dd-time">{take.recordedAt}</span>
             </p>
             {take.chips && (
               <div className="row wrap" style={{ "--gap": "6px" }}>
-                {take.chips.map((chip) => <span key={chip} className="chip">{chip}</span>)}
+                {take.chips.map((chip) => <span key={chip} className="chip"><ChipText text={chip} /></span>)}
               </div>
             )}
             {take.coach && <p className="card is-inset strong" style={{ padding: "12px 14px" }}><RevealText text={take.coach} /></p>}
@@ -233,7 +245,7 @@ export function DayTakes({ layout, heading, headingId, takes, journeyHref }: {
           </span>
           <span className="row is-base grow" style={{ "--gap": "12px" }}>
             <span className="dd-name">{`Take ${take.number}`}</span>
-            <span className="small muted dd-time">{take.length}</span>
+            <span className="small muted dd-time m-count">{take.length}</span>
           </span>
           <ChevronDownIcon className="faint" />
         </button>
