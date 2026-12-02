@@ -372,3 +372,14 @@ waits for the scroll (it joined the scroll reveal), and Free's "See Pro" catches
 hides its text while pending only on buttons). Anything inside a block that waits for the scroll, icon strokes and
 figures included, waits with it. Checked on the dev server at both sizes, Pro and Free, and with reduced motion
 nothing waits. Shipped by pushing to main, which the Deploy workflow publishes.
+
+## Takes pass, further (2026-12-02)
+
+The owner asked for more on Takes ("làm tiếp hiệu ứng cho màn Takes"). Each take's picture comes into focus as its
+tile arrives, as a camera finds its focus; its chip rises in after it and its length counts up (`m-count`). Week
+names come into focus word by word as they scroll into view (they joined the scroll reveal). On a pointer, the
+picture of the take under it lifts and a play button comes up in its middle. A journey without takes has the studio
+light on its tile, its words come into focus and Record catches the light. The scroll reveal now restarts what moves
+inside a block as the block rises, since those animations can begin at the first paint before the block is marked to
+wait (seen on the large screen's takes and charts). Checked on the dev server at both sizes, with takes and without,
+and with reduced motion nothing waits. Shipped by pushing to main, which the Deploy workflow publishes.
