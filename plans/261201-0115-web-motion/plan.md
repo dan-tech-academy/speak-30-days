@@ -383,3 +383,15 @@ light on its tile, its words come into focus and Record catches the light. The s
 inside a block as the block rises, since those animations can begin at the first paint before the block is marked to
 wait (seen on the large screen's takes and charts). Checked on the dev server at both sizes, with takes and without,
 and with reduced motion nothing waits. Shipped by pushing to main, which the Deploy workflow publishes.
+
+## Journeys pass, further (2026-12-02)
+
+The owner asked for more on Journeys ("làm tiếp hiệu ứng cho màn Journeys"). The page's title comes into focus word
+by word, and each journey's count of days recorded counts up as its track fills (`m-count`). The weeks' days now
+ripple in one week after another (`--w` on the strip) and each week from its first day to its last (`--c` from the
+markup, so a nine-day week, here and on the landing, keeps its order; seven-day strips without it take their place
+from `nth-child`); each recorded day draws its tick once it has landed. On the phone a week card below the window
+rises in as it scrolls into view, its days rippling in then (`m-scroll`). With no journey, the tile has the studio
+light, its words come into focus and "New journey" catches the light. Checked on the dev server at both sizes, with
+two journeys, with none, and with reduced motion nothing waits. Shipped by pushing to main, which the Deploy
+workflow publishes.
