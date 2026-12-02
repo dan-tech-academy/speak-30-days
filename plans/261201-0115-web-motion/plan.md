@@ -395,3 +395,14 @@ rises in as it scrolls into view, its days rippling in then (`m-scroll`). With n
 light, its words come into focus and "New journey" catches the light. Checked on the dev server at both sizes, with
 two journeys, with none, and with reduced motion nothing waits. Shipped by pushing to main, which the Deploy
 workflow publishes.
+
+## Day detail pass, further (2026-12-02)
+
+The owner asked for more on Day detail ("làm tiếp hiệu ứng cho màn Day detail"). The open take's picture and the
+other takes' thumbnails come into focus as they arrive (`m-develop`, as on Takes); the take's length and its chips'
+figures count up (`m-count`), again whenever another take opens from its row (`countUpWithin` on the take's card).
+Until the take is played, its play button glows softly now and then and its triangle beats with it, inviting a
+tap (a first, fainter glow went unnoticed in the recordings). On a pointer, another take's row nudges its arrow down,
+the way it opens. On a large screen the record action follows the day's title in, and the script follows the takes.
+Checked on the dev server at both sizes, and with reduced motion nothing waits; the clean-up status check's 404 for a
+take without a cleaned copy is the same as before. Shipped by pushing to main, which the Deploy workflow publishes.
