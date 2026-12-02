@@ -168,6 +168,9 @@ const REVEALED = [
   ".s30 .pr-cmp tbody > tr",
   // Progress's heading of what the AI measured, which sits below the window on a phone.
   ".s30 section[aria-labelledby='pg-ai'] > h2",
+  // The week names over a journey's takes.
+  ".s30 section[aria-labelledby^='tk-week-'] > h2",
+  ".s30 section[aria-labelledby^='dj-week-'] > h3",
   ".s30 .m-scroll",
 ].join(", ");
 
@@ -191,6 +194,11 @@ export function revealOnScroll(): () => void {
       const item = entry.target as HTMLElement;
       observer.unobserve(item);
       item.classList.add("is-in");
+      // What moves inside the block starts afresh as the block rises: it may have begun at the first paint,
+      // before the block was marked to wait.
+      for (const animation of item.getAnimations({ subtree: true })) {
+        if (animation instanceof CSSAnimation) animation.currentTime = 0;
+      }
       for (const figure of item.querySelectorAll<HTMLElement>(FIGURES)) {
         const stop = countUp(figure);
         if (stop) stops.push(stop);

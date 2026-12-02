@@ -4,6 +4,7 @@ import { formatDuration, formatShortDate } from "@/lib/format";
 import { TabBar } from "./ui/tab-bar";
 import { CamFigure } from "./journeys-cam";
 import { JourneyBar, JourneyTitle } from "./journeys-head";
+import { RevealText } from "./reveal-text";
 import { dayHref, prepHref, weekTitle } from "./journeys-text";
 
 /**
@@ -18,7 +19,8 @@ export function TakeTile({ journeyId, take, timezone, prefix }: { journeyId: str
           <CamFigure fit="slice" />
           <span className="over chip chip-over" style={{ left: "8px", bottom: "8px", gap: "8px" }}>
             <span>{`Day ${take.day_number}`}</span>
-            <span>{formatDuration(take.duration_ms)}</span>
+            {/* The length counts up as the tile comes in (motion.ts). */}
+            <span className="m-count">{formatDuration(take.duration_ms)}</span>
           </span>
         </span>
         <span className={`${prefix}-name`}>{take.day_title}</span>
@@ -31,9 +33,9 @@ export function TakeTile({ journeyId, take, timezone, prefix }: { journeyId: str
 /** "No takes yet." with the day that waits; without the action when no day is open. */
 export function NoTakes({ journeyId, openDay, headingId }: { journeyId: string; openDay: number | null; headingId: string }) {
   return (
-    <section className="slate is-studio stack" style={{ "--gap": "18px" }} aria-labelledby={headingId}>
-      <h2 id={headingId} className="display d-m">No takes yet.</h2>
-      {openDay !== null && <Link className="btn btn-air btn-lg btn-block" href={prepHref(journeyId, openDay)}>{`Record Day ${openDay}`}</Link>}
+    <section className="slate is-studio stack m-lit" style={{ "--gap": "18px" }} aria-labelledby={headingId}>
+      <h2 id={headingId} className="display d-m"><RevealText text="No takes yet." /></h2>
+      {openDay !== null && <Link className="btn btn-air btn-lg btn-block m-sheen" href={prepHref(journeyId, openDay)}>{`Record Day ${openDay}`}</Link>}
     </section>
   );
 }
@@ -52,7 +54,7 @@ export function JourneyTakesScreen({ view, takes }: { view: TakesView; takes: nu
           <div className="stack" style={{ "--gap": "26px" }}>
             {view.weeks.map((week) => (
               <section key={week.week_number} className="stack" style={{ "--gap": "12px" }} aria-labelledby={`tk-week-${week.week_number}`}>
-                <h2 id={`tk-week-${week.week_number}`} className="title">{weekTitle(week)}</h2>
+                <h2 id={`tk-week-${week.week_number}`} className="title"><RevealText text={weekTitle(week)} /></h2>
                 <ul className="tk-grid">
                   {week.takes.map((take) => <TakeTile key={take.id} journeyId={journey.id} take={take} timezone={view.timezone} prefix="tk" />)}
                 </ul>
