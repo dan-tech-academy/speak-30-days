@@ -360,3 +360,15 @@ steps back. Checked on the dev server at both sizes as a Free member in Vietnam 
 server's process only), with the order, its code and its payment answered in the browser; one recording first ran
 without those answers and stored a pending order in the local database, which was deleted (the local order table
 is empty again). With reduced motion nothing waits. Shipped by pushing to main, which the Deploy workflow publishes.
+
+## Progress pass, further (2026-12-02)
+
+The owner asked for more on Progress ("làm tiếp hiệu ứng cho màn Progress"). Each line is now drawn at a pen's pace
+(`--m-pen`, 1.2 s) by a point in the accent that rides the line's own path (`ch-pen`, CSS `offset-path`) and fades as
+the latest dot lands at its end; the length chart's latest bar rises with a small spring, the axes' numbers fade in
+once the plot is drawn, and the tile's latest value lights up in the accent for a moment as the latest dot lands.
+On the phone the two headings come into focus word by word, the AI's wave draws itself bar by bar and its heading
+waits for the scroll (it joined the scroll reveal), and Free's "See Pro" catches the light (`m-shine`, which now
+hides its text while pending only on buttons). Anything inside a block that waits for the scroll, icon strokes and
+figures included, waits with it. Checked on the dev server at both sizes, Pro and Free, and with reduced motion
+nothing waits. Shipped by pushing to main, which the Deploy workflow publishes.
