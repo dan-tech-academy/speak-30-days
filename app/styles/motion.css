@@ -762,6 +762,21 @@
    journey" catches the light. */
 .s30 .strip > .cell.is-done > .ic path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: m-check .45s var(--m-out) calc(.42s + min(var(--w, 0) * 80ms, .48s) + var(--c, 0) * 40ms) forwards; }
 
+/* ───────── 9y. The day, further ───────── */
+/* The open take's picture and the other takes' thumbnails come into focus as they arrive (m-develop, as on
+   Takes); the take's length and its chips' figures count up (m-count). Until the take is played, its play button
+   glows softly now and then, inviting a tap. On a pointer, another take's row nudges its arrow down, the way it
+   opens. On a large screen the record action follows the day's title in, and the script follows the takes. */
+.s30 :is(article[data-take-id], button.dd-take) .cam > .cam-fig { animation: m-develop .9s var(--m-out) .2s backwards; }
+.s30 article[data-take-id] .over.playbtn { animation: m-play .45s var(--m-spring) both, m-invite 3.6s ease-in-out 1.6s infinite; }
+.s30 article[data-take-id] .over.playbtn > svg { animation: m-invite-icon 3.6s ease-in-out 1.6s infinite; }
+@media (hover: hover) and (pointer: fine) {
+  .s30 button.dd-take > .ic:last-child { transition: translate .4s var(--m-out); }
+  .s30 button.dd-take:hover > .ic:last-child { translate: 0 2px; }
+}
+.s30 .ddd-head > .btn { animation: m-item .6s var(--m-out) .2s backwards; }
+.s30 .ddd-cols > :nth-child(2) { animation: m-item .7s var(--m-out) .2s backwards; }
+
 /* ───────── 10. Keyframes ───────── */
 @keyframes m-fade { from { opacity: 0; } }
 @keyframes m-fade-in { from { opacity: 0; } to { opacity: 1; } }
@@ -829,6 +844,8 @@
 @keyframes m-light { to { translate: 55% 45%; } }
 @keyframes m-ring { 0%, 100% { rotate: 0deg; } 12% { rotate: 18deg; } 30% { rotate: -14deg; } 48% { rotate: 9deg; } 66% { rotate: -5deg; } 84% { rotate: 2deg; } }
 @keyframes m-nudge { 0%, 70%, 100% { translate: 0; } 80% { translate: 4px; } 90% { translate: 0; } }
+@keyframes m-invite { 0%, 60%, 100% { box-shadow: 0 0 0 0 rgb(255 255 255 / 0); } 80% { box-shadow: 0 0 28px 6px rgb(255 255 255 / .42); } }
+@keyframes m-invite-icon { 0%, 66%, 94%, 100% { scale: 1; } 80% { scale: 1.18; } }
 @keyframes m-develop { from { filter: blur(8px) brightness(.5); scale: 1.12; } }
 @keyframes m-pen { 0% { offset-distance: 0%; opacity: 1; } 90% { opacity: 1; } 100% { offset-distance: 100%; opacity: 0; } }
 @keyframes m-grow-pop { 0% { scale: 1 0; } 65% { scale: 1 1.1; } 100% { scale: 1 1; } }
