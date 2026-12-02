@@ -4,6 +4,7 @@ import { TabBar } from "./ui/tab-bar";
 import { WaveIcon } from "./ui/icons";
 import { JourneyBar, JourneyTitle } from "./journeys-head";
 import { JourneyChart, progressCharts } from "./journeys-chart";
+import { RevealText } from "./reveal-text";
 
 /** "takes", "minutes on camera" after the value, singular for one. */
 export function totalsCaptions(takes: number, minutes: number): [string, string] {
@@ -28,15 +29,15 @@ export function JourneyProgressScreen({ view }: { view: ProgressView }) {
         </section>
 
         <section className="stack" style={{ "--gap": "12px", paddingTop: "14px" }} aria-labelledby="pg-self">
-          <h2 id="pg-self" className="display d-s" style={{ padding: "0 4px" }}>How you rate yourself</h2>
+          <h2 id="pg-self" className="display d-s" style={{ padding: "0 4px" }}><RevealText text="How you rate yourself" /></h2>
           <JourneyChart tile={confidence} />
           <JourneyChart tile={length} />
         </section>
 
         <section className="stack" style={{ "--gap": "12px", paddingTop: "14px" }} aria-labelledby="pg-ai">
-          <h2 id="pg-ai" className="display d-s row" style={{ "--gap": "8px", padding: "0 4px" }}><WaveIcon />What the AI coach measured</h2>
+          <h2 id="pg-ai" className="display d-s row" style={{ "--gap": "8px", padding: "0 4px" }}><WaveIcon /><RevealText text="What the AI coach measured" /></h2>
           {view.ai_first_take_only && (
-            <p className="notice"><span>Free measures your first take. Pro measures every take. <Link className="link" href="/pro">See Pro</Link></span></p>
+            <p className="notice"><span>Free measures your first take. Pro measures every take. <Link className="link m-shine" href="/pro">See Pro</Link></span></p>
           )}
           {measured.map((tile) => <JourneyChart key={tile.kind} tile={tile} />)}
         </section>
