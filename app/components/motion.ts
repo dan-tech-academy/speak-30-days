@@ -168,6 +168,8 @@ const REVEALED = [
   ".s30 .pr-cmp tbody > tr",
   // Progress's heading of what the AI measured, which sits below the window on a phone.
   ".s30 section[aria-labelledby='pg-ai'] > h2",
+  // Each question of the self-rating, its scale rippling in as it scrolls into view.
+  ".s30 main .stack:has(> .scale)",
   // The week names over a journey's takes.
   ".s30 section[aria-labelledby^='tk-week-'] > h2",
   ".s30 section[aria-labelledby^='dj-week-'] > h3",
