@@ -5,6 +5,7 @@ import { TopNav } from "./ui/top-nav";
 import { ArrowRightIcon, ChevronRightIcon, LockIcon } from "./ui/icons";
 import type { JourneyScreens } from "./journeys-data";
 import { JourneyChart, progressCharts } from "./journeys-chart";
+import { RevealText } from "./reveal-text";
 import { DeskJourneyPills } from "./journeys-desk-pills";
 import { WeekStrip, dayFacts } from "./journeys-plan";
 import { totalsCaptions } from "./journeys-progress";
@@ -186,7 +187,7 @@ function DeskJourneyBody({
           <div className="stack" style={{ "--gap": "24px" }}>
             {takes.weeks.map((week) => (
               <section key={week.week_number} className="stack" style={{ "--gap": "12px" }} aria-labelledby={`dj-week-${week.week_number}`}>
-                <h3 id={`dj-week-${week.week_number}`} className="title">{weekTitle(week)}</h3>
+                <h3 id={`dj-week-${week.week_number}`} className="title"><RevealText text={weekTitle(week)} /></h3>
                 <ul className="dj-grid">
                   {week.takes.map((take) => <TakeTile key={take.id} journeyId={journey.id} take={take} timezone={takes.timezone} prefix="dj" />)}
                 </ul>

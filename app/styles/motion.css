@@ -254,7 +254,7 @@
 .s30 .tl > :is(.mk-filler, .mk-pause) { animation: m-pop .45s var(--m-spring) .3s backwards; }
 .s30 .tl > :is(.mk-filler, .mk-pause):nth-child(2n) { animation-delay: .38s; }
 .s30 .tl > :is(.mk-filler, .mk-pause):nth-child(3n) { animation-delay: .46s; }
-.s30 .m-reveal:not(.is-in) :is(.ch-line, .ch-bar, .ch-dot, .ch-target, .gauge-dot, .mk-filler, .mk-pause, .meter > i, .cp-delta tbody tr, .cp-delta tbody td, .w-list > li, .w-list path, .w-table tbody tr > *, .strip > .cell, .w-points > li, .w-points path, .login-facts > li, .login-facts path, .pr-cmp tbody tr > *, .pr-cmp path, .vq-steps .index, .ch-pen, .ch-tick, .stat-value, .ic path, .m-words > span) { animation-play-state: paused; }
+.s30 .m-reveal:not(.is-in) :is(.ch-line, .ch-bar, .ch-dot, .ch-target, .gauge-dot, .mk-filler, .mk-pause, .meter > i, .cp-delta tbody tr, .cp-delta tbody td, .w-list > li, .w-list path, .w-table tbody tr > *, .strip > .cell, .w-points > li, .w-points path, .login-facts > li, .login-facts path, .pr-cmp tbody tr > *, .pr-cmp path, .vq-steps .index, .ch-pen, .ch-tick, .stat-value, .ic path, .cam-fig, :is(.tk-shot, .dj-shot) > .chip, .m-words > span) { animation-play-state: paused; }
 
 /* The tab a page arrives on gives a small bounce, as a tapped tab does on the phone. */
 .s30 :is(.tab, .a-tabs a)[data-arrived] .ic { animation: m-bounce .6s var(--m-spring); }
@@ -723,6 +723,36 @@
 .s30 .pg-chart .stat-value { animation: m-value 1.3s ease 1.2s; }
 .s30 [id="pg-ai"] > svg path { stroke-dasharray: 40; stroke-dashoffset: 40; animation: m-check .8s var(--m-out) .5s forwards; }
 
+/* ───────── 9w. Takes, further ───────── */
+/* Each take's picture comes into focus as its tile arrives, as a camera finds its focus; its chip rises in after
+   it and its length counts up (m-count). Week names come into focus word by word as they scroll into view
+   (motion.ts). On a pointer, the picture of the take under it lifts and a play button comes up in its middle.
+   Without takes, the tile has the studio light, its words come into focus and Record catches the light. */
+.s30 :is(.tk-shot, .dj-shot) > .cam-fig { animation: m-develop .9s var(--m-out) .22s backwards; }
+.s30 :is(.tk-shot, .dj-shot) > .chip { animation: m-rise .5s var(--m-out) .55s backwards; }
+@media (hover: hover) and (pointer: fine) {
+  .s30 :is(a.tk-take, a.dj-take) > .cam { transition: translate .45s var(--m-out), box-shadow .45s var(--m-out); }
+  .s30 :is(a.tk-take, a.dj-take):hover > .cam { translate: 0 -4px; box-shadow: var(--shadow-2); }
+  .s30 :is(a.tk-take, a.dj-take) > .cam::after {
+    content: "";
+    position: absolute;
+    z-index: 2;
+    inset: 0;
+    width: 48px;
+    height: 48px;
+    margin: auto;
+    border-radius: 50%;
+    background: rgb(0 0 0 / .45) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 5.5v13l11-6.5z' fill='%23fff'/%3E%3C/svg%3E") 56% 50% / 20px no-repeat;
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    opacity: 0;
+    scale: .7;
+    pointer-events: none;
+    transition: opacity .25s ease, scale .45s var(--m-spring);
+  }
+  .s30 :is(a.tk-take, a.dj-take):hover > .cam::after { opacity: 1; scale: 1; }
+}
+
 /* ───────── 10. Keyframes ───────── */
 @keyframes m-fade { from { opacity: 0; } }
 @keyframes m-fade-in { from { opacity: 0; } to { opacity: 1; } }
@@ -790,6 +820,7 @@
 @keyframes m-light { to { translate: 55% 45%; } }
 @keyframes m-ring { 0%, 100% { rotate: 0deg; } 12% { rotate: 18deg; } 30% { rotate: -14deg; } 48% { rotate: 9deg; } 66% { rotate: -5deg; } 84% { rotate: 2deg; } }
 @keyframes m-nudge { 0%, 70%, 100% { translate: 0; } 80% { translate: 4px; } 90% { translate: 0; } }
+@keyframes m-develop { from { filter: blur(8px) brightness(.5); scale: 1.12; } }
 @keyframes m-pen { 0% { offset-distance: 0%; opacity: 1; } 90% { opacity: 1; } 100% { offset-distance: 100%; opacity: 0; } }
 @keyframes m-grow-pop { 0% { scale: 1 0; } 65% { scale: 1 1.1; } 100% { scale: 1 1; } }
 @keyframes m-value { 0%, 35% { color: var(--accent-text); } }
