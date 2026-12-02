@@ -166,6 +166,8 @@ const REVEALED = [
   ".s30 main :is(.card, .list > *, a.tk-take, a.dj-take, .fold):not(main > *)",
   // The rows of Free and Pro compared, one by one.
   ".s30 .pr-cmp tbody > tr",
+  // Progress's heading of what the AI measured, which sits below the window on a phone.
+  ".s30 section[aria-labelledby='pg-ai'] > h2",
   ".s30 .m-scroll",
 ].join(", ");
 

@@ -101,7 +101,8 @@ export function progressCharts(view: ProgressView, board: "phone" | "desk"): Cha
 
 /**
  * One chart tile: the name and latest value, then the plot. The line draws itself in: measured as one unit
- * long (`pathLength`), its dash runs from start to end with the motion layer's `m-draw`.
+ * long (`pathLength`), its dash runs from start to end with the motion layer's `m-draw`, and a pen point
+ * (`ch-pen`) rides the line's own path at the same pace to where the latest dot lands.
  */
 export function JourneyChart({ tile }: { tile: ChartTile }) {
   const { geometry, firstTakeOnly } = tile;
@@ -131,6 +132,7 @@ export function JourneyChart({ tile }: { tile: ChartTile }) {
         {geometry.line && (
           <>
             <path className={`ch-line m-draw${hide}`} d={geometry.line.d} pathLength={1}></path>
+            {!firstTakeOnly && <circle className="ch-pen" r="4" style={{ offsetPath: `path("${geometry.line.d}")` }} aria-hidden="true"></circle>}
             <circle className="ch-dot" cx={geometry.line.first.cx} cy={geometry.line.first.cy} r="4.5"></circle>
             <circle className={`ch-dot is-now${hide}`} cx={geometry.line.last.cx} cy={geometry.line.last.cy} r="4.5"></circle>
           </>
