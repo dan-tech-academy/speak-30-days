@@ -118,9 +118,11 @@ textarea {
   }
 }
 
-/* A video take's GIF preview (take-preview.tsx) fills the camera frame where the kit draws the camera figure
-   (.cam-fig), under the frame's chips and play button. The canvas has no take pictures, only the figure; the
-   open take on Day detail shows the whole picture, as its player does once Play is pressed. */
+/* A video take's preview (take-preview.tsx) fills the camera frame where the kit draws the camera figure
+   (.cam-fig), under the frame's chips and play button: the GIF's first frame, and the GIF itself above it, shown
+   only while the take is hovered or has the keyboard's focus, or on a touch screen while it crosses the middle
+   of the screen (owner, 2026-12-02: play on hover, as video thumbnails do). The canvas has no take pictures,
+   only the figure; the open take on Day detail shows the whole picture, as its player does once Play is pressed. */
 .s30 .cam-gif {
   position: absolute;
   inset: 0;
@@ -131,4 +133,26 @@ textarea {
 
 .s30 .cam-gif.is-contain {
   object-fit: contain;
+}
+
+.s30 .cam-gif.is-moving:not(.is-playing) {
+  display: none;
+}
+
+/* Only a real pointer hovers: a tap on a touch screen would leave the preview playing. */
+@media (hover: hover) {
+  .s30 :is(a, button):hover > .cam .cam-gif.is-moving,
+  .s30 .cam:hover .cam-gif.is-moving {
+    display: block;
+  }
+}
+
+.s30 :is(a, button):focus-visible > .cam .cam-gif.is-moving {
+  display: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .s30 .cam-gif.is-moving {
+    display: none !important;
+  }
 }

@@ -748,7 +748,7 @@
    it and its length counts up (m-count). Week names come into focus word by word as they scroll into view
    (motion.ts). On a pointer, the picture of the take under it lifts and a play button comes up in its middle.
    Without takes, the tile has the studio light, its words come into focus and Record catches the light. */
-.s30 :is(.tk-shot, .dj-shot) > .cam-fig, .s30 :is(.tk-shot, .dj-shot) .cam-gif { animation: m-develop .9s var(--m-out) .22s backwards; }
+.s30 :is(.tk-shot, .dj-shot) > .cam-fig, .s30 :is(.tk-shot, .dj-shot) .cam-gif:not(.is-moving) { animation: m-develop .9s var(--m-out) .22s backwards; }
 .s30 :is(.tk-shot, .dj-shot) > .chip { animation: m-rise var(--m-item) var(--m-out) .55s backwards; }
 @media (hover: hover) and (pointer: fine) {
   .s30 :is(a.tk-take, a.dj-take) > .cam { transition: translate .45s var(--m-out), box-shadow .45s var(--m-out); }
@@ -786,7 +786,7 @@
    glows softly now and then, inviting a tap; so does a take's while the AI coach writes its feedback (m-replay),
    which gives the wait something to do. On a pointer, another take's row nudges its arrow down, the way it opens.
    On a large screen the record action follows the day's title in, and the script follows the takes. */
-.s30 :is(article[data-take-id], button.dd-take) .cam > .cam-fig, .s30 :is(article[data-take-id], button.dd-take) .cam .cam-gif { animation: m-develop .9s var(--m-out) .2s backwards; }
+.s30 :is(article[data-take-id], button.dd-take) .cam > .cam-fig, .s30 :is(article[data-take-id], button.dd-take) .cam .cam-gif:not(.is-moving) { animation: m-develop .9s var(--m-out) .2s backwards; }
 .s30 :is(article[data-take-id], .m-take, .m-replay) .over.playbtn { animation: m-play var(--m-pop) var(--m-spring) both, m-invite var(--m-again) ease-in-out var(--m-first) infinite; }
 .s30 :is(article[data-take-id], .m-take, .m-replay) .over.playbtn > svg { animation: m-invite-icon var(--m-again) ease-in-out var(--m-first) infinite; }
 @media (hover: hover) and (pointer: fine) {
