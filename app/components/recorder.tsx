@@ -17,6 +17,7 @@ import {
 } from "./session-studio";
 import { SessionDeskReview, SessionReview, saveProblem, type ReviewProps } from "./session-review";
 import { putWithProgress, savingPercent } from "./session-upload";
+import { capturePreview, type PreviewCapture } from "./take-preview-capture";
 import {
   DEFAULT_SETTINGS,
   DESK_TEXT_SIZE,
@@ -38,6 +39,8 @@ const COUNTDOWN_SECONDS = 3;
 const MAX_RECORDING_SECONDS = 300;
 /** A take shorter than this asks whether to record it again. */
 const SHORT_TAKE_MS = 10_000;
+/** A save waits this long at most for the take's GIF preview, which is usually ready before Save is tapped. */
+const PREVIEW_WAIT_MS = 3_000;
 /** The large-screen layout (DeskStudio) from this width, as `only-desk` in app.css. */
 const WIDE_QUERY = "(min-width: 900px)";
 /** A camera or microphone request that failed in a way no board draws: a line for screen readers only. */
@@ -55,6 +58,12 @@ function useWideLayout(): boolean | null {
 }
 
 const KNOWN_SCRIPT_ERRORS = new Set(["ai_unavailable", "ai_rate_limited", "day_not_found"]);
+
+/** The take's GIF preview once encoded, or null when there is none or it takes longer than PREVIEW_WAIT_MS. */
+function settledPreview(preview: Promise<Blob | null> | null): Promise<Blob | null> {
+  if (!preview) return Promise.resolve(null);
+  return Promise.race([preview, new Promise<null>((resolve) => window.setTimeout(() => resolve(null), PREVIEW_WAIT_MS))]);
+}
 
 /**
  * Records one take of a day: the Studio (phone) or DeskStudio (large screen) while recording, then
@@ -103,6 +112,9 @@ export function Recorder({
   const analysisBlobRef = useRef<Blob | null>(null);
   const analysisDoneRef = useRef<Promise<void> | null>(null);
   const resolveAnalysisDoneRef = useRef<(() => void) | null>(null);
+  // A video take's GIF preview: sampled while recording, encoded once the take stops.
+  const previewRef = useRef<PreviewCapture | null>(null);
+  const previewGifRef = useRef<Promise<Blob | null> | null>(null);
   const frameRef = useRef<number | null>(null);
   const secondTimerRef = useRef<number | null>(null);
   const startedAtRef = useRef(0);
@@ -262,6 +274,7 @@ export function Recorder({
       if (mediaRef.current.state !== "inactive") mediaRef.current.stop();
     }
     if (analysisMediaRef.current && analysisMediaRef.current.state !== "inactive") analysisMediaRef.current.stop();
+    previewRef.current?.cancel();
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
     if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
@@ -387,6 +400,9 @@ export function Recorder({
     }
     startedAtRef.current = Date.now();
     elapsedMsRef.current = 0;
+    previewRef.current?.cancel();
+    previewGifRef.current = null;
+    previewRef.current = kind === "video" ? capturePreview(() => videoRef.current, startedAtRef.current) : null;
     lastFrameAtRef.current = 0;
     setElapsedSeconds(0);
     setPausedScroll(false);
@@ -406,6 +422,8 @@ export function Recorder({
     if (secondTimerRef.current !== null) clearInterval(secondTimerRef.current);
     secondTimerRef.current = null;
     elapsedMsRef.current = Math.min(MAX_RECORDING_SECONDS * 1000, Date.now() - startedAtRef.current);
+    // The GIF keeps what the camera showed up to Stop; it is encoded while Review comes in.
+    previewGifRef.current = previewRef.current?.finish().catch(() => null) ?? null;
     setSettingsOpen(false);
     voiceFollow.stop();
     if (analysisMediaRef.current?.state === "recording") analysisMediaRef.current.stop();
@@ -419,6 +437,9 @@ export function Recorder({
     analysisChunksRef.current = [];
     analysisMediaRef.current = null;
     analysisDoneRef.current = null;
+    previewRef.current?.cancel();
+    previewRef.current = null;
+    previewGifRef.current = null;
     // An upload slot opened for the take being dropped is not reused for the next one.
     pendingIdRef.current = null;
     setBlob(null);
@@ -459,8 +480,10 @@ export function Recorder({
     setSaved(false);
     const mimeType = blob.type || (kind === "video" ? "video/webm" : "audio/webm");
     const analysisBlob = kind === "video" && analysisBlobRef.current?.size ? analysisBlobRef.current : null;
-    // "Saving 64%" counts every byte the save sends: the take, then the sound alone for the analysis.
-    const totalBytes = blob.size + (analysisBlob?.size ?? 0);
+    const preview = await settledPreview(previewGifRef.current);
+    // "Saving 64%" counts every byte the save sends: the take, the sound alone for the analysis, then the GIF.
+    const analysisBytes = analysisBlob?.size ?? 0;
+    const totalBytes = blob.size + analysisBytes + (preview?.size ?? 0);
     const failWith = (code: string) => {
       goTo("review");
       setError(code);
@@ -507,6 +530,20 @@ export function Recorder({
           if (!sidecar.ok) console.error("Analysis audio upload failed", sidecar.status);
         } catch (cause) {
           console.error("Analysis audio upload failed", cause);
+        }
+      }
+      if (preview) {
+        // Without the GIF the take shows the camera figure, as takes did before previews.
+        try {
+          const stored = await putWithProgress(
+            `/api/recordings/${id}/preview`,
+            preview,
+            "image/gif",
+            (sent) => setSentPercent(savingPercent(blob.size + analysisBytes + sent, totalBytes)),
+          );
+          if (!stored.ok) console.error("Preview upload failed", stored.status);
+        } catch (cause) {
+          console.error("Preview upload failed", cause);
         }
       }
       if (!mountedRef.current) return;

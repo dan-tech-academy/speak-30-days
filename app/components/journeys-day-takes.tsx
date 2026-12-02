@@ -7,6 +7,7 @@ import { useConfirm } from "./confirm-dialog";
 import { ChevronDownIcon, DownloadIcon, PlayIcon } from "./ui/icons";
 import { collapseAway, countUpWithin } from "./motion";
 import { CamFigure } from "./journeys-cam";
+import { TakePreview } from "./take-preview";
 import { RevealText } from "./reveal-text";
 import { CleanupControl, CleanupError, useCleanedCopy } from "./journeys-day-cleanup";
 
@@ -16,6 +17,8 @@ export type DayTakeItem = {
   /** The take's number within its day ("Take 2"). */
   number: number;
   kind: "audio" | "video";
+  /** The take has a GIF preview, shown in place of the camera figure. */
+  preview: boolean;
   /** "01:31". */
   length: string;
   /** "Nov 28, 8:14 PM". */
@@ -162,7 +165,8 @@ export function DayTakes({ layout, heading, headingId, takes, journeyHref }: {
               />
             ) : (
               <>
-                <CamFigure fit="meet" />
+                {/* The whole picture, as the take's player shows it once Play is pressed. */}
+                {take.preview ? <TakePreview takeId={take.id} fit="contain" /> : <CamFigure fit="meet" />}
                 {playingId === take.id ? (
                   <audio
                     key={mediaUrl(take.id, cleaned)}
@@ -241,7 +245,7 @@ export function DayTakes({ layout, heading, headingId, takes, journeyHref }: {
           }}
         >
           <span className="cam" style={{ width: "52px", height: "64px", flex: "0 0 auto", borderRadius: "14px" }}>
-            <CamFigure fit="slice" />
+            {take.preview ? <TakePreview takeId={take.id} /> : <CamFigure fit="slice" />}
           </span>
           <span className="row is-base grow" style={{ "--gap": "12px" }}>
             <span className="dd-name">{`Take ${take.number}`}</span>

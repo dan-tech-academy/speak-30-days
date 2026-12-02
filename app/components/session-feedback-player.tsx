@@ -1,8 +1,9 @@
-import type { CSSProperties } from "react";
+import { useSyncExternalStore, type CSSProperties } from "react";
 import type { LabelledMark } from "@/lib/feedback-view";
 import type { TakeView } from "@/lib/journeys";
 import { formatDuration } from "@/lib/format";
 import { percentOf } from "@/lib/session-format";
+import { previewUrl } from "@/lib/take-preview";
 import { PlayIcon } from "./ui/icons";
 import type { useTakePlayer } from "./session-player";
 
@@ -12,11 +13,29 @@ export type Player = ReturnType<typeof useTakePlayer>;
 /** The take's video or audio fills the player frame; tapping a playing video pauses it. */
 const TAKE_VIDEO: CSSProperties = { position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" };
 
-/** The take's video or audio, under the play button of the player frame. */
+const LESS_MOTION = "(prefers-reduced-motion: reduce)";
+
+function subscribeToMotion(onChange: () => void) {
+  const query = window.matchMedia(LESS_MOTION);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+/** True when the person asks for reduced motion; false while the server renders (it cannot know). */
+function useLessMotion(): boolean {
+  return useSyncExternalStore(subscribeToMotion, () => window.matchMedia(LESS_MOTION).matches, () => false);
+}
+
+/**
+ * The take's video or audio, under the play button of the player frame. Until it plays, a video shows its GIF
+ * preview when it has one, or the GIF's first frame alone for reduced motion.
+ */
 export function TakeMedia({ view, player }: { view: TakeView; player: Player }) {
   const src = `/api/recordings/${view.take.id}/media`;
+  const still = useLessMotion();
+  const poster = view.take.has_preview ? previewUrl(view.take.id, still) : undefined;
   return view.take.kind === "video"
-    ? <video {...player.mediaProps} src={src} preload="metadata" playsInline style={TAKE_VIDEO} onClick={player.toggle} />
+    ? <video {...player.mediaProps} src={src} poster={poster} preload="metadata" playsInline style={TAKE_VIDEO} onClick={player.toggle} />
     : <audio {...player.mediaProps} src={src} preload="metadata" />;
 }
 

@@ -16,17 +16,19 @@ const scalar = (sql: string, ...params: Array<string | number>) =>
 beforeEach(() => {
   db = new SqliteD1().migrate({ seed: true });
   const keys = (db.sqlite.prepare("SELECT r2_key FROM recordings").all() as Array<{ r2_key: string }>).map((row) => row.r2_key);
-  // Day 1's second take also has an analysis sidecar, a cleaned copy and leftover clean-up work files.
-  db.sqlite.prepare("UPDATE recordings SET analysis_r2_key = ?, analysis_size_bytes = 1000 WHERE id = ?")
-    .run(`users/${DAN}/recordings/${DAY_ONE}/analysis.webm`, DAY_ONE);
+  // Day 1's second take also has an analysis sidecar, a GIF preview, a cleaned copy and leftover clean-up work files.
+  db.sqlite.prepare(
+    "UPDATE recordings SET analysis_r2_key = ?, analysis_size_bytes = 1000, preview_r2_key = ?, preview_size_bytes = 300 WHERE id = ?",
+  ).run(`users/${DAN}/recordings/${DAY_ONE}/analysis.webm`, `users/${DAN}/recordings/${DAY_ONE}/preview.gif`, DAY_ONE);
   db.sqlite.prepare(
     `INSERT INTO recording_versions(id, recording_id, user_id, kind, status, options_json, r2_key, size_bytes, created_at, updated_at)
      VALUES('version-1', ?, ?, 'cleaned', 'ready', '{}', 'cleaned/version-1.mp4', 5000, 1, 1)`,
   ).run(DAY_ONE, DAN);
-  db.sqlite.prepare("UPDATE users SET storage_used_bytes = storage_used_bytes + 6000 WHERE id = ?").run(DAN);
+  db.sqlite.prepare("UPDATE users SET storage_used_bytes = storage_used_bytes + 6300 WHERE id = ?").run(DAN);
   bucket = new MemoryBucket([
     ...keys,
     `users/${DAN}/recordings/${DAY_ONE}/analysis.webm`,
+    `users/${DAN}/recordings/${DAY_ONE}/preview.gif`,
     "cleaned/version-1.mp4",
     "work/version-1/part-1.mp3",
     "work/version-1/part-2.mp3",
@@ -38,11 +40,11 @@ const storage = () => scalar("SELECT storage_used_bytes FROM users WHERE id = ?"
 const sizeOf = (planId: string) => scalar("SELECT COALESCE(SUM(size_bytes), 0) FROM recordings WHERE plan_id = ?", planId) as number;
 
 describe("deleting a take", () => {
-  it("removes its file, sidecar, cleaned copy and work files and gives the storage back", async () => {
+  it("removes its file, sidecar, preview, cleaned copy and work files and gives the storage back", async () => {
     const before = storage();
     const size = scalar("SELECT size_bytes FROM recordings WHERE id = ?", DAY_ONE) as number;
     expect(await deleteRecording(bindings(), DAN, DAY_ONE)).toBe(true);
-    expect(storage()).toBe(before - size - 1000 - 5000);
+    expect(storage()).toBe(before - size - 1000 - 300 - 5000);
     expect([...bucket.keys].filter((key) => key.includes(DAY_ONE) || key.includes("version-1"))).toEqual([]);
     expect(scalar("SELECT COUNT(*) FROM recordings WHERE id = ?", DAY_ONE)).toBe(0);
     expect(scalar("SELECT COUNT(*) FROM recording_feedback WHERE recording_id = ?", DAY_ONE)).toBe(0);
@@ -82,7 +84,7 @@ describe("deleting a journey", () => {
 
     expect(await deleteJourney(bindings(), DAN, EXPLAIN)).toBe(true);
 
-    expect(storage()).toBe(before - explainBytes - 1000 - 5000);
+    expect(storage()).toBe(before - explainBytes - 1000 - 300 - 5000);
     expect([...bucket.keys].filter((key) => key.includes(EXPLAIN) || key.includes("version-1"))).toEqual([]);
     expect([...bucket.keys].filter((key) => key.includes(PITCH))).toEqual(pitchKeys);
     for (const table of ["recordings", "plan_days"]) {

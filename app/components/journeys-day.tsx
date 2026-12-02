@@ -25,6 +25,7 @@ export function DayDetailScreen({ view }: { view: DayView }) {
     id: take.id,
     number: take.take_number,
     kind: take.kind,
+    preview: take.has_preview,
     length: formatDuration(take.duration_ms),
     recordedAt: formatDateTime(take.recorded_at, view.timezone),
     chips: take.chips

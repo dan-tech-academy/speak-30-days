@@ -10,6 +10,7 @@ import { TopNav } from "./ui/top-nav";
 import { ArrowRightIcon } from "./ui/icons";
 import { RevealText } from "./reveal-text";
 import { CamFigure } from "./journeys-cam";
+import { TakePreview } from "./take-preview";
 import { totalsCaptions } from "./journeys-progress";
 import { UNKNOWN, perMinute, rating } from "./journeys-share";
 import { ShareCardSheet } from "./journeys-share-sheet";
@@ -106,11 +107,12 @@ function Totals({ view }: { view: CompleteView }) {
   );
 }
 
-/** The day 1 and last-day frames, with their lengths. */
-function takeEnds(view: CompleteView): Array<{ day: number; length: string }> {
+/** The day 1 and last-day frames, with their lengths and the take whose GIF they show, when it has one. */
+function takeEnds(view: CompleteView): Array<{ day: number; length: string; preview: string | null }> {
+  const preview = (take: CompleteView["first_take"]) => (take?.has_preview ? take.take_id : null);
   return [
-    { day: 1, length: formatDuration(view.first_take?.duration_ms) },
-    { day: view.journey.days, length: formatDuration(view.last_take?.duration_ms) },
+    { day: 1, length: formatDuration(view.first_take?.duration_ms), preview: preview(view.first_take) },
+    { day: view.journey.days, length: formatDuration(view.last_take?.duration_ms), preview: preview(view.last_take) },
   ];
 }
 
@@ -137,9 +139,9 @@ export function CompleteScreen({ view, newHref, share }: CompleteProps) {
         </section>
 
         <section className="grid-2 m-in-3 m-ends" style={{ "--gap": "10px" }} aria-label={`Day 1 and Day ${last}`}>
-          {takeEnds(view).map(({ day, length }) => (
+          {takeEnds(view).map(({ day, length, preview }) => (
             <div key={day} className="cam" style={{ aspectRatio: "4 / 5" }}>
-              <CamFigure fit="slice" />
+              {preview ? <TakePreview takeId={preview} /> : <CamFigure fit="slice" />}
               <span className="over chip chip-over" style={{ left: "10px", bottom: "10px", gap: "8px" }}>
                 <span>{`Day ${day}`}</span>
                 <span>{length}</span>
@@ -188,9 +190,9 @@ export function DeskCompleteScreen({ view, newHref, share }: CompleteProps) {
 
           <div className="a-cols dcp-cols">
             <section className="grid-2 m-in-3 m-ends" style={{ "--gap": "12px" }} aria-label={`Day 1 and Day ${last}`}>
-              {takeEnds(view).map(({ day, length }) => (
+              {takeEnds(view).map(({ day, length, preview }) => (
                 <div key={day} className="cam" style={{ aspectRatio: "4 / 5", borderRadius: "24px" }}>
-                  <CamFigure fit="slice" />
+                  {preview ? <TakePreview takeId={preview} /> : <CamFigure fit="slice" />}
                   <span className="over chip chip-over" style={{ left: "14px", bottom: "14px", gap: "8px", minHeight: "30px" }}>
                     <span>{`Day ${day}`}</span>
                     <span>{length}</span>

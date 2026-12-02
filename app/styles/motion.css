@@ -279,7 +279,7 @@
 .s30 .ch-bar:nth-of-type(n+9) { animation-delay: calc(var(--m-tick) * 8); }
 .s30 .gauge-dot { animation: m-glide-x .9s var(--m-out) .25s backwards; }
 .s30 .tl > :is(.mk-filler, .mk-pause) { animation: m-pop var(--m-pop) var(--m-spring) calc(.4s + var(--x, 0) * 1.1s) backwards; }
-.s30 .m-reveal:not(.is-in) :is(.ch-line, .ch-bar, .ch-dot, .ch-target, .gauge-dot, .mk-filler, .mk-pause, .meter > i, .cp-delta tbody tr, .cp-delta tbody td, .w-list > li, .w-list path, .w-table tbody tr > *, .strip > .cell, .w-points > li, .w-points path, .login-facts > li, .login-facts path, .pr-cmp tbody tr > *, .pr-cmp path, .vq-steps .index, .ch-pen, .ch-tick, .stat-value, .ic path, .cam-fig, :is(.tk-shot, .dj-shot) > .chip, .scale > *, .m-words > span) { animation-play-state: paused; }
+.s30 .m-reveal:not(.is-in) :is(.ch-line, .ch-bar, .ch-dot, .ch-target, .gauge-dot, .mk-filler, .mk-pause, .meter > i, .cp-delta tbody tr, .cp-delta tbody td, .w-list > li, .w-list path, .w-table tbody tr > *, .strip > .cell, .w-points > li, .w-points path, .login-facts > li, .login-facts path, .pr-cmp tbody tr > *, .pr-cmp path, .vq-steps .index, .ch-pen, .ch-tick, .stat-value, .ic path, .cam-fig, .cam-gif, :is(.tk-shot, .dj-shot) > .chip, .scale > *, .m-words > span) { animation-play-state: paused; }
 .s30 .m-reveal:not(.is-in) .tl::after { animation-play-state: paused; }
 
 /* The tab a page arrives on gives a small bounce, as a tapped tab does on the phone. */
@@ -748,7 +748,7 @@
    it and its length counts up (m-count). Week names come into focus word by word as they scroll into view
    (motion.ts). On a pointer, the picture of the take under it lifts and a play button comes up in its middle.
    Without takes, the tile has the studio light, its words come into focus and Record catches the light. */
-.s30 :is(.tk-shot, .dj-shot) > .cam-fig { animation: m-develop .9s var(--m-out) .22s backwards; }
+.s30 :is(.tk-shot, .dj-shot) > .cam-fig, .s30 :is(.tk-shot, .dj-shot) .cam-gif { animation: m-develop .9s var(--m-out) .22s backwards; }
 .s30 :is(.tk-shot, .dj-shot) > .chip { animation: m-rise var(--m-item) var(--m-out) .55s backwards; }
 @media (hover: hover) and (pointer: fine) {
   .s30 :is(a.tk-take, a.dj-take) > .cam { transition: translate .45s var(--m-out), box-shadow .45s var(--m-out); }
@@ -786,7 +786,7 @@
    glows softly now and then, inviting a tap; so does a take's while the AI coach writes its feedback (m-replay),
    which gives the wait something to do. On a pointer, another take's row nudges its arrow down, the way it opens.
    On a large screen the record action follows the day's title in, and the script follows the takes. */
-.s30 :is(article[data-take-id], button.dd-take) .cam > .cam-fig { animation: m-develop .9s var(--m-out) .2s backwards; }
+.s30 :is(article[data-take-id], button.dd-take) .cam > .cam-fig, .s30 :is(article[data-take-id], button.dd-take) .cam .cam-gif { animation: m-develop .9s var(--m-out) .2s backwards; }
 .s30 :is(article[data-take-id], .m-take, .m-replay) .over.playbtn { animation: m-play var(--m-pop) var(--m-spring) both, m-invite var(--m-again) ease-in-out var(--m-first) infinite; }
 .s30 :is(article[data-take-id], .m-take, .m-replay) .over.playbtn > svg { animation: m-invite-icon var(--m-again) ease-in-out var(--m-first) infinite; }
 @media (hover: hover) and (pointer: fine) {

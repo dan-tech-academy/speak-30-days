@@ -3,12 +3,14 @@ import type { TakeTile as TakeTileData, TakesView } from "@/lib/journeys";
 import { formatDuration, formatShortDate } from "@/lib/format";
 import { TabBar } from "./ui/tab-bar";
 import { CamFigure } from "./journeys-cam";
+import { TakePreview } from "./take-preview";
 import { JourneyBar, JourneyTitle } from "./journeys-head";
 import { RevealText } from "./reveal-text";
 import { dayHref, prepHref, weekTitle } from "./journeys-text";
 
 /**
- * One take of a journey: its frame with the day and the length, the day's title and "Take 2, Nov 28".
+ * One take of a journey: its frame (the take's GIF, or the camera figure) with the day and the length, the
+ * day's title and "Take 2, Nov 28".
  * It opens the recorded day. `prefix` picks the phone ("tk") or large-screen ("dj") classes.
  */
 export function TakeTile({ journeyId, take, timezone, prefix }: { journeyId: string; take: TakeTileData; timezone: string; prefix: "tk" | "dj" }) {
@@ -16,7 +18,7 @@ export function TakeTile({ journeyId, take, timezone, prefix }: { journeyId: str
     <li>
       <Link className={`${prefix}-take`} href={dayHref(journeyId, take.day_number)}>
         <span className={`cam ${prefix}-shot`} role="img" aria-label={`Day ${take.day_number}, take ${take.take_number}`}>
-          <CamFigure fit="slice" />
+          {take.has_preview ? <TakePreview takeId={take.id} /> : <CamFigure fit="slice" />}
           <span className="over chip chip-over" style={{ left: "8px", bottom: "8px", gap: "8px" }}>
             <span>{`Day ${take.day_number}`}</span>
             {/* The length counts up as the tile comes in (motion.ts). */}

@@ -8,6 +8,7 @@
 - Several journeys at once: Free runs one at a time, Pro any number. Each journey has its plan in weeks of 7 days (the last week takes the remaining days), its progress charts and all its takes; a journey can be deleted from Today or Journeys.
 - Each day's script is written on demand, sized to the language's natural speaking pace (`lib/speaking-rate.ts`), and retried once when its length misses the target. Today prefetches scripts, and a claim lock in D1 makes concurrent requests wait instead of generating twice.
 - Camera or audio recording with a voice-following teleprompter and a review step before a take is saved.
+- Every video take gets a looping GIF thumbnail: three seconds from its second second, made in the browser while recording (`lib/take-preview.ts`). It stands in for the take's picture on Takes, Journeys, Day detail, Complete and the Feedback player; with reduced motion its first frame stands still. Audio takes, and takes recorded before thumbnails existed, keep the camera figure.
 - AI feedback: Whisper transcription, pace against the target, fillers, long pauses, script coverage and Claude coaching. Free gets AI feedback on its first take and rates later takes itself; Pro gets AI feedback on every take. Storage is 1 GB on Free and 50 GB on Pro. See [docs/business-model.md](docs/business-model.md).
 - Pro by card through Polar, or by VietQR bank transfer for visitors from Vietnam.
 - Pages render their data on the server, in the account's time zone. There is no streak, no rest day and no dark theme.
@@ -126,4 +127,4 @@ Configure these secrets: `SEPAY_WEBHOOK_SECRET`, `VIETQR_BANK_ID`, `VIETQR_ACCOU
 
 ## Data and privacy
 
-Recordings are private objects in R2; the app does not generate public or presigned media URLs. Authenticated media requests support byte ranges for seeking. The free storage cap is 1 GiB per user. Users should only include personal details they are comfortable using to personalize their practice plan.
+Recordings and their GIF thumbnails are private objects in R2; the app does not generate public or presigned media URLs, and a thumbnail counts in its owner's storage and is deleted with its take. Authenticated media requests support byte ranges for seeking. The free storage cap is 1 GiB per user. Users should only include personal details they are comfortable using to personalize their practice plan.

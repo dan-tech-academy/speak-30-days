@@ -117,3 +117,18 @@ textarea {
     margin-inline: auto;
   }
 }
+
+/* A video take's GIF preview (take-preview.tsx) fills the camera frame where the kit draws the camera figure
+   (.cam-fig), under the frame's chips and play button. The canvas has no take pictures, only the figure; the
+   open take on Day detail shows the whole picture, as its player does once Play is pressed. */
+.s30 .cam-gif {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.s30 .cam-gif.is-contain {
+  object-fit: contain;
+}

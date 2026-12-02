@@ -49,6 +49,8 @@ type TakeRow = {
   mime_type: string;
   duration_ms: number | null;
   created_at: number;
+  /** 1 when the take has its GIF preview (lib/take-preview.ts), else 0. */
+  has_preview: number;
   feedback_status: "processing" | "ready" | "failed" | null;
   metrics_json: string | null;
   feedback_json: string | null;
@@ -83,6 +85,7 @@ async function listDayRows(planId: string): Promise<DayRow[]> {
 async function listTakes(userId: string, planId: string): Promise<NumberedTake[]> {
   const rows = await appEnv().DB.prepare(
     `SELECT r.id, r.day_number, r.kind, r.mime_type, r.duration_ms, r.created_at,
+       r.preview_r2_key IS NOT NULL AS has_preview,
        f.status AS feedback_status, f.metrics_json, f.feedback_json,
        s.confidence, s.fluency, s.eye_contact
      FROM recordings r
@@ -385,6 +388,8 @@ export type TakeTile = {
   recorded_at: number;
   duration_ms: number | null;
   kind: "audio" | "video";
+  /** The take has a GIF preview to show in place of the camera figure. */
+  has_preview: boolean;
 };
 
 export type TakesView = {
@@ -418,6 +423,7 @@ export async function loadTakes(user: AppUser, planId: string): Promise<TakesVie
       recorded_at: take.created_at,
       duration_ms: take.duration_ms,
       kind: take.kind,
+      has_preview: Boolean(take.has_preview),
     });
   }
   weeks.sort((a, b) => b.week_number - a.week_number);
@@ -431,6 +437,8 @@ export type DayTake = {
   id: string;
   take_number: number;
   kind: "audio" | "video";
+  /** The take has a GIF preview to show in place of the camera figure. */
+  has_preview: boolean;
   mime_type: string;
   duration_ms: number | null;
   recorded_at: number;
@@ -507,6 +515,7 @@ export async function loadDay(user: AppUser, planId: string, dayNumber: number):
         id: take.id,
         take_number: take.take_number,
         kind: take.kind,
+        has_preview: Boolean(take.has_preview),
         mime_type: take.mime_type,
         duration_ms: take.duration_ms,
         recorded_at: take.created_at,
@@ -532,7 +541,7 @@ export type TakeView = {
   timezone: string;
   day: { day_number: number; title: string };
   /** "Day 9, take 1". */
-  take: { id: string; take_number: number; kind: "audio" | "video"; mime_type: string; duration_ms: number | null; recorded_at: number };
+  take: { id: string; take_number: number; kind: "audio" | "video"; has_preview: boolean; mime_type: string; duration_ms: number | null; recorded_at: number };
   /**
    * "feedback": the AI result, its progress, or a failure "Try again" can retry; "self_rating": the three
    * questions, shown on Free once the one free AI analysis is used elsewhere, also for a take whose own
@@ -553,6 +562,7 @@ export async function loadTake(user: AppUser, planId: string, takeId: string): P
   const db = appEnv().DB;
   const row = await db.prepare(
     `SELECT r.id, r.day_number, r.kind, r.mime_type, r.duration_ms, r.created_at, d.title AS day_title,
+       r.preview_r2_key IS NOT NULL AS has_preview,
        f.status AS feedback_status, f.metrics_json, f.feedback_json, f.transcript_json, f.error AS feedback_error,
        s.confidence, s.fluency, s.eye_contact
      FROM recordings r
@@ -600,6 +610,7 @@ export async function loadTake(user: AppUser, planId: string, takeId: string): P
       id: row.id,
       take_number: (number?.earlier ?? 0) + 1,
       kind: row.kind,
+      has_preview: Boolean(row.has_preview),
       mime_type: row.mime_type,
       duration_ms: row.duration_ms,
       recorded_at: row.created_at,
@@ -619,6 +630,9 @@ export async function loadTake(user: AppUser, planId: string, takeId: string): P
 
 type Ends<T> = { first: T | null; last: T | null };
 
+/** Day 1's or the last day's latest take on Complete, with its GIF preview when it has one. */
+export type TakeEnd = { day_number: number; take_id: string; duration_ms: number | null; has_preview: boolean };
+
 export type CompleteView = {
   journey: JourneyHeader;
   /** "Dan". */
@@ -631,8 +645,8 @@ export type CompleteView = {
   takes: number;
   minutes: number;
   /** The latest take of day 1 and of the last day ("Day 1 01:52", "Day 30 01:29"). */
-  first_take: { day_number: number; take_id: string; duration_ms: number | null } | null;
-  last_take: { day_number: number; take_id: string; duration_ms: number | null } | null;
+  first_take: TakeEnd | null;
+  last_take: TakeEnd | null;
   /** "From Day 1 to Day 30": null where that day has no analysis or rating. */
   fillers_per_minute: Ends<number>;
   pace: Ends<PaceVerdict>;
@@ -655,7 +669,7 @@ export async function loadComplete(user: AppUser, planId: string): Promise<Compl
   const ends = <T,>(read: (day: number) => T | null): Ends<T> => ({ first: read(1), last: read(lastDay) });
   const takeEnd = (day: number) => {
     const take = latest.get(day);
-    return take ? { day_number: day, take_id: take.id, duration_ms: take.duration_ms } : null;
+    return take ? { day_number: day, take_id: take.id, duration_ms: take.duration_ms, has_preview: Boolean(take.has_preview) } : null;
   };
   return {
     journey: header(journey),

@@ -17,8 +17,8 @@ async function deletePrefix(bucket: DeletionBindings["RECORDINGS"], prefix: stri
 }
 
 /**
- * Deletes one ready take of the user: the recording file, its analysis sidecar, its cleaned copy and the
- * clean-up work files, then its rows (feedback, versions and self-rating go with it), and gives the
+ * Deletes one ready take of the user: the recording file, its analysis sidecar and GIF preview, its cleaned copy
+ * and the clean-up work files, then its rows (feedback, versions and self-rating go with it), and gives the
  * storage back. An AI analysis that saved results for the take stays counted; one bound to the take
  * before any results were saved is given back. Returns false when no such take exists.
  */
@@ -37,7 +37,7 @@ export async function deleteRecording(bindings: DeletionBindings, userId: string
   await DB.batch([
     DB.prepare(
       `UPDATE users SET storage_used_bytes = MAX(0, storage_used_bytes - COALESCE(
-         (SELECT size_bytes + analysis_size_bytes FROM recordings WHERE id = ? AND user_id = ? AND status = 'ready'), 0
+         (SELECT size_bytes + analysis_size_bytes + preview_size_bytes FROM recordings WHERE id = ? AND user_id = ? AND status = 'ready'), 0
        ) - COALESCE(
          (SELECT SUM(size_bytes) FROM recording_versions WHERE recording_id = ? AND status = 'ready'), 0
        ))
@@ -50,7 +50,7 @@ export async function deleteRecording(bindings: DeletionBindings, userId: string
     DB.prepare("DELETE FROM recording_feedback WHERE recording_id = ? AND user_id = ?").bind(recordingId, userId),
     DB.prepare("DELETE FROM recordings WHERE id = ? AND user_id = ? AND status = 'ready'").bind(recordingId, userId),
   ]);
-  // The analysis sidecar and any other per-recording files live under this prefix.
+  // The analysis sidecar, the GIF preview and any other per-recording files live under this prefix.
   await deletePrefix(RECORDINGS, `users/${userId}/recordings/${recordingId}/`, recording.r2_key);
   return true;
 }
