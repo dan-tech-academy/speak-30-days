@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "./ui/link";
-import type { CSSProperties, ReactNode } from "react";
+import { useCallback, type CSSProperties, type ReactNode } from "react";
 import { formatDuration } from "@/lib/format";
 import { lengthNote, lengthScaleSeconds, percentOf, shareOf, spokenDuration } from "@/lib/session-format";
 import { AlertIcon, ArrowRightIcon, CheckIcon, ChevronLeftIcon, PlayIcon, RefreshIcon } from "./ui/icons";
 import { Meter } from "./ui/meter";
 import { Rundown, SESSION_STEPS } from "./ui/rundown";
 import { SessionBar } from "./ui/session-bar";
+import { countUpWithin } from "./motion";
 import { CamFigure, ClockDigits } from "./session-parts";
 import { useTakePlayer } from "./session-player";
 import { useHeightGlide } from "./use-height-glide";
@@ -55,6 +56,14 @@ export type ReviewProps = {
   /** The screen-reader-only line for an error no tile shows. */
   alert: ReactNode;
 };
+
+/**
+ * Counts up the take's length as its tile appears: Review opens in place of the studio, not as a new page, so the
+ * page's own count does not reach it.
+ */
+function useLengthCount() {
+  return useCallback((tile: HTMLElement | null) => (tile ? countUpWithin(tile) : undefined), []);
+}
 
 /** The take's length against the journey's target: the number, its note and the bar with the target mark. */
 function lengthParts(durationMs: number, targetSeconds: number) {
@@ -163,6 +172,7 @@ function SaveActions({ props, waitClass }: { props: ReviewProps; waitClass: stri
 export function SessionReview(props: ReviewProps) {
   const player = useTakePlayer();
   const { length, note, bars } = lengthParts(props.durationMs, props.targetSeconds);
+  const countUp = useLengthCount();
   // Retake leaves the dock while the take saves: the dock eases to its new height, and the take with it.
   const glide = useHeightGlide(`${props.saving}:${props.saved}`);
   return (
@@ -185,7 +195,7 @@ export function SessionReview(props: ReviewProps) {
         </div>
 
         {props.problem === null && (
-          <section className="card stack" style={{ "--gap": "12px", padding: "16px 20px 18px" }} aria-label="Length of the take">
+          <section ref={countUp} className="card stack" style={{ "--gap": "12px", padding: "16px 20px 18px" }} aria-label="Length of the take">
             <div className="row between is-base">
               <span className="stat-value">{length}</span>
               <span className="small muted">{note}</span>
@@ -220,6 +230,7 @@ export function SessionReview(props: ReviewProps) {
 export function SessionDeskReview(props: ReviewProps) {
   const player = useTakePlayer();
   const { length, note, bars } = lengthParts(props.durationMs, props.targetSeconds);
+  const countUp = useLengthCount();
   return (
     <div className="s30 is-studio">
       <div className="st-shell">
@@ -250,7 +261,7 @@ export function SessionDeskReview(props: ReviewProps) {
 
           <aside className="st-rail">
             {props.problem === null && (
-              <section className="stack" style={{ "--gap": "16px" }} aria-label="Length of the take">
+              <section ref={countUp} className="stack" style={{ "--gap": "16px" }} aria-label="Length of the take">
                 <div className="stack" style={{ "--gap": "4px" }}>
                   <p className="num dr-len">{length}</p>
                   <p className="muted">{note}</p>
