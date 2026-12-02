@@ -1,6 +1,6 @@
 ---
 title: Give every video take a moving GIF thumbnail
-status: in-progress
+status: done
 created: 2026-12-02
 branch: claude/friendly-einstein-y2swef
 ---
@@ -105,8 +105,14 @@ each) and a GIF the first time it plays. Checked in Chromium: at rest only the s
 show the GIF, leaving hides it; reduced motion keeps the still under the pointer; on an iPhone 13 profile the
 row in the middle plays and stops once scrolled away.
 
-## Backfill after the release
+## Release and backfill (2026-12-02)
 
-Once the deploy has applied `0011`: note a D1 Time Travel bookmark, make the take's GIF with ffmpeg from
-second 2 to second 5 at the same size and rate, upload it to the same key, and set the row and the storage
-used exactly as the route does.
+- Before the release, D1 Time Travel bookmark `000002fa-00000000-00005135-a57d2486e7222a6195b1f2b65adb750a`
+  (16:06:38 UTC). With the owner's approval `main` was fast-forwarded to `bf3a178`; Deploy run 46922533160
+  passed every step and applied `0011`. Production has `preview_r2_key` and `preview_size_bytes`, and the
+  preview route answers 401 without a session.
+- Before the backfill, bookmark `000002fb-00000002-00005135-f2fc5de6e95de4286158648d7855cbaa` (16:15:26 UTC).
+  The one video take recorded before previews (136 s, 1280 x 720) got its GIF from seconds 2 to 5, made by
+  the app's own encoder from the stored file decoded with ffmpeg: 197,118 bytes, 400 x 225, 30 frames. It was
+  stored under a file of its own and recorded with the owner's storage in one guarded batch, as the route does.
+  The downloaded take was deleted as soon as the GIF was made.
