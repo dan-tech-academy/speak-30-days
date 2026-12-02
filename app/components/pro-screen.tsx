@@ -5,6 +5,7 @@ import { Fold } from "./ui/fold";
 import { CheckIcon, ChevronLeftIcon } from "./ui/icons";
 import { SessionBar } from "./ui/session-bar";
 import { ProActions, ProPeriod, ProPrice } from "./pro-plans";
+import { RevealText } from "./reveal-text";
 import type { ProPlanCopy } from "./pro-view";
 
 const YES = (
@@ -36,7 +37,8 @@ function Comparison({ size }: { size: "phone" | "desk" }) {
         <tr>
           <th scope="col"><span className="sr-only">What you get</span></th>
           <th scope="col" style={{ width: phone ? "80px" : "120px" }}>Free</th>
-          <th scope="col" className="is-pro" style={{ width: phone ? "92px" : "132px" }}>Pro</th>
+          {/* The Pro column's name catches the light now and then, as the way to Pro does. */}
+          <th scope="col" className="is-pro" style={{ width: phone ? "92px" : "132px" }}><span className="m-shine">Pro</span></th>
         </tr>
       </thead>
       <tbody>
@@ -100,7 +102,7 @@ export function ProScreen({
         <SessionBar backHref="/me" backLabel="Me" />
 
         <main className="screen" style={{ "--gap": "24px", paddingTop: "8px", paddingBottom: "28px" }}>
-          <h1 className="display d-l">{TITLE}</h1>
+          <h1 className="display d-l"><RevealText text={TITLE} /></h1>
           <ProPrice size="phone" />
           <Comparison size="phone" />
           <ProActions />
@@ -120,7 +122,7 @@ export function ProScreen({
           <main className="a-main">
             <div className="pv-cols">
               <div className="stack" style={{ "--gap": "24px" }}>
-                <h1 className="display pv-title">{TITLE}</h1>
+                <h1 className="display pv-title"><RevealText text={TITLE} /></h1>
                 <ProPrice size="desk" />
                 <ProActions />
               </div>

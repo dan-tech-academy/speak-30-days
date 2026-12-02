@@ -164,6 +164,8 @@ const REVEALED = [
   // Inside the app: cards, rows, take tiles and folds below the window (a block of main arrives on its own),
   // and a block of main that asks to wait for the scroll (m-scroll), such as a finished journey's table.
   ".s30 main :is(.card, .list > *, a.tk-take, a.dj-take, .fold):not(main > *)",
+  // The rows of Free and Pro compared, one by one.
+  ".s30 .pr-cmp tbody > tr",
   ".s30 .m-scroll",
 ].join(", ");
 

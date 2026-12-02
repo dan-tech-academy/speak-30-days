@@ -2,6 +2,7 @@ import Link from "./ui/link";
 import type { BillingPlan } from "@/lib/billing/plans";
 import { ChevronLeftIcon } from "./ui/icons";
 import { SessionBar } from "./ui/session-bar";
+import { RevealText } from "./reveal-text";
 import { VietQrCode, VietQrDetails, VietQrNote, VietQrPayment, VietQrStatus } from "./vietqr-payment";
 
 function Steps({ style }: { style?: { marginTop: string } }) {
@@ -30,7 +31,7 @@ export function VietQrScreen({ plan, amount, term }: { plan: BillingPlan; amount
         <SessionBar backHref="/pro" backLabel="Pro" />
 
         <main className="screen" style={{ "--gap": "22px", paddingTop: "4px", paddingBottom: "20px" }}>
-          <h1 className="display d-m">Scan to pay.</h1>
+          <h1 className="display d-m"><RevealText text="Scan to pay." /></h1>
 
           <div className="stack" style={{ "--gap": "16px", alignItems: "center" }}>
             <VietQrCode />
@@ -60,7 +61,7 @@ export function VietQrScreen({ plan, amount, term }: { plan: BillingPlan; amount
           </header>
 
           <main className="a-main stack" style={{ "--gap": "28px" }}>
-            <h1 className="display" style={{ fontSize: "40px" }}>Scan to pay.</h1>
+            <h1 className="display" style={{ fontSize: "40px" }}><RevealText text="Scan to pay." /></h1>
 
             <div className="vq-cols">
               <div className="stack" style={{ "--gap": "20px" }}>
