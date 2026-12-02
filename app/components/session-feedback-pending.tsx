@@ -95,7 +95,7 @@ export function PhoneFeedbackPending({ view, label, links, progress, onWatching 
         <section className="stack" style={{ "--gap": "14px" }} aria-labelledby="replay-title">
           <h2 id="replay-title" className="display d-s">Listen back</h2>
           <div className="card stack" style={{ "--gap": "14px", padding: "10px 10px 18px" }}>
-            <div className="cam" style={{ aspectRatio: "16 / 9", borderRadius: "16px" }}>
+            <div className="cam m-replay" style={{ aspectRatio: "16 / 9", borderRadius: "16px" }}>
               <CamFigure viewBox="0 17 100 56.25" preserveAspectRatio="xMidYMid slice" />
               <TakeMedia view={view} player={player} />
               <PlayButton player={player} />
@@ -136,7 +136,7 @@ export function DeskFeedbackPending({ view, label, links, progress, onWatching }
             <section className="stack" style={{ "--gap": "14px" }} aria-labelledby="dfp-replay">
               <h2 id="dfp-replay" className="display d-s">Listen back</h2>
               <div className="card df-player">
-                <div className="cam" style={{ aspectRatio: "16 / 9", borderRadius: "22px" }}>
+                <div className="cam m-replay" style={{ aspectRatio: "16 / 9", borderRadius: "22px" }}>
                   <CamFigure viewBox="0 17 100 56.25" preserveAspectRatio="xMidYMid slice" />
                   <TakeMedia view={view} player={player} />
                   <PlayButton player={player} />

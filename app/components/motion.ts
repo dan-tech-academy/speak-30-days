@@ -234,7 +234,8 @@ export function revealOnScroll(): () => void {
  * m-count marks a number inside a line, such as the storage used on Me.
  */
 const FIGURES = ":is(.num, .stat-value, .sc-num, .m-count)";
-const COUNT_MS = 900;
+/** As long as a bar takes to fill (--m-fill in motion.css), so a figure and its bar land together. */
+const COUNT_MS = 1000;
 
 type Countable = { to: number; write: (value: number) => string };
 
