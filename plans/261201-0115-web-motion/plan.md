@@ -429,3 +429,16 @@ the studio, not as a new page, so the page's own count never reached it (`countU
 note follows. "Save this take" nudges its arrow now and then, and on a pointer Retake's arrow turns as the pointer
 reaches it. Checked on the dev server at both sizes with Chromium's fake camera and every write answered by the
 script, and with reduced motion nothing waits. Shipped by pushing to main, which the Deploy workflow publishes.
+
+## Unsubscribe and not found pass (2026-12-02)
+
+The owner asked for motion on the last two screens without a pass of their own ("làm tiếp hiệu ứng cho màn
+Unsubscribe và 404"). Each page's black tile has the studio light (`m-lit`) and its title comes into focus word by
+word (`RevealText`). On a missing page the way home catches the light (`m-sheen`); "Turn off reminders" does not, so
+nothing invites it, and a failed try keeps the error line's rise. Once reminders are off, a light shines over the
+tile once and goes out (`m-dim`) as its words come into focus; a first version faded the usual faint studio light and
+went unnoticed on the small tile, so the light now sits over the middle of the tile, brighter, before it fades.
+Checked on the dev server at both sizes, signed out and signed in (the way home reads "Go to 30speaks.app" or "Go to
+Today"), with the unsubscribe request answered in the browser so no account's reminders changed, and with reduced
+motion the light is already out and the words already in; the missing page's own 404 status is the console's only
+error, as expected. Shipped by pushing to main, which the Deploy workflow publishes.
