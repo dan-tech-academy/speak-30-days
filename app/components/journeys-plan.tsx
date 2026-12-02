@@ -7,12 +7,16 @@ import { ArrowRightIcon, CheckIcon, ChevronRightIcon, LockIcon } from "./ui/icon
 import { JourneyBar, JourneyTitle } from "./journeys-head";
 import { countLabel, dayHref, prepHref, weekTitle } from "./journeys-text";
 
-/** One day of a week strip: a recorded day opens its takes, today's day opens Prep, the rest are locked. */
-export function DayCell({ journeyId, day }: { journeyId: string; day: JourneyDay }) {
+/**
+ * One day of a week strip: a recorded day opens its takes, today's day opens Prep, the rest are locked.
+ * `column` is its place in the strip, the order in which the motion layer brings the days in.
+ */
+export function DayCell({ journeyId, day, column }: { journeyId: string; day: JourneyDay; column: number }) {
   const n = day.day_number;
+  const order = { "--c": column } as CSSProperties;
   if (day.state === "done") {
     return (
-      <Link className="cell is-done" href={dayHref(journeyId, n)} aria-label={`Day ${n}, recorded`}>
+      <Link className="cell is-done" href={dayHref(journeyId, n)} aria-label={`Day ${n}, recorded`} style={order}>
         {n}
         <CheckIcon />
       </Link>
@@ -20,23 +24,27 @@ export function DayCell({ journeyId, day }: { journeyId: string; day: JourneyDay
   }
   if (day.state === "today") {
     return (
-      <Link className="cell is-today" href={prepHref(journeyId, n)} aria-label={`Day ${n}, today`}>
+      <Link className="cell is-today" href={prepHref(journeyId, n)} aria-label={`Day ${n}, today`} style={order}>
         {n}
         <span className="tally"></span>
       </Link>
     );
   }
-  return <span className="cell is-locked" aria-label={`Day ${n}, locked`}>{n}</span>;
+  return <span className="cell is-locked" aria-label={`Day ${n}, locked`} style={order}>{n}</span>;
 }
 
-/** The strip of a week's days. The large screen sets a week longer than 7 days on one row, as it draws the 9 days of week 4. */
+/**
+ * The strip of a week's days. The large screen sets a week longer than 7 days on one row, as it draws the 9 days of
+ * week 4. The weeks' days ripple in one week after another (`--w`), each from its first day to its last.
+ */
 export function WeekStrip({ journeyId, week, oneRow = false }: { journeyId: string; week: JourneyWeek; oneRow?: boolean }) {
-  const style: CSSProperties | undefined = oneRow && week.days.length !== 7
-    ? { gridTemplateColumns: `repeat(${week.days.length}, minmax(0, 1fr))`, gap: "5px" }
-    : undefined;
+  const style = {
+    "--w": week.week_number - 1,
+    ...(oneRow && week.days.length !== 7 ? { gridTemplateColumns: `repeat(${week.days.length}, minmax(0, 1fr))`, gap: "5px" } : {}),
+  } as CSSProperties;
   return (
     <div className="strip" style={style}>
-      {week.days.map((day) => <DayCell key={day.day_number} journeyId={journeyId} day={day} />)}
+      {week.days.map((day, column) => <DayCell key={day.day_number} journeyId={journeyId} day={day} column={column} />)}
     </div>
   );
 }
@@ -111,7 +119,7 @@ function FinishedWeeks({ view }: { view: JourneyView }) {
   return view.weeks.map((week) => {
     const title = weekTitle(week);
     return (
-      <section key={week.week_number} className="card stack" style={{ "--gap": "12px", padding: "18px 20px" }} aria-label={title}>
+      <section key={week.week_number} className="card stack m-scroll" style={{ "--gap": "12px", padding: "18px 20px" }} aria-label={title}>
         <div className="row between is-top">
           <h2 className="title">{title}</h2>
           <span className="small faint jr-count">{`${week.recorded}/${week.days.length}`}</span>
@@ -149,9 +157,10 @@ export function JourneyPlanScreen({ view }: { view: JourneyView }) {
         {journey.status === "finished" ? <FinishedWeeks view={view} /> : view.weeks.map((week) => {
           const title = weekTitle(week);
           return (
+            // A week below the window rises in as it scrolls into view, its days rippling in then (m-scroll).
             <section
               key={week.week_number}
-              className="card stack"
+              className="card stack m-scroll"
               style={{ "--gap": "12px", padding: "18px 20px" }}
               aria-labelledby={`week-${week.week_number}`}
             >

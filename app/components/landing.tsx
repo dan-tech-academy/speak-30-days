@@ -180,7 +180,7 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
               <div key={week.title} className="w-week">
                 <h3 className="title">{week.title}</h3>
                 <div className="strip" style={week.days.length === 7 ? undefined : { gridTemplateColumns: `repeat(${week.days.length}, minmax(0, 1fr))` }}>
-                  {week.days.map((day) => <span key={day} className={day === 1 ? "cell is-today" : "cell"}>{day}</span>)}
+                  {week.days.map((day, column) => <span key={day} className={day === 1 ? "cell is-today" : "cell"} style={{ "--c": column }}>{day}</span>)}
                 </div>
               </div>
             ))}
