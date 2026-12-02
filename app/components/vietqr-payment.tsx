@@ -174,8 +174,8 @@ export function VietQrCode() {
   const failed = !order && failures > 0;
   return (
     // While the transfer is awaited, the tile glows softly around the code; the code itself stays still,
-    // so a banking app scans it as well as ever.
-    <div className={order && drawn && !paid ? "vq-code is-waiting" : "vq-code"} role="img" aria-label={failed ? "No VietQR code" : "VietQR code"}>
+    // so a banking app scans it as well as ever. Once paid, the tile springs in a green glow.
+    <div className={paid ? "vq-code is-paid" : order && drawn ? "vq-code is-waiting" : "vq-code"} role="img" aria-label={failed ? "No VietQR code" : "VietQR code"}>
       {order && (
         // The code is drawn by img.vietqr.io; the tile around it carries its name.
         <img

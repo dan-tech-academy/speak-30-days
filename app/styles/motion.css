@@ -253,7 +253,7 @@
 .s30 .tl > :is(.mk-filler, .mk-pause) { animation: m-pop .45s var(--m-spring) .3s backwards; }
 .s30 .tl > :is(.mk-filler, .mk-pause):nth-child(2n) { animation-delay: .38s; }
 .s30 .tl > :is(.mk-filler, .mk-pause):nth-child(3n) { animation-delay: .46s; }
-.s30 .m-reveal:not(.is-in) :is(.ch-line, .ch-bar, .ch-dot, .ch-target, .gauge-dot, .mk-filler, .mk-pause, .meter > i, .cp-delta tbody tr, .cp-delta tbody td, .w-list > li, .w-list path, .w-table tbody tr > *, .strip > .cell, .w-points > li, .w-points path, .login-facts > li, .login-facts path, .m-words > span) { animation-play-state: paused; }
+.s30 .m-reveal:not(.is-in) :is(.ch-line, .ch-bar, .ch-dot, .ch-target, .gauge-dot, .mk-filler, .mk-pause, .meter > i, .cp-delta tbody tr, .cp-delta tbody td, .w-list > li, .w-list path, .w-table tbody tr > *, .strip > .cell, .w-points > li, .w-points path, .login-facts > li, .login-facts path, .pr-cmp tbody tr > *, .pr-cmp path, .vq-steps .index, .m-words > span) { animation-play-state: paused; }
 
 /* The tab a page arrives on gives a small bounce, as a tapped tab does on the phone. */
 .s30 :is(.tab, .a-tabs a)[data-arrived] .ic { animation: m-bounce .6s var(--m-spring); }
@@ -676,6 +676,40 @@
 .s30 .otp.is-done > input[data-filled]:nth-child(5) { animation-delay: .16s; }
 .s30 .otp.is-done > input[data-filled]:nth-child(6) { animation-delay: .2s; }
 
+/* ───────── 9u. Pro and VietQR ───────── */
+/* Pro's headline comes into focus word by word (RevealText) and the price comes into focus in its card, the
+   VietQR price following. On a large screen the price and the actions follow the headline in, and the
+   comparison and the questions follow them. In the comparison the ticks draw themselves, Free's then Pro's,
+   rows below the window rise in as they scroll into view (motion.ts), and the Pro column's name catches the
+   light now and then (m-shine), as "Go Pro" does (m-sheen). */
+.s30 .pr-price .num { animation: m-price .8s var(--m-out) .15s backwards; }
+.s30 .pr-price > p { animation: m-fade .6s ease .4s backwards; }
+.s30 .pv-cols > :first-child > :not(h1) { animation: m-item .6s var(--m-out) .12s backwards; }
+.s30 .pv-cols > :first-child > :nth-child(3) { animation-delay: .2s; }
+.s30 .pv-cols > :last-child { animation: m-item .7s var(--m-out) .22s backwards; }
+.s30 .pr-cmp tbody > tr > td .ic path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: m-check .5s var(--m-out) .3s forwards; }
+.s30 .pr-cmp tbody > tr > td.is-pro .ic path { animation-delay: .42s; }
+.s30 .pr-cmp tbody > tr:nth-child(2) > td .ic path { animation-delay: .35s; }
+.s30 .pr-cmp tbody > tr:nth-child(2) > td.is-pro .ic path { animation-delay: .47s; }
+.s30 .pr-cmp tbody > tr:nth-child(3) > td .ic path { animation-delay: .4s; }
+.s30 .pr-cmp tbody > tr:nth-child(3) > td.is-pro .ic path { animation-delay: .52s; }
+/* VietQR: its headline comes into focus, the amount follows the code in, and on a large screen the note, the
+   status and the steps follow, each step's number popping in. A code that could not be made has its line
+   drawn across it, as a missing camera does. Once paid, the tile springs in a green glow and the code steps
+   back, while "Paid" rises in with confetti (9f). */
+.s30 .vq-code + .stack > * { animation: m-item .55s var(--m-out) .25s backwards; }
+.s30 .vq-code + .stack > :nth-child(2) { animation-delay: .32s; }
+.s30 .vq-cols > :last-child > * { animation: m-item .6s var(--m-out) .15s backwards; }
+.s30 .vq-cols > :last-child > :nth-child(2) { animation-delay: .22s; }
+.s30 .vq-cols > :last-child > :nth-child(n+3) { animation-delay: .29s; }
+.s30 .vq-steps > li > .index { animation: m-pop .45s var(--m-spring) .35s backwards; }
+.s30 .vq-steps > li:nth-child(2) > .index { animation-delay: .43s; }
+.s30 .vq-steps > li:nth-child(3) > .index { animation-delay: .51s; }
+.s30 .vq-none > path:last-child { stroke-dasharray: 26; stroke-dashoffset: 26; animation: m-check .7s var(--m-out) .4s forwards; }
+.s30 .vq-code.is-paid { animation: m-paid 1.4s var(--m-out); }
+.s30 .vq-code > img { transition: filter .6s ease; }
+.s30 .vq-code.is-paid > img { filter: grayscale(1) opacity(.3); }
+
 /* ───────── 10. Keyframes ───────── */
 @keyframes m-fade { from { opacity: 0; } }
 @keyframes m-fade-in { from { opacity: 0; } to { opacity: 1; } }
@@ -743,6 +777,8 @@
 @keyframes m-light { to { translate: 55% 45%; } }
 @keyframes m-ring { 0%, 100% { rotate: 0deg; } 12% { rotate: 18deg; } 30% { rotate: -14deg; } 48% { rotate: 9deg; } 66% { rotate: -5deg; } 84% { rotate: 2deg; } }
 @keyframes m-nudge { 0%, 70%, 100% { translate: 0; } 80% { translate: 4px; } 90% { translate: 0; } }
+@keyframes m-price { from { opacity: 0; scale: .82; filter: blur(8px); } }
+@keyframes m-paid { 25% { scale: 1.04; box-shadow: 0 2px 10px color-mix(in srgb, var(--good) 22%, transparent), 0 22px 64px color-mix(in srgb, var(--good) 45%, transparent); } }
 @keyframes m-listen { to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
 @keyframes m-letter { from { opacity: 0; scale: 1.8; filter: blur(6px); } }
 @keyframes m-shine { 0% { background-position: 100% 0; } 28%, 100% { background-position: 0 0; } }

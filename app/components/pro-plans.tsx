@@ -179,7 +179,7 @@ export function ProPrice({ size }: { size: "phone" | "desk" }) {
         slide="2-3"
         label="Billing period"
       />
-      <div className="card stack" style={{ "--gap": "6px", padding: desk ? "24px" : "22px 20px" }}>
+      <div className="card stack pr-price" style={{ "--gap": "6px", padding: desk ? "24px" : "22px 20px" }}>
         <p className="row is-base" style={{ "--gap": desk ? "12px" : "10px" }}>
           <Swap
             className={desk ? "num pv-price" : "num"}
