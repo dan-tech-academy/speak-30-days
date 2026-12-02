@@ -95,13 +95,13 @@ export function DeskJourneyScreen({
       </TopNav>
 
       <main className="a-main stack dj-main" style={{ "--gap": "16px" }}>
-        <h1 className="display" style={{ fontSize: "40px" }}>Journeys</h1>
+        <h1 className="display" style={{ fontSize: "40px" }}><RevealText text="Journeys" /></h1>
         {screens ? (
           <DeskJourneyBody list={list} screens={screens} view={view} afterDelete={afterDelete} newHref={newHref} />
         ) : (
-          <section className="slate is-studio a-tile dj-none" aria-labelledby="dj-none">
-            <h2 id="dj-none" className="display a-tile-title">Start your next journey.</h2>
-            <Link className="btn btn-air btn-lg a-tile-go" href={newHref}>New journey</Link>
+          <section className="slate is-studio a-tile dj-none m-lit" aria-labelledby="dj-none">
+            <h2 id="dj-none" className="display a-tile-title"><RevealText text="Start your next journey." /></h2>
+            <Link className="btn btn-air btn-lg a-tile-go m-sheen" href={newHref}>New journey</Link>
           </section>
         )}
       </main>

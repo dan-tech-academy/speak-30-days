@@ -6,6 +6,7 @@ import { Meter } from "./ui/meter";
 import { TabBar } from "./ui/tab-bar";
 import { ChevronRightIcon, PlusIcon } from "./ui/icons";
 import { JourneyOptions } from "./journeys-options";
+import { RevealText } from "./reveal-text";
 import { journeyHref, newJourneyHref } from "./journeys-text";
 
 /** The share of a journey's days recorded, in percent with two decimals as the artboard writes it ("26.67"). */
@@ -32,7 +33,8 @@ function JourneyItem({ journey, Heading }: { journey: JourneyListItem; Heading: 
         />
       </div>
       <div className="stack" style={{ "--gap": "8px" }}>
-        <p className="small muted">{`${journey.recorded_days} of ${journey.days} days`}</p>
+        {/* The days recorded count up as the track fills (motion.ts). */}
+        <p className="small muted"><span className="m-count">{journey.recorded_days}</span>{` of ${journey.days} days`}</p>
         <Meter value={recordedPercent(journey.recorded_days, journey.days)} hidden />
       </div>
     </li>
@@ -54,7 +56,7 @@ export function JourneysListScreen({ view }: { view: JourneysView }) {
       </AppBar>
 
       <main className="screen" style={{ "--gap": "14px", paddingTop: "6px" }}>
-        <h1 className="display d-l">Journeys</h1>
+        <h1 className="display d-l"><RevealText text="Journeys" /></h1>
 
         {view.journeys.length > 0 ? (
           <>
@@ -79,9 +81,9 @@ export function JourneysListScreen({ view }: { view: JourneysView }) {
             )}
           </>
         ) : (
-          <section className="slate is-studio stack" style={{ "--gap": "18px" }} aria-labelledby="journey-none">
-            <h2 id="journey-none" className="display d-m">Start your next journey.</h2>
-            <Link className="btn btn-air btn-lg btn-block" href={newHref}>New journey</Link>
+          <section className="slate is-studio stack m-lit" style={{ "--gap": "18px" }} aria-labelledby="journey-none">
+            <h2 id="journey-none" className="display d-m"><RevealText text="Start your next journey." /></h2>
+            <Link className="btn btn-air btn-lg btn-block m-sheen" href={newHref}>New journey</Link>
           </section>
         )}
       </main>

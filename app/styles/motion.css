@@ -224,13 +224,15 @@
 .s30 main :is(.list > *, .grid-2 > *, .grid-3 > *, .option, .jr-days > li, .jl-item, :is(.tk-grid, .dj-grid) > li):nth-child(5) { animation-delay: .28s; }
 .s30 main :is(.list > *, .grid-2 > *, .grid-3 > *, .option, .jr-days > li, .jl-item, :is(.tk-grid, .dj-grid) > li):nth-child(6) { animation-delay: .33s; }
 .s30 main :is(.list > *, .grid-2 > *, .grid-3 > *, .option, .jr-days > li, .jl-item, :is(.tk-grid, .dj-grid) > li):nth-child(n+7) { animation-delay: .38s; }
-.s30 :is(main, .w-week) .strip > .cell { animation: m-cell .55s var(--m-spring) .12s backwards; }
-.s30 :is(main, .w-week) .strip > .cell:nth-child(7n+2) { animation-delay: .16s; }
-.s30 :is(main, .w-week) .strip > .cell:nth-child(7n+3) { animation-delay: .2s; }
-.s30 :is(main, .w-week) .strip > .cell:nth-child(7n+4) { animation-delay: .24s; }
-.s30 :is(main, .w-week) .strip > .cell:nth-child(7n+5) { animation-delay: .28s; }
-.s30 :is(main, .w-week) .strip > .cell:nth-child(7n+6) { animation-delay: .32s; }
-.s30 :is(main, .w-week) .strip > .cell:nth-child(7n) { animation-delay: .36s; }
+/* A day's place (--c) comes from the markup where it can be longer than a week's seven (a nine-day week); the
+   strip's week (--w) puts each week a beat after the one above it. */
+.s30 :is(main, .w-week) .strip > .cell { animation: m-cell .55s var(--m-spring) calc(.12s + min(var(--w, 0) * 80ms, .48s) + var(--c, 0) * 40ms) backwards; }
+.s30 .strip > .cell:nth-child(7n+2) { --c: 1; }
+.s30 .strip > .cell:nth-child(7n+3) { --c: 2; }
+.s30 .strip > .cell:nth-child(7n+4) { --c: 3; }
+.s30 .strip > .cell:nth-child(7n+5) { --c: 4; }
+.s30 .strip > .cell:nth-child(7n+6) { --c: 5; }
+.s30 .strip > .cell:nth-child(7n) { --c: 6; }
 /* Today's day keeps its dot breathing, as the recording dot does while a take runs. */
 .s30 .cell.is-today .tally { animation: m-breathe 1.8s ease-in-out infinite; }
 /* A new script comes into focus paragraph by paragraph. */
@@ -752,6 +754,13 @@
   }
   .s30 :is(a.tk-take, a.dj-take):hover > .cam::after { opacity: 1; scale: 1; }
 }
+
+/* ───────── 9x. Journeys, further ───────── */
+/* The page's title comes into focus (RevealText); each journey's count of days recorded counts up as its track
+   fills (m-count). The weeks' days ripple in one week after another (9c), and each recorded day draws its tick
+   once it has landed. With no journey, the tile has the studio light, its words come into focus and "New
+   journey" catches the light. */
+.s30 .strip > .cell.is-done > .ic path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: m-check .45s var(--m-out) calc(.42s + min(var(--w, 0) * 80ms, .48s) + var(--c, 0) * 40ms) forwards; }
 
 /* ───────── 10. Keyframes ───────── */
 @keyframes m-fade { from { opacity: 0; } }
