@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import Link from "./components/ui/link";
 import { getCurrentUser } from "@/lib/server";
 import { AppBar, Brand } from "./components/ui/app-bar";
+import { RevealText } from "./components/reveal-text";
+
+const TITLE = "This page doesn’t exist.";
 
 export const metadata: Metadata = { title: "Page not found" };
 
@@ -20,9 +23,9 @@ export default async function NotFound() {
         <AppBar brandHref={home} />
 
         <main className="screen" style={{ "--gap": "14px", paddingTop: "6px", paddingBottom: "16px" }}>
-          <section className="slate is-studio stack" style={{ "--gap": "18px" }} aria-labelledby="nf-title">
-            <h1 id="nf-title" className="display d-m">This page doesn’t exist.</h1>
-            <Link className="btn btn-air btn-lg btn-block" href={home}>{action}</Link>
+          <section className="slate is-studio stack m-lit" style={{ "--gap": "18px" }} aria-labelledby="nf-title">
+            <h1 id="nf-title" className="display d-m"><RevealText text={TITLE} /></h1>
+            <Link className="btn btn-air btn-lg btn-block m-sheen" href={home}>{action}</Link>
           </section>
         </main>
       </div>
@@ -35,9 +38,9 @@ export default async function NotFound() {
 
           <main className="a-main">
             <div className="sys-tiles">
-              <section className="slate is-studio a-tile" aria-labelledby="dnf-title">
-                <h1 id="dnf-title" className="display a-tile-title">This page doesn’t exist.</h1>
-                <Link className="btn btn-air btn-lg a-tile-go" href={home}>{action}</Link>
+              <section className="slate is-studio a-tile m-lit" aria-labelledby="dnf-title">
+                <h1 id="dnf-title" className="display a-tile-title"><RevealText text={TITLE} /></h1>
+                <Link className="btn btn-air btn-lg a-tile-go m-sheen" href={home}>{action}</Link>
               </section>
             </div>
           </main>

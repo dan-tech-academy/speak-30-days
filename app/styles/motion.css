@@ -808,6 +808,12 @@
   .s30.is-studio > .dock > .btn-line:hover > .ic:first-child, .s30 .dr-acts > .btn-line:hover > .ic:first-child { rotate: -180deg; }
 }
 
+/* ───────── 9zb. Unsubscribe and not found ───────── */
+/* Each page's tile has the studio light and its title comes into focus word by word (RevealText); the way home
+   from a missing page catches the light (m-sheen), and "Turn off reminders" does not, so nothing invites it. Once
+   reminders are off, the tile's light shines over it once and goes out (m-dim) as its words come into focus. */
+.s30 .m-lit.m-dim::before { left: 5%; top: -140%; width: 90%; background: radial-gradient(closest-side, rgb(255 255 255 / .34), transparent); animation: m-dim 1.6s ease .45s forwards; }
+
 /* ───────── 10. Keyframes ───────── */
 @keyframes m-fade { from { opacity: 0; } }
 @keyframes m-fade-in { from { opacity: 0; } to { opacity: 1; } }
@@ -875,6 +881,7 @@
 @keyframes m-light { to { translate: 55% 45%; } }
 @keyframes m-ring { 0%, 100% { rotate: 0deg; } 12% { rotate: 18deg; } 30% { rotate: -14deg; } 48% { rotate: 9deg; } 66% { rotate: -5deg; } 84% { rotate: 2deg; } }
 @keyframes m-nudge { 0%, 70%, 100% { translate: 0; } 80% { translate: 4px; } 90% { translate: 0; } }
+@keyframes m-dim { to { opacity: 0; } }
 @keyframes m-scan { 0% { left: 0; opacity: 1; } 92% { opacity: 1; } 100% { left: 100%; opacity: 0; } }
 @keyframes m-invite { 0%, 60%, 100% { box-shadow: 0 0 0 0 rgb(255 255 255 / 0); } 80% { box-shadow: 0 0 28px 6px rgb(255 255 255 / .42); } }
 @keyframes m-invite-icon { 0%, 66%, 94%, 100% { scale: 1; } 80% { scale: 1.18; } }
