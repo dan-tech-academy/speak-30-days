@@ -27,7 +27,8 @@ export async function PUT(request: Request, context: RouteContext) {
     return json({ error: "invalid_upload_size" }, body.byteLength > MAX_ANALYSIS_AUDIO_BYTES ? 413 : 400);
   }
 
-  const key = `users/${user.id}/recordings/${id}/analysis.${extensionForMime(mimeType)}`;
+  // Each attempt writes a file of its own, so an attempt that loses to another removes only what it wrote.
+  const key = `users/${user.id}/recordings/${id}/analysis-${crypto.randomUUID()}.${extensionForMime(mimeType)}`;
   await bindings.RECORDINGS.put(key, body, { httpMetadata: { contentType: mimeType } });
   const results = await bindings.DB.batch([
     bindings.DB.prepare(
@@ -43,11 +44,13 @@ export async function PUT(request: Request, context: RouteContext) {
     ).bind(key, body.byteLength, id, user.id),
   ]);
   if (!(results[0]?.meta.changes && results[1]?.meta.changes)) {
+    // Another attempt stored its analysis audio first, the take went away, or the storage is full.
     const existing = await bindings.DB.prepare(
-      "SELECT analysis_r2_key FROM recordings WHERE id = ? AND user_id = ?",
-    ).bind(id, user.id).first<{ analysis_r2_key: string | null }>();
+      "SELECT kind, status, analysis_r2_key FROM recordings WHERE id = ? AND user_id = ?",
+    ).bind(id, user.id).first<{ kind: string; status: string; analysis_r2_key: string | null }>();
     if (existing?.analysis_r2_key !== key) await bindings.RECORDINGS.delete(key);
-    return json({ error: results[0]?.meta.changes ? "analysis_audio_conflict" : "quota_exceeded" }, results[0]?.meta.changes ? 409 : 413);
+    const conflict = !existing || existing.analysis_r2_key !== null || existing.status !== "ready" || existing.kind !== "video";
+    return conflict ? json({ error: "analysis_audio_conflict" }, 409) : json({ error: "quota_exceeded" }, 413);
   }
   return json({ ok: true, analysis_size_bytes: body.byteLength });
 }
