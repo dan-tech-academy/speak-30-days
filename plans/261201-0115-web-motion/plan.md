@@ -419,3 +419,13 @@ right column follows the player. Checked on the dev server at both sizes, with t
 browser so the seeded take keeps its rating, and with reduced motion nothing waits; the take's media 404 and the next
 script's prefetch 503 are local limits, the same as before. Shipped by pushing to main, which the Deploy workflow
 publishes.
+
+## Review pass, further (2026-12-02)
+
+The owner asked for more on Review ("làm tiếp hiệu ứng cho màn Review"). The take just recorded comes into focus as
+it lands (`m-develop`), its "Not saved" dot breathes while it waits, and its play button invites a tap now and then,
+as on the day (the 9y rule now covers `.m-take`). Its length counts up as its tile appears: Review opens in place of
+the studio, not as a new page, so the page's own count never reached it (`countUpWithin` on the length tile); the
+note follows. "Save this take" nudges its arrow now and then, and on a pointer Retake's arrow turns as the pointer
+reaches it. Checked on the dev server at both sizes with Chromium's fake camera and every write answered by the
+script, and with reduced motion nothing waits. Shipped by pushing to main, which the Deploy workflow publishes.
