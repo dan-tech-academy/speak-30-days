@@ -68,14 +68,14 @@ Anyone saves their own edit of a day's script safely against concurrent changes,
 
 ## Todo
 
-- [ ] `lib/script-rules.ts` with tests
-- [ ] Schemas with bounded outputs, 0 to 3 suggestions
-- [ ] `saveDayScript` (takes keep their text, null base) and `scriptForAi`
-- [ ] `PATCH` save route
-- [ ] Review and revise routes with ownership first and the check order above
-- [ ] Two prompts and two specs, per-spec `max_tokens`
-- [ ] Account id on every Claude call and log line
-- [ ] Tests for the save rules, ownership, the Pro gate, limits, failures and specs
+- [x] `lib/script-rules.ts` with tests
+- [x] Schemas with bounded outputs, 0 to 3 suggestions
+- [x] `saveDayScript` (takes keep their text, null base) and `scriptForAi`
+- [x] `PATCH` save route
+- [x] Review and revise routes with ownership first and the check order above
+- [x] Two prompts and two specs, per-spec `max_tokens`
+- [x] Account id on every Claude call and log line
+- [x] Tests for the save rules, ownership, the Pro gate, limits, failures and specs
 
 ## Verification
 

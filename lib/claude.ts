@@ -1,19 +1,33 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { DAY_SCRIPT_SYSTEM, FEEDBACK_SYSTEM, JOURNEY_OUTLINE_SYSTEM, PERSONA_NORMALIZE_SYSTEM } from "./prompts";
-import { reviewScriptLength, scriptLengthHint } from "./speaking-rate";
-import { feedbackSchema, journeyOutlineSchema, personaSchema, scriptSchema } from "./schemas";
+import {
+  DAY_SCRIPT_SYSTEM, FEEDBACK_SYSTEM, JOURNEY_OUTLINE_SYSTEM, PERSONA_NORMALIZE_SYSTEM, SCRIPT_REVIEW_SYSTEM, SCRIPT_REVISE_SYSTEM,
+} from "./prompts";
+import { countSpokenUnits, estimateSeconds, reviewScriptLength, scriptLengthHint, spokenUnitName } from "./speaking-rate";
+import {
+  feedbackSchema, journeyOutlineSchema, personaSchema, scriptReviewSchema, scriptReviseSchema, scriptSchema,
+} from "./schemas";
+import { MAX_SCRIPT_LENGTH, MAX_SCRIPT_REQUEST_LENGTH, MAX_SCRIPT_SUGGESTIONS } from "./script-rules";
 import { markContext, timelineMarks, type SpeechMetrics, type Word } from "./speech-metrics";
 import { JOURNEY_GOALS, weekRanges, type JourneyGoal } from "./journey-rules";
 import { formatDuration } from "./format";
 import type { z } from "zod";
 import { anthropicKey, appEnv } from "./server";
 
+/** Most calls may use this many tokens, thinking included; a spec whose answer is short sets fewer. */
+const DEFAULT_MAX_TOKENS = 32000;
+
 type StructuredSpec<T extends z.ZodType> = {
   name: string;
   schema: T;
+  /**
+   * The JSON schema Claude answers in. Structured outputs refuses length and range keywords (minLength,
+   * maxLength, minimum, maximum, minItems above 1, maxItems), so limits go into descriptions and `schema`.
+   */
   input_schema: Record<string, unknown>;
   system: string;
   user: string;
+  /** The cap on thinking and answer together; DEFAULT_MAX_TOKENS when unset. */
+  max_tokens?: number;
   /**
    * Soft check run after schema validation: returns an instruction for a retry, or null when the
    * output is acceptable. When retries run out the closest attempt is still returned.
@@ -21,7 +35,7 @@ type StructuredSpec<T extends z.ZodType> = {
   review?: (data: z.infer<T>) => { issue: string; distance: number } | null;
 };
 
-const personaSpec = (raw: string): StructuredSpec<typeof personaSchema> => ({
+export const personaSpec = (raw: string): StructuredSpec<typeof personaSchema> => ({
   name: "save_persona",
   schema: personaSchema,
   input_schema: {
@@ -101,7 +115,7 @@ export type ScriptJourney = { name: string; focus: string; take_seconds: number 
 /** The day a script is written for. */
 export type ScriptDay = { day_number: number; week_title: string; title: string; goal: string };
 
-const scriptSpec = (
+export const scriptSpec = (
   persona: unknown,
   language: string,
   journey: ScriptJourney,
@@ -127,6 +141,73 @@ const scriptSpec = (
     `Previous days: ${previousTitles.join("; ")}`,
   ].join("\n"),
   review: (data) => reviewScriptLength(data.script, language, journey.take_seconds),
+});
+
+/** A day's saved script and what it was written from, for a review or an edit. */
+export type ScriptEditInput = {
+  persona: unknown;
+  language: string;
+  journey: ScriptJourney;
+  day: ScriptDay;
+  script: string;
+};
+
+/** What a review or an edit reads: what the script was written from, its target and current length, the script. */
+function scriptEditContext(input: ScriptEditInput): string[] {
+  const units = countSpokenUnits(input.script, input.language);
+  return [
+    JSON.stringify(input.persona),
+    "",
+    `Output language: ${input.language}`,
+    `Journey: ${input.journey.name}`,
+    `Focus: ${input.journey.focus.trim() || "none"}`,
+    `Take length: ${input.journey.take_seconds} seconds`,
+    `Day: ${input.day.day_number}`,
+    `Week: ${input.day.week_title}`,
+    `Title: ${input.day.title}`,
+    `Goal: ${input.day.goal}`,
+    `Target length: ${scriptLengthHint(input.language, input.journey.take_seconds)}`,
+    `Current length: ${units} ${spokenUnitName(input.language)}, about ${estimateSeconds(units, input.language)} seconds at a natural pace`,
+    "",
+    "<current_script>",
+    input.script,
+    "</current_script>",
+  ];
+}
+
+export const reviewScriptSpec = (input: ScriptEditInput): StructuredSpec<typeof scriptReviewSchema> => ({
+  name: "review_script",
+  schema: scriptReviewSchema,
+  max_tokens: 8000,
+  input_schema: {
+    type: "object",
+    properties: {
+      summary: { type: "string", description: "one sentence, at most 300 characters" },
+      suggestions: {
+        type: "array",
+        description: `0 to ${MAX_SCRIPT_SUGGESTIONS} items, most useful first; none when the script is ready to record`,
+        items: { type: "string", description: `one instruction, at most ${MAX_SCRIPT_REQUEST_LENGTH} characters` },
+      },
+    },
+    required: ["summary", "suggestions"],
+    additionalProperties: false,
+  },
+  system: SCRIPT_REVIEW_SYSTEM,
+  user: scriptEditContext(input).join("\n"),
+});
+
+export const reviseScriptSpec = (input: ScriptEditInput, instruction: string): StructuredSpec<typeof scriptReviseSchema> => ({
+  name: "revise_script",
+  schema: scriptReviseSchema,
+  max_tokens: 16000,
+  input_schema: {
+    type: "object",
+    properties: { script: { type: "string", description: `the whole script, at most ${MAX_SCRIPT_LENGTH} characters` } },
+    required: ["script"],
+    additionalProperties: false,
+  },
+  system: SCRIPT_REVISE_SYSTEM,
+  user: [...scriptEditContext(input), "", "<request>", instruction, "</request>"].join("\n"),
 });
 
 export const feedbackSpec = (input: {
@@ -179,7 +260,11 @@ export const feedbackSpec = (input: {
 
 const SERVER_FALLBACK_BETA = "server-side-fallback-2026-07-01";
 
-async function runStructured<T extends z.ZodType>(spec: StructuredSpec<T>): Promise<z.infer<T>> {
+/**
+ * One structured call for an account. The account's id, an opaque UUID, goes with the request
+ * (`metadata.user_id`) and on every log line, so misuse of the shared key can be traced to one account.
+ */
+async function runStructured<T extends z.ZodType>(spec: StructuredSpec<T>, userId: string): Promise<z.infer<T>> {
   const bindings = appEnv();
   const key = anthropicKey();
   if (!key) throw new Response(JSON.stringify({ error: "ai_unavailable" }), { status: 503 });
@@ -193,9 +278,10 @@ async function runStructured<T extends z.ZodType>(spec: StructuredSpec<T>): Prom
     try {
       response = await client.beta.messages.stream({
         model,
-        max_tokens: 32000,
+        max_tokens: spec.max_tokens ?? DEFAULT_MAX_TOKENS,
         system: spec.system,
         messages: [{ role: "user", content: `${spec.user}${validationError ? `\n\nFix this issue with your previous output: ${validationError}` : ""}` }],
+        metadata: { user_id: userId },
         output_config: {
           effort: "high",
           format: { type: "json_schema", schema: spec.input_schema },
@@ -211,6 +297,7 @@ async function runStructured<T extends z.ZodType>(spec: StructuredSpec<T>): Prom
     console.log(JSON.stringify({
       event: "claude_usage",
       task: spec.name,
+      user_id: userId,
       attempt,
       model: response.model,
       stop_reason: response.stop_reason,
@@ -245,19 +332,21 @@ async function runStructured<T extends z.ZodType>(spec: StructuredSpec<T>): Prom
     validationError = review.issue;
   }
   if (closest) {
-    console.warn(JSON.stringify({ event: "claude_soft_review_failed", task: spec.name, issue: validationError }));
+    console.warn(JSON.stringify({ event: "claude_soft_review_failed", task: spec.name, user_id: userId, issue: validationError }));
     return closest.data;
   }
   throw new Error(`Claude returned invalid ${spec.name} data: ${validationError}`);
 }
 
-export async function normalizePersona(raw: string) {
-  return runStructured(personaSpec(raw));
+// Every call names the account it is made for (`userId`), which the request and the logs carry.
+
+export async function normalizePersona(raw: string, userId: string) {
+  return runStructured(personaSpec(raw), userId);
 }
 
 /** Writes a journey's name, week titles and day titles and skills in one call. */
-export async function generateJourney(persona: unknown, request: JourneyRequest) {
-  return runStructured(journeySpec(persona, request));
+export async function generateJourney(persona: unknown, request: JourneyRequest, userId: string) {
+  return runStructured(journeySpec(persona, request), userId);
 }
 
 export async function generateScript(
@@ -266,10 +355,24 @@ export async function generateScript(
   journey: ScriptJourney,
   day: ScriptDay,
   previousTitles: string[],
+  userId: string,
 ) {
-  return runStructured(scriptSpec(persona, language, journey, day, previousTitles));
+  return runStructured(scriptSpec(persona, language, journey, day, previousTitles), userId);
 }
 
-export async function generateFeedback(input: Parameters<typeof feedbackSpec>[0]) {
-  return runStructured(feedbackSpec(input));
+export async function generateFeedback(input: Parameters<typeof feedbackSpec>[0], userId: string) {
+  return runStructured(feedbackSpec(input), userId);
+}
+
+/** Judges a day's saved script: one sentence and up to three changes to try. */
+export async function reviewScript(input: ScriptEditInput, userId: string) {
+  return runStructured(reviewScriptSpec(input), userId);
+}
+
+/**
+ * The whole script changed as the request asks: a proposal that nothing stores until the person applies it.
+ * No retry for length: the screen shows the proposal's length.
+ */
+export async function reviseScript(input: ScriptEditInput, instruction: string, userId: string) {
+  return runStructured(reviseScriptSpec(input, instruction), userId);
 }

@@ -142,7 +142,7 @@ describe("feedback on a take whose day's script changed after it was recorded", 
     const answer = await askFor("take-before-edit");
 
     expect(await answer.json()).toMatchObject({ status: "ready", metrics: { script_coverage: 1 } });
-    expect(generateFeedback).toHaveBeenCalledWith(expect.objectContaining({ script: OLD }));
+    expect(generateFeedback).toHaveBeenCalledWith(expect.objectContaining({ script: OLD }), "dev-dan");
   });
 
   it("scores a take recorded after the change against the day's current script", async () => {
@@ -152,7 +152,7 @@ describe("feedback on a take whose day's script changed after it was recorded", 
     const answer = await askFor("take-after-edit");
 
     expect(await answer.json()).toMatchObject({ status: "ready" });
-    expect(generateFeedback).toHaveBeenCalledWith(expect.objectContaining({ script: NEW }));
+    expect(generateFeedback).toHaveBeenCalledWith(expect.objectContaining({ script: NEW }), "dev-dan");
     expect(db.sqlite.prepare("SELECT script FROM recordings WHERE id = 'take-after-edit'").get()).toEqual({ script: null });
   });
 });

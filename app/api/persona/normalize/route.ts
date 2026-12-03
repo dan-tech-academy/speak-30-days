@@ -10,7 +10,7 @@ export async function POST(request: Request) {
   if (!anthropicKey()) return json({ error: "ai_unavailable" }, 503);
   if (!(await reserveAiCall(user))) return json({ error: "ai_rate_limited" }, 429);
   try {
-    return json({ persona: await normalizePersona(rawText) });
+    return json({ persona: await normalizePersona(rawText, user.id) });
   } catch (error) {
     if (error instanceof Response) return error;
     console.error("Persona normalization failed", error);

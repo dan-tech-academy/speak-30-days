@@ -54,7 +54,7 @@ describe("starting a journey", () => {
     expect(result.journey.weeks.at(-1)).toEqual({ week_number: 8, first_day: 50, last_day: 60, title: "Week title 8" });
     expect(generateJourney).toHaveBeenCalledWith(expect.objectContaining({ display_name: "Dan" }), {
       goals: ["speak_up_in_meetings"], focus: "Short pitches.", language: "en", days: 60, take_seconds: 120,
-    });
+    }, "dev-dan");
     const id = result.journey.id;
     expect(db.sqlite.prepare("SELECT name, goals, days, take_seconds, focus, status FROM plans WHERE id = ?").get(id)).toEqual({
       name: "Pitch to investors", goals: '["speak_up_in_meetings"]', days: 60, take_seconds: 120, focus: "Short pitches.", status: "active",

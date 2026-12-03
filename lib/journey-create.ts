@@ -105,7 +105,7 @@ export async function createJourney(user: AppUser, options: JourneyOptions): Pro
       language: options.language,
       days: options.days,
       take_seconds: options.take_seconds,
-    });
+    }, user.id);
   } catch (error) {
     if (error instanceof Response && error.status === 503) return { ok: false, status: 503, error: "ai_unavailable" };
     console.error("Journey generation failed", error);

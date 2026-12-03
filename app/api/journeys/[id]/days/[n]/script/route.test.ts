@@ -8,7 +8,7 @@ vi.mock("next/navigation", () => ({ redirect: () => { throw new Error("redirect"
 vi.mock("@/lib/claude", () => ({ generateScript }));
 
 import { SqliteD1 } from "@/lib/testing/sqlite-d1";
-import { POST } from "./route";
+import { PATCH, POST } from "./route";
 
 const JOURNEY = "dev-dan-explain";
 let db: SqliteD1;
@@ -20,6 +20,15 @@ function rewrite(dayNumber: number, body: unknown, session = "dev-session-dan") 
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   return POST(request, { params: Promise.resolve({ id: JOURNEY, n: String(dayNumber) }) });
+}
+
+function save(dayNumber: number | string, body: unknown, { session = "dev-session-dan", journey = JOURNEY } = {}) {
+  const request = new Request(`http://localhost/api/journeys/${journey}/days/${dayNumber}/script`, {
+    method: "PATCH",
+    headers: { ...(session ? { cookie: `s30_session=${session}` } : {}), "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  return PATCH(request, { params: Promise.resolve({ id: journey, n: String(dayNumber) }) });
 }
 
 const day = (dayNumber: number) => db.sqlite.prepare("SELECT script, script_started_at FROM plan_days WHERE plan_id = ? AND day_number = ?")
@@ -98,5 +107,69 @@ describe("rewriting a day's script", () => {
     expect(answer.status).toBe(404);
     expect(await answer.json()).toEqual({ error: "journey_not_found" });
     expect(day(8).script).toBe(stored);
+  });
+});
+
+describe("saving a script by hand", () => {
+  it("saves the edit, normalised, and answers with the text the page sends as its next base", async () => {
+    const old = day(8).script;
+    const answer = await save(8, { script: "  My opening.\r\n\r\nMy closing line.  ", base: old });
+    expect(answer.status).toBe(200);
+    expect(await answer.json()).toEqual({ script: "My opening.\n\nMy closing line." });
+    expect(day(8).script).toBe("My opening.\n\nMy closing line.");
+    expect(takeScripts(8)).toEqual([old, old]);
+  });
+
+  it("refuses a stale edit with the newer text, then saves the draft over it when asked", async () => {
+    const stored = day(8).script;
+    const refused = await save(8, { script: "My draft.", base: "The script this page showed an hour ago." });
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toEqual({ error: "script_changed", script: stored });
+
+    const saved = await save(8, { script: "My draft.", base: stored });
+    expect(saved.status).toBe(200);
+    expect(day(8).script).toBe("My draft.");
+  });
+
+  it("waits while the script is being written", async () => {
+    db.sqlite.prepare("UPDATE plan_days SET script_started_at = ? WHERE plan_id = ? AND day_number = 9").run(Date.now(), JOURNEY);
+    const answer = await save(9, { script: "My draft.", base: day(9).script });
+    expect(answer.status).toBe(409);
+    expect(await answer.json()).toEqual({ error: "script_in_progress" });
+  });
+
+  it("saves onto a day with no script yet, on Free too", async () => {
+    const answer = await save(10, { script: "Written before the AI.", base: null }, { session: "dev-session-free", journey: "dev-free-explain" });
+    expect(answer.status).toBe(200);
+    expect(db.sqlite.prepare("SELECT script FROM plan_days WHERE plan_id = 'dev-free-explain' AND day_number = 10").get())
+      .toEqual({ script: "Written before the AI." });
+  });
+
+  it("refuses an empty script, one over the limit and a body without base", async () => {
+    const base = day(8).script;
+    for (const body of [{ script: " \n ", base }, { script: "a".repeat(6001), base }, { script: "My draft." }]) {
+      const answer = await save(8, body);
+      expect(answer.status).toBe(400);
+      expect(await answer.json()).toEqual({ error: "invalid_script" });
+    }
+    expect(day(8).script).toBe(base);
+  });
+
+  it("answers for a day the journey does not have", async () => {
+    const outside = await save(31, { script: "My draft.", base: null });
+    expect([outside.status, await outside.json()]).toEqual([400, { error: "invalid_day" }]);
+    db.sqlite.prepare("DELETE FROM plan_days WHERE plan_id = ? AND day_number = 20").run(JOURNEY);
+    const missing = await save(20, { script: "My draft.", base: null });
+    expect([missing.status, await missing.json()]).toEqual([404, { error: "day_not_found" }]);
+  });
+
+  it("asks who is saving, and never writes another account's journey", async () => {
+    const stored = day(8).script;
+    const anonymous = await save(8, { script: "My draft.", base: stored }, { session: "" });
+    expect(anonymous.status).toBe(401);
+    const other = await save(8, { script: "My draft.", base: stored }, { session: "dev-session-free" });
+    expect([other.status, await other.json()]).toEqual([404, { error: "journey_not_found" }]);
+    expect(day(8).script).toBe(stored);
+    expect(takeScripts(8)).toEqual([null, null]);
   });
 });

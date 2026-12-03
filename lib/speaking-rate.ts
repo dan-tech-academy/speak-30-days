@@ -103,6 +103,12 @@ export function scriptLengthHint(language: string, seconds = SCRIPT_SECONDS): st
   return `${target.min}-${target.max} words`;
 }
 
+/** What a script's length is counted in, as a prompt names it: words, Vietnamese syllables or characters. */
+export function spokenUnitName(language: string): string {
+  if (usesCharacterUnits(language)) return "characters (excluding spaces and punctuation)";
+  return baseLanguage(language) === "vi" ? "syllables" : "words";
+}
+
 /** How far outside the target range a generated script may land before it is sent back for a rewrite. */
 const LENGTH_TOLERANCE = 0.12;
 
@@ -116,7 +122,7 @@ export function reviewScriptLength(script: string, language: string, seconds = S
   const lowest = Math.floor(target.min * (1 - LENGTH_TOLERANCE));
   const highest = Math.ceil(target.max * (1 + LENGTH_TOLERANCE));
   if (units >= lowest && units <= highest) return null;
-  const unitName = target.unit === "char" ? "characters (excluding spaces and punctuation)" : baseLanguage(language) === "vi" ? "syllables" : "words";
+  const unitName = spokenUnitName(language);
   return {
     issue: `The script has ${units} ${unitName}; it must have ${target.min}-${target.max} ${unitName} to fit ${seconds} seconds at a natural pace. ${units < lowest ? "Expand it" : "Shorten it"} while keeping the same content, voice and structure.`,
     distance: units < lowest ? lowest - units : units - highest,

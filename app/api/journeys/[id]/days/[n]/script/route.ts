@@ -1,5 +1,7 @@
 import { writeDayScript } from "@/lib/day-script";
-import { findJourney, getUserFromRequest, json } from "@/lib/server";
+import { scriptSaveSchema } from "@/lib/schemas";
+import { saveDayScript } from "@/lib/script-edit";
+import { appEnv, findJourney, getUserFromRequest, json } from "@/lib/server";
 
 type RouteContext = { params: Promise<{ id: string; n: string }> };
 
@@ -19,4 +21,28 @@ export async function POST(request: Request, context: RouteContext) {
   const journey = await findJourney(user.id, id);
   if (!journey) return json({ error: "journey_not_found" }, 404);
   return writeDayScript(request, user, journey, Number(n));
+}
+
+/**
+ * Saves the person's own edit of day n's script, on every plan. Body: { script, base }, where base is the
+ * script the page started from (null on a day with no script yet), compared byte for byte. 200 { script },
+ * the saved text, which the page sends as its next base; 400 invalid_day or invalid_script; 404
+ * journey_not_found or day_not_found; 409 script_changed { script } with the newer text (null when the day has
+ * none), which the person may save over with a second PATCH naming it as base, or script_in_progress while the
+ * script is being written.
+ */
+export async function PATCH(request: Request, context: RouteContext) {
+  const user = await getUserFromRequest(request);
+  if (!user) return json({ error: "unauthorized" }, 401);
+  const { id, n } = await context.params;
+  const journey = await findJourney(user.id, id);
+  if (!journey) return json({ error: "journey_not_found" }, 404);
+  const dayNumber = Number(n);
+  if (!Number.isInteger(dayNumber) || dayNumber < 1 || dayNumber > journey.days) return json({ error: "invalid_day" }, 400);
+  const body = scriptSaveSchema.safeParse(await request.json().catch(() => null));
+  if (!body.success) return json({ error: "invalid_script" }, 400);
+  const saved = await saveDayScript(appEnv().DB, journey, dayNumber, body.data.script, body.data.base);
+  if (saved.ok) return json({ script: saved.script });
+  if (saved.error === "day_not_found") return json({ error: saved.error }, 404);
+  return json(saved.error === "script_changed" ? { error: saved.error, script: saved.script } : { error: saved.error }, 409);
 }

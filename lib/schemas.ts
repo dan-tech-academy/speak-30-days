@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { JOURNEY_DAYS, JOURNEY_GOAL_KEYS, MAX_FOCUS_LENGTH, MAX_JOURNEY_NAME_LENGTH, TAKE_SECONDS, weekLengths } from "./journey-rules";
 import { MAX_PROFILE_NAME_LENGTH, MAX_PROFILE_TEXT_LENGTH } from "./profile-rules";
+import { MAX_SCRIPT_LENGTH, MAX_SCRIPT_REQUEST_LENGTH, MAX_SCRIPT_SUGGESTIONS, normalizeScript } from "./script-rules";
 
 export { MAX_PROFILE_NAME_LENGTH, MAX_PROFILE_TEXT_LENGTH };
 
@@ -64,10 +65,42 @@ export type JourneyOutline = z.infer<ReturnType<typeof journeyOutlineSchema>>;
 export const scriptSchema = z.object({ script: z.string().min(1) });
 
 /**
- * Body of a Rewrite (`POST .../script?regenerate=1`): `base` is the script the page shows, echoed as the
- * server sent it and compared byte for byte, so a Rewrite never replaces a script the person did not see.
+ * The script a request was made from, echoed as the server sent it and compared byte for byte, never
+ * normalised, so a change never lands on a script the person did not see. Far longer than any script.
  */
-export const scriptBaseRequestSchema = z.object({ base: z.string().max(100_000) });
+const scriptBase = z.string().max(100_000);
+/** A script as it is saved or proposed: normalised (`normalizeScript`), 1 to MAX_SCRIPT_LENGTH characters. */
+const scriptText = z.string().overwrite(normalizeScript).min(1).max(MAX_SCRIPT_LENGTH);
+
+/** Body of a Rewrite (`POST .../script?regenerate=1`): `base` is the script the page shows. */
+export const scriptBaseRequestSchema = z.object({ base: scriptBase });
+
+/**
+ * Body of `PATCH .../script`, the person's own edit: `script` and `base`, the script the page started from,
+ * or null on a day that has no script yet.
+ */
+export const scriptSaveSchema = z.object({ script: scriptText, base: scriptBase.nullable() }).strict();
+
+/** Body of `POST .../script/review`: `base` is the saved script the page shows. */
+export const scriptReviewRequestSchema = z.object({ base: scriptBase }).strict();
+
+/**
+ * Body of `POST .../script/revise`: what to change, typed or sent by a suggestion's "Try it" or a quick
+ * request, and `base`, the saved script it changes.
+ */
+export const scriptReviseRequestSchema = z.object({ instruction: trimmedText(MAX_SCRIPT_REQUEST_LENGTH), base: scriptBase }).strict();
+
+/**
+ * What the AI returns for a review: one sentence and up to three suggestions, each short enough to be sent
+ * back as an edit request as written.
+ */
+export const scriptReviewSchema = z.object({
+  summary: trimmedText(300),
+  suggestions: z.array(trimmedText(MAX_SCRIPT_REQUEST_LENGTH)).max(MAX_SCRIPT_SUGGESTIONS),
+});
+
+/** What the AI returns for an edit: the whole script, changed as asked. */
+export const scriptReviseSchema = z.object({ script: scriptText });
 
 export const feedbackSchema = z.object({
   summary: z.string(),

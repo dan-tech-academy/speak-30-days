@@ -122,6 +122,7 @@ export async function writeDayScript(request: Request, user: AppUser, journey: J
       { name: journey.name, focus: journey.focus, take_seconds: journey.take_seconds },
       { day_number: day.day_number, week_title: day.week_title, title: day.title, goal: day.goal },
       previousTitles,
+      user.id,
     );
     clearInterval(heartbeat);
     // The day's takes keep the script they were recorded with; the new one lands only if nothing replaced

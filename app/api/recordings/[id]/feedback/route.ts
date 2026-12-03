@@ -217,7 +217,7 @@ export async function POST(request: Request, context: RouteContext) {
         transcript,
         words,
         metrics,
-      });
+      }, user.id);
       // Each label is stored with the filler or pause it describes, for the marked timeline.
       feedback = { ...coach, moments: pairMomentLabels(timelineMarks(metrics, words), coach.moments) };
     } catch (error) {

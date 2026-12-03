@@ -1,8 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("./server", () => ({ anthropicKey: () => null, appEnv: () => ({}) }));
+const sdk = vi.hoisted(() => ({ key: null as string | null, stream: vi.fn() }));
+vi.mock("./server", () => ({ anthropicKey: () => sdk.key, appEnv: () => ({}) }));
+vi.mock("@anthropic-ai/sdk", () => ({ default: class { beta = { messages: { stream: sdk.stream } }; } }));
 
-import { feedbackSpec, journeySpec } from "./claude";
+import {
+  feedbackSpec, journeySpec, personaSpec, reviewScript, reviewScriptSpec, reviseScriptSpec, scriptSpec, type ScriptEditInput,
+} from "./claude";
+import { SCRIPT_REVIEW_SYSTEM, SCRIPT_REVISE_SYSTEM } from "./prompts";
+import { scriptLengthHint } from "./speaking-rate";
 import type { SpeechMetrics, Word } from "./speech-metrics";
 
 const metrics: SpeechMetrics = {
@@ -32,7 +38,9 @@ function unsupportedConstraints(schema: unknown): string[] {
     if (value === null || typeof value !== "object") return;
     const record = value as Record<string, unknown>;
     if (typeof record.minItems === "number" && record.minItems > 1) unsupported.push(`${path}.minItems`);
-    if ("maxItems" in record) unsupported.push(`${path}.maxItems`);
+    for (const keyword of ["maxItems", "minLength", "maxLength", "minimum", "maximum"]) {
+      if (keyword in record) unsupported.push(`${path}.${keyword}`);
+    }
     Object.entries(record).forEach(([key, item]) => visit(item, `${path}.${key}`));
   };
   visit(schema, "input_schema");
@@ -119,5 +127,95 @@ describe("journey wire schema", () => {
     expect(spec.schema.safeParse({ ...outline, weeks: outline.weeks.slice(0, 3) }).success).toBe(false);
     expect(spec.user).toContain("Goals: none");
     expect(spec.user).toContain("Focus: none");
+  });
+});
+
+const editInput: ScriptEditInput = {
+  persona: { display_name: "Dan" },
+  language: "vi",
+  journey: { name: "Explain code on camera", focus: "", take_seconds: 120 },
+  day: { day_number: 9, week_title: "Tell a story", title: "The demo that broke", goal: "Build the tension in the first 15 seconds." },
+  script: "Hai năm trước, bản demo của tôi hỏng trước bốn mươi lập trình viên.",
+};
+
+describe("wire schemas the API accepts", () => {
+  it("finds the length and range keywords structured outputs refuses", () => {
+    expect(unsupportedConstraints({
+      type: "object",
+      properties: { name: { type: "string", minLength: 1, maxLength: 9 }, count: { type: "integer", minimum: 0, maximum: 3 } },
+    })).toEqual([
+      "input_schema.properties.name.minLength", "input_schema.properties.name.maxLength",
+      "input_schema.properties.count.minimum", "input_schema.properties.count.maximum",
+    ]);
+  });
+
+  it("keeps every spec's limits out of its JSON schema", () => {
+    const specs = [
+      personaSpec("I build developer tools."),
+      journeySpec({}, { goals: [], focus: "", language: "en", days: 30, take_seconds: 90 }),
+      scriptSpec({}, "en", editInput.journey, editInput.day, []),
+      feedbackSpec({ day: editInput.day, takeSeconds: 90, script: "s", transcript: "s", words: [], metrics }),
+      reviewScriptSpec(editInput),
+      reviseScriptSpec(editInput, "Shorter"),
+    ];
+    for (const spec of specs) expect(unsupportedConstraints(spec.input_schema), spec.name).toEqual([]);
+  });
+});
+
+describe("script review and edit specs", () => {
+  it("reviews with its own prompt and a smaller token cap, from the script's context and length", () => {
+    const spec = reviewScriptSpec(editInput);
+    expect([spec.name, spec.system, spec.max_tokens]).toEqual(["review_script", SCRIPT_REVIEW_SYSTEM, 8000]);
+    expect(spec.user).toContain("Output language: vi");
+    expect(spec.user).toContain("Take length: 120 seconds");
+    expect(spec.user).toContain(`Target length: ${scriptLengthHint("vi", 120)}`);
+    expect(spec.user).toContain("Current length: 14 syllables, about 5 seconds at a natural pace");
+    expect(spec.user).toContain(`<current_script>\n${editInput.script}\n</current_script>`);
+    const properties = (spec.input_schema as { properties: Record<string, { description?: string }> }).properties;
+    expect(properties.suggestions.description).toBe("0 to 3 items, most useful first; none when the script is ready to record");
+    expect(journeySpec({}, { goals: [], focus: "", language: "en", days: 30, take_seconds: 90 }).max_tokens).toBeUndefined();
+  });
+
+  it("edits with its own prompt, the request last", () => {
+    const spec = reviseScriptSpec(editInput, "Sound more like me");
+    expect([spec.name, spec.system, spec.max_tokens]).toEqual(["revise_script", SCRIPT_REVISE_SYSTEM, 16000]);
+    expect(spec.user).toContain(`Target length: ${scriptLengthHint("vi", 120)}`);
+    expect(spec.user.endsWith("</current_script>\n\n<request>\nSound more like me\n</request>")).toBe(true);
+  });
+
+  it("refuses a proposal over the script limit and a review with a fourth suggestion", () => {
+    const revise = reviseScriptSpec(editInput, "Longer").schema;
+    expect(revise.safeParse({ script: "a".repeat(6000) }).success).toBe(true);
+    expect(revise.safeParse({ script: "a".repeat(6001) }).success).toBe(false);
+    expect(revise.safeParse({ script: " \n " }).success).toBe(false);
+    const review = reviewScriptSpec(editInput).schema;
+    expect(review.safeParse({ summary: "Ready to record.", suggestions: [] }).success).toBe(true);
+    expect(review.safeParse({ summary: "Almost.", suggestions: ["One.", "Two.", "Three."] }).success).toBe(true);
+    expect(review.safeParse({ summary: "Almost.", suggestions: ["One.", "Two.", "Three.", "Four."] }).success).toBe(false);
+    expect(review.safeParse({ summary: "Almost.", suggestions: ["a".repeat(501)] }).success).toBe(false);
+  });
+});
+
+describe("the account behind each call", () => {
+  it("sends the account's id with the request and logs it", async () => {
+    const account = "6f1c2a9e-1d4b-4c55-9a3e-2b7d8f0c4e11";
+    sdk.key = "sk-ant-test";
+    sdk.stream.mockReturnValue({
+      finalMessage: async () => ({
+        model: "test-model",
+        stop_reason: "end_turn",
+        usage: { input_tokens: 900, output_tokens: 60 },
+        content: [{ type: "text", text: JSON.stringify({ summary: "Ready to record.", suggestions: [] }) }],
+      }),
+    });
+    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    try {
+      expect(await reviewScript(editInput, account)).toEqual({ summary: "Ready to record.", suggestions: [] });
+      expect(sdk.stream).toHaveBeenCalledWith(expect.objectContaining({ metadata: { user_id: account }, max_tokens: 8000 }));
+      expect(JSON.parse(String(log.mock.calls[0][0]))).toMatchObject({ event: "claude_usage", task: "review_script", user_id: account });
+    } finally {
+      log.mockRestore();
+      sdk.key = null;
+    }
   });
 });
