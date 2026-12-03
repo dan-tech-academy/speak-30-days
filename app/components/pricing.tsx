@@ -8,10 +8,12 @@ import { vietQrShown } from "./pro-view";
 
 const COMPARISON = [
   { feature: "A script every day for 30, 60 or 90 days", free: "Yes", pro: "Yes" },
+  { feature: "Record any day", free: "Day by day", pro: "Yes" },
   { feature: "Voice-following teleprompter, video or audio", free: "Yes", pro: "Yes" },
   { feature: "Self-rating after every take", free: "Yes", pro: "Yes" },
   { feature: "AI coach feedback", free: "First take", pro: "Every take" },
   { feature: "Timeline marked with fillers and pauses", free: "First take", pro: "Every take" },
+  { feature: "AI help with your script", free: "No", pro: "Yes" },
   { feature: "Progress charts from AI measurements", free: "Day 1 only", pro: "Every day" },
   { feature: "Journeys at the same time", free: "1", pro: "Unlimited" },
   { feature: "Storage", free: "1 GB", pro: "50 GB" },

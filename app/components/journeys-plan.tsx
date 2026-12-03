@@ -8,10 +8,11 @@ import { JourneyBar, JourneyTitle } from "./journeys-head";
 import { countLabel, dayHref, prepHref, weekTitle } from "./journeys-text";
 
 /**
- * One day of a week strip: a recorded day opens its takes, today's day opens Prep, the rest are locked.
- * `column` is its place in the strip, the order in which the motion layer brings the days in.
+ * One day of a week strip: a recorded day opens its takes, and every other day opens its Prep. A day not
+ * open yet keeps the locked look on Free (its Prep offers Pro on Record) and looks open on Pro, which records
+ * any day. `column` is its place in the strip, the order in which the motion layer brings the days in.
  */
-export function DayCell({ journeyId, day, column }: { journeyId: string; day: JourneyDay; column: number }) {
+export function DayCell({ journeyId, day, column, isPro }: { journeyId: string; day: JourneyDay; column: number; isPro: boolean }) {
   const n = day.day_number;
   const order = { "--c": column } as CSSProperties;
   if (day.state === "done") {
@@ -30,21 +31,25 @@ export function DayCell({ journeyId, day, column }: { journeyId: string; day: Jo
       </Link>
     );
   }
-  return <span className="cell is-locked" aria-label={`Day ${n}, locked`} style={order}>{n}</span>;
+  return isPro ? (
+    <Link className="cell" href={prepHref(journeyId, n)} aria-label={`Day ${n}`} style={order}>{n}</Link>
+  ) : (
+    <Link className="cell is-locked" href={prepHref(journeyId, n)} aria-label={`Day ${n}, not open yet`} style={order}>{n}</Link>
+  );
 }
 
 /**
  * The strip of a week's days. The large screen sets a week longer than 7 days on one row, as it draws the 9 days of
  * week 4. The weeks' days ripple in one week after another (`--w`), each from its first day to its last.
  */
-export function WeekStrip({ journeyId, week, oneRow = false }: { journeyId: string; week: JourneyWeek; oneRow?: boolean }) {
+export function WeekStrip({ journeyId, week, isPro, oneRow = false }: { journeyId: string; week: JourneyWeek; isPro: boolean; oneRow?: boolean }) {
   const style = {
     "--w": week.week_number - 1,
     ...(oneRow && week.days.length !== 7 ? { gridTemplateColumns: `repeat(${week.days.length}, minmax(0, 1fr))`, gap: "5px" } : {}),
   } as CSSProperties;
   return (
     <div className="strip" style={style}>
-      {week.days.map((day, column) => <DayCell key={day.day_number} journeyId={journeyId} day={day} column={column} />)}
+      {week.days.map((day, column) => <DayCell key={day.day_number} journeyId={journeyId} day={day} column={column} isPro={isPro} />)}
     </div>
   );
 }
@@ -54,8 +59,11 @@ export function dayFacts(day: JourneyDay): [string, string] {
   return [countLabel(day.takes, "take"), formatDuration(day.length_ms)];
 }
 
-/** A day of the current week on the phone: recorded, today, opening at midnight, or locked. */
-function DayRow({ journeyId, day }: { journeyId: string; day: JourneyDay }) {
+/**
+ * A day of the current week on the phone: recorded, today, or not open yet. A day not open yet opens its Prep:
+ * on Free muted with the lock ("Opens at midnight" on the next day), on Pro as an open day with the chevron.
+ */
+function DayRow({ journeyId, day, isPro }: { journeyId: string; day: JourneyDay; isPro: boolean }) {
   const n = day.day_number;
   if (day.state === "done") {
     const [takes, length] = dayFacts(day);
@@ -86,27 +94,39 @@ function DayRow({ journeyId, day }: { journeyId: string; day: JourneyDay }) {
       </li>
     );
   }
-  if (day.state === "midnight") {
+  const midnight = day.state === "midnight";
+  if (isPro) {
     return (
       <li>
-        <div className="jr-day">
+        <Link href={prepHref(journeyId, n)} className={midnight ? "jr-day" : "jr-day is-short"}>
+          <span className="jr-no">{n}</span>
+          <span className="jr-name grow">{day.title}</span>
+          <ChevronRightIcon className="faint" />
+        </Link>
+      </li>
+    );
+  }
+  if (midnight) {
+    return (
+      <li>
+        <Link href={prepHref(journeyId, n)} className="jr-day">
           <span className="jr-no">{n}</span>
           <span className="stack grow" style={{ "--gap": "2px" }}>
             <span className="jr-name muted">{day.title}</span>
             <span className="caption">Opens at midnight</span>
           </span>
           <LockIcon className="faint" label="Locked" />
-        </div>
+        </Link>
       </li>
     );
   }
   return (
     <li>
-      <div className="jr-day is-short">
+      <Link href={prepHref(journeyId, n)} className="jr-day is-short">
         <span className="jr-no">{n}</span>
         <span className="jr-name muted grow">{day.title}</span>
         <LockIcon className="faint" label="Locked" />
-      </div>
+      </Link>
     </li>
   );
 }
@@ -124,7 +144,7 @@ function FinishedWeeks({ view }: { view: JourneyView }) {
           <h2 className="title">{title}</h2>
           <span className="small faint jr-count">{`${week.recorded}/${week.days.length}`}</span>
         </div>
-        <WeekStrip journeyId={view.journey.id} week={week} />
+        <WeekStrip journeyId={view.journey.id} week={week} isPro={view.is_pro} />
       </section>
     );
   });
@@ -168,10 +188,10 @@ export function JourneyPlanScreen({ view }: { view: JourneyView }) {
                 <h2 id={`week-${week.week_number}`} className="title">{title}</h2>
                 <span className="small faint jr-count">{`${week.recorded}/${week.days.length}`}</span>
               </div>
-              <WeekStrip journeyId={journey.id} week={week} />
+              <WeekStrip journeyId={journey.id} week={week} isPro={view.is_pro} />
               {week.week_number === view.current_week && (
                 <ol className="jr-days">
-                  {week.days.map((day) => <DayRow key={day.day_number} journeyId={journey.id} day={day} />)}
+                  {week.days.map((day) => <DayRow key={day.day_number} journeyId={journey.id} day={day} isPro={view.is_pro} />)}
                 </ol>
               )}
             </section>

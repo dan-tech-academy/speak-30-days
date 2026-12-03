@@ -1,7 +1,7 @@
 ---
 phase: 6
 title: "Journey plan, Today on Pro, Pro page and pricing"
-status: pending
+status: completed
 priority: P2
 effort: "4h"
 dependencies: [3]
@@ -47,14 +47,22 @@ Every day of a journey's plan opens its Prep, drawn locked on Free and open on P
 
 ## Todo
 
-- [ ] Week strip cells link on Free (locked look) and Pro (open look)
-- [ ] Current week rows link, phone and desk
-- [ ] Pro comparison rows
-- [ ] Pricing card items and pricing comparison rows
-- [ ] Landing Pro card with both items
-- [ ] Today on Pro links the next day; Free keeps the countdown
-- [ ] Journey board styles in their own files
-- [ ] Onboarding preview unchanged
+- [x] Week strip cells link on Free (locked look) and Pro (open look)
+- [x] Current week rows link, phone and desk
+- [x] Pro comparison rows
+- [x] Pricing card items and pricing comparison rows
+- [x] Landing Pro card with both items
+- [x] Today on Pro links the next day; Free keeps the countdown
+- [x] Journey board styles in their own files
+- [x] Onboarding preview unchanged
+
+## Outcome
+
+- Every day of the plan opens its Prep. On Free the cells and rows of days not open yet keep the locked look and read "Day N, not open yet"; on Pro they look open, the rows with the chevron, as JourneyPro and DeskJourneyPro draw.
+- Today on Pro shows "Record Day {n} now" with a chevron, to that day's Prep, in place of the countdown on the phone and large-screen tiles; Free keeps the countdown. The same holds on a tile counting down to a journey's start date, since Pro may record any day (`canRecordDay`).
+- The two new benefits are on the Pro page, the pricing cards and comparison table, and the landing Pro card.
+- No journey style files were added: the CSS generated from JourneyFree, JourneyPro, DeskJourneyFree and DeskJourneyPro equals `journey.css` and `desk-journey.css`, whose `.jr-day` rule already styles a link (`color: var(--ink); text-decoration: none`), and the kit gives a linked cell its hit area (`.s30 a.cell::after`).
+- `npx tsc --noEmit` passes; `npx vitest run app/components`: 16 files, 168 tests pass.
 
 ## Verification
 

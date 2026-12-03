@@ -7,6 +7,7 @@ import {
   greeting,
   opensLine,
   recordLabel,
+  recordNowLabel,
   reminderTime,
   reminderTimeLabel,
   scriptPrefetches,
@@ -94,6 +95,7 @@ describe("Today copy", () => {
     expect(dayLine({ days: 30, day_number: 9, day_title: "The demo that broke in front of 40 developers" }))
       .toBe("Day 9 of 30: The demo that broke in front of 40 developers");
     expect(recordLabel(4)).toBe("Record Day 4");
+    expect(recordNowLabel(10)).toBe("Record Day 10 now");
     expect(doneLine(9)).toBe("Day 9 done");
     expect(opensLine(10, FIVE_H_TWELVE_MIN)).toBe("Day 10 opens in 5 h 12 min");
     expect(opensLine(1, 12 * 60_000)).toBe("Day 1 opens in 12 min");

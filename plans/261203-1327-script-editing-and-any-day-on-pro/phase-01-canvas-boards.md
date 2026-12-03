@@ -1,7 +1,7 @@
 ---
 phase: 1
 title: "Boards on their pages, Pro and pricing rows"
-status: pending
+status: completed
 priority: P1
 effort: "2h"
 dependencies: []
@@ -50,13 +50,22 @@ All on the canvas artifact, never in the repository:
 
 ## Todo
 
-- [ ] Live canvas and boards read
-- [ ] 36 boards moved to `app` and `desktop` with their notes; "To approve" empty
-- [ ] PrepLocked and DeskPrepLocked retired, gaps closed, User flow checked
-- [ ] Two rows on Pro and DeskPro
-- [ ] Two items and two comparison rows on Pricing and PricingVietnam
-- [ ] Two items on Landing and LandingMobile; other copies of a Pro list reported
-- [ ] Published and reported to the owner
+- [x] Live canvas and boards read
+- [x] 36 boards moved to `app` and `desktop` with their notes; "To approve" empty
+- [x] PrepLocked and DeskPrepLocked retired, gaps closed, User flow checked
+- [x] Two rows on Pro and DeskPro
+- [x] Two items and two comparison rows on Pricing and PricingVietnam
+- [x] Two items on Landing and LandingMobile; other copies of a Pro list reported
+- [x] Published and reported to the owner
+
+## Outcome
+
+Published as canvas version 49 (2026-12-03):
+- The 19 phone boards sit on "Phone app" in three rows from y 18601 (700 below ProError, which grew), the 17 desk boards on "Large screens" from y 20887; "To approve" is empty; the index lists 162 boards.
+- PrepLocked and DeskPrepLocked left the index (their files stay); the seven boards after PrepLocked moved one column left.
+- The two rows are on Pro and DeskPro, and also on ProError and DeskProError, which carry their own copy of the same table (the app draws both states from one component). Phone Pro boards grew by 112 px (Pro 1310, ProVietnam 1507, ProError 1394); desk boards keep 900.
+- Pricing gained both items and both rows (Pricing 2779, PricingVietnam 2969); the landing Pro card both items (Landing 7219, LandingMobile 8222). Heights are estimates from the row metrics, not measured renders.
+- No other board carries a Pro list; Flow does not name PrepLocked.
 
 ## Verification
 

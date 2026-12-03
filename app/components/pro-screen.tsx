@@ -18,10 +18,12 @@ const YES = (
 /** The comparison rows. The phone breaks two features over two lines; the large screen does not. */
 const COMPARISON: ReadonlyArray<{ feature: ReactNode; phoneFeature?: ReactNode; free: ReactNode; pro: ReactNode }> = [
   { feature: "A script every day for 30, 60 or 90 days", phoneFeature: <>A script every day<br />for 30, 60 or 90 days</>, free: YES, pro: YES },
+  { feature: "Record any day", free: "Day by day", pro: YES },
   { feature: "Voice-following teleprompter, video or audio", free: YES, pro: YES },
   { feature: "Self-rating after every take", free: YES, pro: YES },
   { feature: "AI coach feedback", free: "First take", pro: "Every take" },
   { feature: "Timeline marked with fillers and pauses", free: "First take", pro: "Every take" },
+  { feature: "AI help with your script", free: "No", pro: YES },
   { feature: "Progress charts from AI measurements", free: "Day 1 only", pro: "Every day" },
   { feature: "Journeys at the same time", phoneFeature: <>Journeys at<br />the same time</>, free: "1", pro: "Unlimited" },
   { feature: "Storage", free: "1 GB", pro: "50 GB" },

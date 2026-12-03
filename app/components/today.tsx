@@ -8,7 +8,7 @@ import { Celebrate } from "./celebrate";
 import { RevealText } from "./reveal-text";
 import { AppBar } from "./ui/app-bar";
 import { ProChip } from "./ui/chip";
-import { CheckIcon, PlayIcon, PlusIcon } from "./ui/icons";
+import { CheckIcon, ChevronRightIcon, PlayIcon, PlusIcon } from "./ui/icons";
 import { TabBar } from "./ui/tab-bar";
 import { TopNav } from "./ui/top-nav";
 import {
@@ -27,6 +27,7 @@ import {
   doneTitle,
   greeting,
   recordLabel,
+  recordNowLabel,
   scriptPrefetches,
   todayLayout,
   todayTakeHref,
@@ -69,10 +70,28 @@ function WaitingTile({ journey, labelId, withOptions, className }: {
 }
 
 /**
+ * On Pro, which records any day, the next day's Prep in the countdown's place: "Record Day 10 now" in the
+ * countdown's text (`lead` on the large-screen tile) with the tile's link look.
+ */
+function RecordNow({ journey, lead = false }: { journey: LaterJourney; lead?: boolean }) {
+  return (
+    <Link
+      className={lead ? "row lead link dn-more" : "row link dn-more"}
+      style={{ "--gap": "4px", alignSelf: "flex-start" }}
+      href={prepHref(journey.id, journey.next_day_number)}
+    >
+      {recordNowLabel(journey.next_day_number)}
+      <ChevronRightIcon />
+    </Link>
+  );
+}
+
+/**
  * A journey with nothing to record until midnight, as the phone's white tile of Done: recorded today
  * ("Day 9 done", the countdown and "Watch today's take"), or opening later with the countdown alone.
+ * On Pro the next day is a link instead of a countdown.
  */
-function LaterTile({ journey, labelId, className }: { journey: LaterJourney; labelId: string; className?: string }) {
+function LaterTile({ journey, labelId, isPro, className }: { journey: LaterJourney; labelId: string; isPro: boolean; className?: string }) {
   return (
     <section className={classes("card stack", className)} style={{ "--gap": "16px", padding: "22px" }} aria-labelledby={labelId} data-journey-id={journey.id}>
       <div className="stack" style={{ "--gap": "6px" }}>
@@ -83,7 +102,9 @@ function LaterTile({ journey, labelId, className }: { journey: LaterJourney; lab
             {doneLine(journey.day_number)}
           </p>
         )}
-        <OpensIn className="muted" dayNumber={journey.next_day_number} opensInMs={journey.opens_in_ms} />
+        {isPro
+          ? <RecordNow journey={journey} />
+          : <OpensIn className="muted" dayNumber={journey.next_day_number} opensInMs={journey.opens_in_ms} />}
       </div>
       {journey.state === "done" && (
         <Link
@@ -118,8 +139,9 @@ function DeskWaitingTile({ journey, labelId, withOptions }: { journey: WaitingJo
 /**
  * A journey with nothing to record until midnight, as DeskDone's white tile: recorded today, or opening
  * later with the countdown alone. DeskToday uses it too, since no other large-screen board draws one.
+ * On Pro the next day is a link instead of a countdown.
  */
-function DeskLaterTile({ journey, labelId }: { journey: LaterJourney; labelId: string }) {
+function DeskLaterTile({ journey, labelId, isPro }: { journey: LaterJourney; labelId: string; isPro: boolean }) {
   return (
     <section className="card a-tile" aria-labelledby={labelId} data-journey-id={journey.id}>
       <div className="stack" style={{ "--gap": "16px" }}>
@@ -131,7 +153,9 @@ function DeskLaterTile({ journey, labelId }: { journey: LaterJourney; labelId: s
               {doneLine(journey.day_number)}
             </p>
           )}
-          <OpensIn className="lead" dayNumber={journey.next_day_number} opensInMs={journey.opens_in_ms} />
+          {isPro
+            ? <RecordNow journey={journey} lead />
+            : <OpensIn className="lead" dayNumber={journey.next_day_number} opensInMs={journey.opens_in_ms} />}
         </div>
       </div>
       {journey.state === "done" && (
@@ -166,7 +190,7 @@ function MainScreen({ view, options }: { view: TodayView; options: OptionsJourne
               {view.journeys.map((journey, index) => isWaiting(journey) ? (
                 <WaitingTile key={journey.id} journey={journey} labelId={`journey-${index + 1}`} withOptions />
               ) : (
-                <LaterTile key={journey.id} journey={journey} labelId={`journey-${index + 1}`} />
+                <LaterTile key={journey.id} journey={journey} labelId={`journey-${index + 1}`} isPro={view.is_pro} />
               ))}
 
               <Link className="btn btn-line btn-block" href={newHref}>
@@ -211,7 +235,7 @@ function DeskTodayScreen({ view, options }: { view: TodayView; options: OptionsJ
                   {view.journeys.map((journey, index) => isWaiting(journey) ? (
                     <DeskWaitingTile key={journey.id} journey={journey} labelId={`dt-${index + 1}`} withOptions />
                   ) : (
-                    <DeskLaterTile key={journey.id} journey={journey} labelId={`dt-${index + 1}`} />
+                    <DeskLaterTile key={journey.id} journey={journey} labelId={`dt-${index + 1}`} isPro={view.is_pro} />
                   ))}
                 </div>
 
@@ -252,7 +276,7 @@ function DoneScreen({ view }: { view: TodayView }) {
         {view.journeys.map((journey, index) => isWaiting(journey) ? (
           <WaitingTile key={journey.id} journey={journey} labelId={`journey-${index + 1}`} withOptions={false} className="m-in-2" />
         ) : (
-          <LaterTile key={journey.id} journey={journey} labelId={`journey-${index + 1}`} className="m-in-2" />
+          <LaterTile key={journey.id} journey={journey} labelId={`journey-${index + 1}`} isPro={view.is_pro} className="m-in-2" />
         ))}
 
         <ReminderRow className="dn-toggle dn-remind m-in-3" center={false} />
@@ -279,7 +303,7 @@ function DeskDoneScreen({ view }: { view: TodayView }) {
             {view.journeys.map((journey, index) => isWaiting(journey) ? (
               <DeskWaitingTile key={journey.id} journey={journey} labelId={`ddn-${index + 1}`} withOptions={false} />
             ) : (
-              <DeskLaterTile key={journey.id} journey={journey} labelId={`ddn-${index + 1}`} />
+              <DeskLaterTile key={journey.id} journey={journey} labelId={`ddn-${index + 1}`} isPro={view.is_pro} />
             ))}
           </div>
 

@@ -38,6 +38,11 @@ export function recordLabel(dayNumber: number): string {
   return `Record Day ${dayNumber}`;
 }
 
+/** "Record Day 10 now": on Pro, the next day's Prep in place of the countdown to it. */
+export function recordNowLabel(dayNumber: number): string {
+  return `Record Day ${dayNumber} now`;
+}
+
 /** "Day 9 done". */
 export function doneLine(dayNumber: number): string {
   return `Day ${dayNumber} done`;

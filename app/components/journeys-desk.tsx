@@ -12,8 +12,11 @@ import { totalsCaptions } from "./journeys-progress";
 import { NoTakes, TakeTile } from "./journeys-takes";
 import { dayHref, newJourneyHref, prepHref, weekTitle } from "./journeys-text";
 
-/** A day of the current week in the large-screen plan. */
-function DeskDayRow({ journeyId, day }: { journeyId: string; day: JourneyDay }) {
+/**
+ * A day of the current week in the large-screen plan. A day not open yet opens its Prep: on Free muted with the
+ * lock ("Opens at midnight" on the next day), on Pro as an open day with the chevron.
+ */
+function DeskDayRow({ journeyId, day, isPro }: { journeyId: string; day: JourneyDay; isPro: boolean }) {
   const n = day.day_number;
   if (day.state === "done") {
     const [takes, length] = dayFacts(day);
@@ -44,27 +47,38 @@ function DeskDayRow({ journeyId, day }: { journeyId: string; day: JourneyDay }) 
       </li>
     );
   }
+  if (isPro) {
+    return (
+      <li>
+        <Link href={prepHref(journeyId, n)} className="jr-day">
+          <span className="jr-no">{n}</span>
+          <span className="jr-name grow">{day.title}</span>
+          <ChevronRightIcon className="faint" />
+        </Link>
+      </li>
+    );
+  }
   if (day.state === "midnight") {
     return (
       <li>
-        <div className="jr-day">
+        <Link href={prepHref(journeyId, n)} className="jr-day">
           <span className="jr-no">{n}</span>
           <span className="stack grow" style={{ "--gap": "2px" }}>
             <span className="jr-name muted">{day.title}</span>
             <span className="caption">Opens at midnight</span>
           </span>
           <LockIcon className="faint" label="Locked" />
-        </div>
+        </Link>
       </li>
     );
   }
   return (
     <li>
-      <div className="jr-day">
+      <Link href={prepHref(journeyId, n)} className="jr-day">
         <span className="jr-no">{n}</span>
         <span className="jr-name muted grow">{day.title}</span>
         <LockIcon className="faint" label="Locked" />
-      </div>
+      </Link>
     </li>
   );
 }
@@ -159,7 +173,7 @@ function DeskJourneyBody({
             {plan.weeks.map((week) => (
               <div key={week.week_number} className={week.week_number === listedWeek ? "dj-week is-now" : "dj-week"}>
                 <div className="row between is-top"><h3 className="title">{weekTitle(week)}</h3><span className="small faint">{`${week.recorded}/${week.days.length}`}</span></div>
-                <WeekStrip journeyId={journey.id} week={week} oneRow />
+                <WeekStrip journeyId={journey.id} week={week} isPro={plan.is_pro} oneRow />
               </div>
             ))}
           </div>
@@ -167,7 +181,7 @@ function DeskJourneyBody({
           <div className="card dj-list">
             {shownWeek && (
               <ol className="dj-days" aria-label={`Week ${shownWeek.week_number} days`}>
-                {shownWeek.days.map((day) => <DeskDayRow key={day.day_number} journeyId={journey.id} day={day} />)}
+                {shownWeek.days.map((day) => <DeskDayRow key={day.day_number} journeyId={journey.id} day={day} isPro={plan.is_pro} />)}
               </ol>
             )}
           </div>

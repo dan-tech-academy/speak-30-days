@@ -1,7 +1,7 @@
 ---
 phase: 4
 title: "Save, review and edit endpoints"
-status: pending
+status: completed
 priority: P1
 effort: "7h"
 dependencies: [2, 3]

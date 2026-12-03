@@ -31,12 +31,12 @@ Decision 2 relaxes one constraint of the contract: a save made from an outdated 
 
 | Phase | Name | Status |
 |-------|------|--------|
-| 1 | [Boards on their pages, Pro and pricing rows](./phase-01-canvas-boards.md) | Pending |
-| 2 | [Each take keeps its script, Rewrite on days with takes](./phase-02-takes-keep-their-script.md) | Pending |
-| 3 | [Who may record a day](./phase-03-who-may-record.md) | Pending |
-| 4 | [Save, review and edit endpoints](./phase-04-script-save-review-edit-api.md) | Pending |
+| 1 | [Boards on their pages, Pro and pricing rows](./phase-01-canvas-boards.md) | Completed |
+| 2 | [Each take keeps its script, Rewrite on days with takes](./phase-02-takes-keep-their-script.md) | Completed |
+| 3 | [Who may record a day](./phase-03-who-may-record.md) | Completed |
+| 4 | [Save, review and edit endpoints](./phase-04-script-save-review-edit-api.md) | Completed |
 | 5 | [Prep from the approved boards](./phase-05-prep-screens.md) | Pending |
-| 6 | [Journey plan, Today on Pro, Pro page and pricing](./phase-06-journey-plan-pro-pricing.md) | Pending |
+| 6 | [Journey plan, Today on Pro, Pro page and pricing](./phase-06-journey-plan-pro-pricing.md) | Completed |
 | 7 | [Verification, docs and release](./phase-07-verify-docs-release.md) | Pending |
 
 Phases run in order. Phase 1 is canvas work and blocks nothing. Phases 2 to 4 are server work and leave today's screens working; phase 5 needs 2 to 4; phase 6 needs 3; phase 7 needs 1, 5 and 6.

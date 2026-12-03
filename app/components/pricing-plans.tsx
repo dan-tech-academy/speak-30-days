@@ -23,7 +23,9 @@ const FREE_FEATURES = [
 
 const PRO_FEATURES = [
   "Everything in Free",
+  "Record any day",
   "AI coach on every take",
+  "AI help with your script",
   "Fillers and pauses marked on your video",
   "3 fixes with 2-minute drills",
   "Full progress charts",
