@@ -302,3 +302,41 @@ export function AlertIcon(props: IconProps) {
     </Icon>
   );
 }
+
+/** Edit, the pencil of the script tools (PrepScript). */
+export function PencilIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M5 19h3.6L18.4 9.2a2 2 0 0 0 0-2.8l-.8-.8a2 2 0 0 0-2.8 0L5 15.4z"></path>
+      <path d="M13.5 7.5l3 3"></path>
+    </Icon>
+  );
+}
+
+/** The AI coach's sparkle: Coach, "Review my script" and a request quoted (PrepScript). */
+export function SparkleIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M10.5 4l1.6 4.4 4.4 1.6-4.4 1.6-1.6 4.4-1.6-4.4L4.5 10l4.4-1.6z"></path>
+      <path d="M18 14.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"></path>
+    </Icon>
+  );
+}
+
+/** Send, the arrow up of the coach's request box (PrepScript). */
+export function SendIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M12 19V5.5M6.5 11L12 5.5 17.5 11"></path>
+    </Icon>
+  );
+}
+
+/** Close of the coach's sheet, a lighter cross than Studio's (PrepScriptCoach). */
+export function DismissIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M6.5 6.5l11 11M17.5 6.5l-11 11"></path>
+    </Icon>
+  );
+}

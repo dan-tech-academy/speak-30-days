@@ -50,6 +50,7 @@ export function Dialog({
   label,
   describedBy,
   center = false,
+  tileClassName,
   children,
 }: DialogName & {
   onClose: () => void;
@@ -58,6 +59,8 @@ export function Dialog({
   /** Id of the line that states the consequence, if there is one. */
   describedBy?: string;
   center?: boolean;
+  /** Classes of the tile besides "confirm-tile", such as the coach sheet's "ps-sheet". */
+  tileClassName?: string;
   children: ReactNode;
 }) {
   const tileRef = useRef<HTMLDivElement>(null);
@@ -140,7 +143,7 @@ export function Dialog({
       aria-label={label}
       aria-describedby={describedBy}
     >
-      <div ref={tileRef} className="confirm-tile">
+      <div ref={tileRef} className={tileClassName ? `confirm-tile ${tileClassName}` : "confirm-tile"}>
         {children}
       </div>
     </div>

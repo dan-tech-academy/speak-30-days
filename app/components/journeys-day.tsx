@@ -1,6 +1,7 @@
 import Link from "./ui/link";
 import type { DayView } from "@/lib/journeys";
 import { formatDateTime, formatDuration, rateUnitLabel, withLabel } from "@/lib/format";
+import { scriptParagraphs } from "@/lib/script-rules";
 import { ChevronLeftIcon } from "./ui/icons";
 import { RevealText } from "./reveal-text";
 import { Fold } from "./ui/fold";
@@ -8,11 +9,6 @@ import { SessionBar } from "./ui/session-bar";
 import { DayTakes, type DayTakeItem } from "./journeys-day-takes";
 import { CleanupDialog, DayCleanupProvider } from "./journeys-day-cleanup";
 import { countLabel, journeyHref, prepHref, takeHref } from "./journeys-text";
-
-/** The paragraphs of a script, separated by blank lines. */
-function paragraphs(script: string): string[] {
-  return script.split(/\n\s*\n/).map((paragraph) => paragraph.trim()).filter(Boolean);
-}
 
 /**
  * DayDetail (phone) and DeskDayDetail (from 900px): the takes of a recorded day, its script and
@@ -42,7 +38,7 @@ export function DayDetailScreen({ view }: { view: DayView }) {
   const back = journeyHref(journey.id);
   const record = prepHref(journey.id, day.day_number);
   const dayLabel = `Day ${day.day_number} of ${journey.days}`;
-  const script = day.script ? paragraphs(day.script) : null;
+  const script = day.script ? scriptParagraphs(day.script) : null;
   const scriptBody = script && (
     <div className="fold-body script">
       {script.map((paragraph, index) => <p key={index}>{paragraph}</p>)}

@@ -1,7 +1,7 @@
 ---
 phase: 5
 title: "Prep from the approved boards"
-status: pending
+status: completed
 priority: P1
 effort: "12h"
 dependencies: [2, 3, 4]
@@ -79,20 +79,47 @@ Prep, on phones and large screens, edits and saves the script, runs the AI coach
 
 ## Todo
 
-- [ ] Proposal marking with tests in five languages and the punctuation, case and paragraph cases
-- [ ] Screen states with error codes and tests
-- [ ] Script card, editor, meter and toolbar with length limits
-- [ ] Coach sheet and card, Free view, zero suggestions
-- [ ] Proposal with Suggested and Current, Apply and Discard
-- [ ] Changed, saved and error states
-- [ ] Record waits; locked-day dialog on Free; midnight opening
-- [ ] Rewrite dialog with takes, sending `base`
-- [ ] Back link by day state
-- [ ] Unsaved work warned about and kept on the device
-- [ ] Writing a script by hand on a day without one
-- [ ] One paragraph rule in Prep, the diff and Day detail
-- [ ] Prep page always Prep; PrepLocked code, styles and imports removed
-- [ ] One style file per board, synced from the canvas
+- [x] Proposal marking with tests in five languages and the punctuation, case and paragraph cases
+- [x] Screen states with error codes and tests
+- [x] Script card, editor, meter and toolbar with length limits
+- [x] Coach sheet and card, Free view, zero suggestions
+- [x] Proposal with Suggested and Current, Apply and Discard
+- [x] Changed, saved and error states
+- [x] Record waits; locked-day dialog on Free; midnight opening
+- [x] Rewrite dialog with takes, sending `base`
+- [x] Back link by day state
+- [x] Unsaved work warned about and kept on the device
+- [x] Writing a script by hand on a day without one
+- [x] One paragraph rule in Prep, the diff and Day detail
+- [x] Prep page always Prep; PrepLocked code, styles and imports removed
+- [x] One style file per board, synced from the canvas
+
+## Outcome
+
+- Prep is one screen for every day: `SessionPrep` on both sizes, with its state in `session-prep-state.ts` and its drawing in `session-prep-script.tsx`, `session-prep-coach.tsx` and `session-prep-dialogs.tsx`. The words no board draws and the back link live in `session-prep-view.ts`, with a test. `SessionPrepLocked`, its two style files and the lock's motion rule in `motion.css` are gone.
+- Styles: the sync script wrote `prep-script.css` and `desk-prep-script.css` and scoped both to their size, since `.ps-edit` differs between them. They replace `prep.css` and `desk-prep.css` (the boards Prep and DeskPrep, which PrepScript and DeskPrepScript supersede; `.dp-side` sits 58px down now, 38px before) and the two PrepLocked files. The canvas still holds Prep and DeskPrep; retiring them there is the owner's call.
+- Choices made where the boards are silent:
+  - The review stays through Discard and a closed sheet, until the script changes.
+  - On a day that opens at midnight the page asks the server again at midnight (`router.refresh()`), since the day opens only once the day before it is recorded; no timer marks it open on the client.
+  - A failed request goes back into the request box when the box is empty, so "Send it again" sends it as it was; words typed there and not sent stay. Enter sends; Shift+Enter starts a new line; the Enter that confirms an input method's word does not send.
+  - Edit and Rewrite wait while the script is rewritten or the coach works; the coach waits while the script is rewritten.
+  - Rewrite is an alert dialog that starts on "Keep it"; the leave question starts on "Keep editing".
+  - The editor takes focus when Edit or "Write my own" opens it; a draft restored on load opens without focus.
+  - Cancelling "Write my own" (or "Use the newer one" when the newer script is empty) on a day without a script asks for one again, as opening the day does.
+  - The coach's bar is an estimate: 20 seconds for a review, 30 for an edit, held at 92% until the answer comes.
+  - The large-screen coach card shows from the start, waiting while the day's first script is written, so the side column does not jump.
+  - A locked Day 1, which the app cannot produce, would read only "Pro opens every day of your journey."
+- Code review (`reports/code-review-prep-screens.md`): one important and eight minor findings. Seven are fixed:
+  - A draft is kept on the device, and leaving asks first, only when it differs from the script it started from. An untouched editor kept an old copy that later offered to save the old script over a newer one.
+  - A retried save that meets its own text counts as saved.
+  - A new script clears the coach's failure notice.
+  - On the phone, the coach's sheet opens again for a review or a failure that arrived after it was closed.
+  - Focus moves to "Your script", or to the coach's heading, when the focused control goes away.
+  - The locked button is named "Locked Record".
+  - The proposal's marks are `ins` and `del`.
+  - A lone skill tile keeps plain corners at both sizes. The phone's rule moved from `app.css` to `adapt/recording.css`.
+- Not changed: the browser's Back drops an open proposal without asking, since proposals are not kept on the device, as planned.
+- `npx tsc --noEmit` passes. `npx vitest run lib/script-diff.test.ts app/components`: 20 files, 207 tests pass. `npm run build` completes.
 
 ## Verification
 

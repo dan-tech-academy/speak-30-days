@@ -35,6 +35,10 @@ const MESSAGES: Record<string, string> = {
   day_not_found: "Practice day not found.",
   script_changed: "This script changed on another device, so it wasn't rewritten. Here's the newer one.",
   script_error: "Couldn't write the script right now. Please retry.",
+  // A review or an edit refused because the script changed: the first and last sentences of the Rewrite's line.
+  script_newer: "This script changed on another device. Here's the newer one.",
+  script_in_progress: "This script is being rewritten. Try again in a moment.",
+  script_save_failed: "Couldn't save the script. Please retry.",
   camera_unavailable: "Couldn't open your microphone or camera. Close other apps using them and reload.",
   recording_unsupported: "This browser can't record. Try the latest Chrome, Edge or Safari.",
   quota_exceeded: "Storage is full. Delete older takes or upgrade to Pro.",

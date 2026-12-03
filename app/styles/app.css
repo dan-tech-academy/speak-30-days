@@ -91,12 +91,6 @@ textarea {
   min-height: 100dvh;
 }
 
-/* A day without a coach note from the day before (day 1, or a day after a take with no analysis)
-   shows the skill tile alone on Prep, with the plain tile corners instead of the pair's. */
-.s30 .pp-pair > .card:only-child {
-  border-radius: 24px;
-}
-
 /* A screen drawn at both sizes renders both markups and the window width shows one of them:
    the phone markup below 900px, the large-screen markup from 900px. The switch has to win over
    any display rule of the kit or of a screen, hence !important. */

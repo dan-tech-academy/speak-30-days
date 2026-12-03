@@ -35,7 +35,7 @@ Decision 2 relaxes one constraint of the contract: a save made from an outdated 
 | 2 | [Each take keeps its script, Rewrite on days with takes](./phase-02-takes-keep-their-script.md) | Completed |
 | 3 | [Who may record a day](./phase-03-who-may-record.md) | Completed |
 | 4 | [Save, review and edit endpoints](./phase-04-script-save-review-edit-api.md) | Completed |
-| 5 | [Prep from the approved boards](./phase-05-prep-screens.md) | Pending |
+| 5 | [Prep from the approved boards](./phase-05-prep-screens.md) | Completed |
 | 6 | [Journey plan, Today on Pro, Pro page and pricing](./phase-06-journey-plan-pro-pricing.md) | Completed |
 | 7 | [Verification, docs and release](./phase-07-verify-docs-release.md) | Pending |
 

@@ -433,8 +433,6 @@
 /* The chosen recording mode springs its icon; the phone's dock rises in under the page. */
 .s30 .seg > .is-on > svg { animation: m-select var(--m-pop) var(--m-spring); }
 .s30 .dock:has(> .seg) { animation: m-sheet var(--m-item) var(--m-out) .25s backwards; }
-/* A day that opens at midnight: the lock's shackle drops shut. */
-.s30 :is(.pl-when, .dpl-when) > svg > path { animation: m-shackle .6s var(--m-spring) .55s backwards; }
 
 /* ───────── 9j. Studio ───────── */
 /* The studio settles in like a camera: the camera fades in, its top controls drop into place, its deck rises
@@ -884,7 +882,6 @@
 @keyframes m-qr { from { opacity: .3; clip-path: inset(0 0 100% 0); } to { opacity: 1; clip-path: inset(0 0 0 0); } }
 @keyframes m-await { 0%, 100% { box-shadow: var(--shadow-1); } 50% { box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 12%, transparent), 0 16px 44px color-mix(in srgb, var(--accent) 26%, transparent); } }
 @keyframes m-para { from { opacity: 0; translate: 0 10px; filter: blur(8px); } }
-@keyframes m-shackle { from { translate: 0 -3.5px; } }
 @keyframes m-drop { from { opacity: 0; translate: 0 -14px; } }
 @keyframes m-said { from { color: #FFFFFF; } }
 @keyframes m-live { 50% { box-shadow: 0 0 28px 2px rgb(255 69 58 / .55); } }

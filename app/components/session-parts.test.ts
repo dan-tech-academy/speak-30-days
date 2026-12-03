@@ -21,6 +21,13 @@ describe("the line for screen readers", () => {
     expect(sessionErrorMessage("recording_unsupported", true)).toBe("This browser can't record. Try the latest Chrome, Edge or Safari.");
   });
 
+  it("has the owner's lines for the script states no board draws", () => {
+    expect(sessionErrorMessage("script_save_failed")).toBe("Couldn't save the script. Please retry.");
+    expect(sessionErrorMessage("script_in_progress")).toBe("This script is being rewritten. Try again in a moment.");
+    expect(sessionErrorMessage("script_changed")).toBe("This script changed on another device, so it wasn't rewritten. Here's the newer one.");
+    expect(sessionErrorMessage("script_newer")).toBe("This script changed on another device. Here's the newer one.");
+  });
+
   it("announces the Pro member's line, and nothing without an error", () => {
     expect(renderToStaticMarkup(React.createElement(SessionAlert, { code: "quota_exceeded", pro: true })))
       .toBe('<p class="sr-only" role="alert">Your storage is full. Delete older takes to save this one.</p>');

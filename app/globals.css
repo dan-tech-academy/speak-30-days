@@ -28,8 +28,7 @@
 @import "./styles/screens/desk-onb-goal.css";
 @import "./styles/screens/desk-onb-ready.css";
 @import "./styles/screens/desk-onb-setup.css";
-@import "./styles/screens/desk-prep-locked.css";
-@import "./styles/screens/desk-prep.css";
+@import "./styles/screens/desk-prep-script.css";
 @import "./styles/screens/desk-pro-error.css";
 @import "./styles/screens/desk-pro.css";
 @import "./styles/screens/desk-review-storage-full-pro.css";
@@ -74,8 +73,7 @@
 @import "./styles/screens/onb-check.css";
 @import "./styles/screens/onb-ready.css";
 @import "./styles/screens/onb-setup.css";
-@import "./styles/screens/prep-locked.css";
-@import "./styles/screens/prep.css";
+@import "./styles/screens/prep-script.css";
 @import "./styles/screens/pricing.css";
 @import "./styles/screens/pro-error.css";
 @import "./styles/screens/pro.css";
