@@ -1,7 +1,7 @@
 import { recordingCreateSchema, isWithinStorageQuota } from "@/lib/schemas";
 import { listApiRecordings } from "@/lib/practice-data";
 import { now } from "@/lib/clock";
-import { appEnv, currentJourney, dayIsAvailable, findJourney, getUserFromRequest, json } from "@/lib/server";
+import { appEnv, currentJourney, findJourney, getUserFromRequest, json, mayRecordDay } from "@/lib/server";
 
 export async function GET(request: Request) {
   const user = await getUserFromRequest(request);
@@ -22,9 +22,10 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Opens an upload for a take. Body: plan_id (the journey; without it, the most recent running journey),
- * day_number, kind, mime_type, size_bytes. 201 { id }; 400 invalid_recording or invalid_day;
- * 403 day_locked; 404 journey_not_found or plan_required; 413 quota_exceeded; 429 too_many_takes when
- * the account opened MAX_TAKES_PER_DAY takes in the last 24 hours.
+ * day_number, kind, mime_type, size_bytes. Pro may record any day of the journey, Free the days the
+ * journey's rhythm has opened. 201 { id }; 400 invalid_recording or invalid_day; 403 day_locked; 404
+ * journey_not_found or plan_required; 413 quota_exceeded; 429 too_many_takes when the account opened
+ * MAX_TAKES_PER_DAY takes in the last 24 hours.
  */
 export async function POST(request: Request) {
   const user = await getUserFromRequest(request);
@@ -35,7 +36,7 @@ export async function POST(request: Request) {
   const journey = parsed.data.plan_id ? await findJourney(user.id, parsed.data.plan_id) : await currentJourney(user.id);
   if (!journey) return json({ error: parsed.data.plan_id ? "journey_not_found" : "plan_required" }, 404);
   if (parsed.data.day_number > journey.days) return json({ error: "invalid_day" }, 400);
-  if (!(await dayIsAvailable(user, journey, parsed.data.day_number))) return json({ error: "day_locked" }, 403);
+  if (!(await mayRecordDay(user, journey, parsed.data.day_number))) return json({ error: "day_locked" }, 403);
   if (!isWithinStorageQuota(user.storage_used_bytes, user.storage_quota_bytes, parsed.data.size_bytes)) {
     return json({ error: "quota_exceeded" }, 413);
   }

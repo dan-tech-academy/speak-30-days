@@ -1,4 +1,4 @@
-import { appEnv, getUserFromRequest, json, todayForUser } from "@/lib/server";
+import { appEnv, findJourney, getUserFromRequest, json, mayRecordDay, todayForUser } from "@/lib/server";
 import { MAX_RECORDING_BYTES } from "@/lib/schemas";
 import { now } from "@/lib/clock";
 
@@ -17,6 +17,11 @@ export async function PUT(request: Request, context: RouteContext) {
   ).bind(id, user.id).first<{ id: string; plan_id: string; day_number: number; r2_key: string; mime_type: string; status: string }>();
   if (!recording) return json({ error: "recording_not_found" }, 404);
   if (recording.status !== "pending") return json({ error: "already_uploaded" }, 409);
+  // Asked again here, not only when the slot was opened: a slot opened on Pro must not record a locked day
+  // after Pro ended. The slot stays pending.
+  const journey = await findJourney(user.id, recording.plan_id);
+  if (!journey) return json({ error: "journey_not_found" }, 404);
+  if (!(await mayRecordDay(user, journey, recording.day_number))) return json({ error: "day_locked" }, 403);
   if (user.storage_used_bytes + contentLength > user.storage_quota_bytes) return json({ error: "quota_exceeded" }, 413);
   if (!request.body) return json({ error: "empty_upload" }, 400);
 

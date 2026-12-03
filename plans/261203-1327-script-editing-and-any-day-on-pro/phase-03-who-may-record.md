@@ -59,13 +59,13 @@ A Pro account records any day of a journey right away, a Free account records th
 
 ## Todo
 
-- [ ] One rule for the open day, `dayStates` midnight on the next day not recorded
-- [ ] `canRecordDay` with tests
-- [ ] `mayRecordDay` in the create route and the upload, `403 day_locked` for Free only
-- [ ] `loadDay` exposes `recordable` and `open_day_number`
-- [ ] Record and Prep pages use `recordable`
-- [ ] Script route writes locked days' scripts, prefetch rule kept
-- [ ] Out-of-order tests for Today, Takes, reminders, uploads and finishing
+- [x] One rule for the open day, `dayStates` midnight on the next day not recorded
+- [x] `canRecordDay` with tests
+- [x] `mayRecordDay` in the create route and the upload, `403 day_locked` for Free only
+- [x] `loadDay` exposes `recordable` and `open_day_number`
+- [x] Record and Prep pages use `recordable`
+- [x] Script route writes locked days' scripts, prefetch rule kept
+- [x] Out-of-order tests for Today, Takes, reminders, uploads and finishing
 
 ## Verification
 

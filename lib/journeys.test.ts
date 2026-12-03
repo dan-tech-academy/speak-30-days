@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 const workerEnv = vi.hoisted(() => ({
   APP_ENV: "development",
@@ -194,6 +194,21 @@ describe("A day", () => {
     expect(view.day.state).toBe("midnight");
     expect(formatCountdown(view.opens_in_ms!)).toBe("5 h 12 min");
   });
+
+  it("lets Pro record a day that has not opened, and Free only the open day and the recorded ones", async () => {
+    const pro = (await loadDay(users.dan, journeyId("dan"), 12))!;
+    expect([pro.day.availability, pro.day.recordable]).toEqual(["locked", true]);
+    const free = (await loadDay(users.free, journeyId("free"), 12))!;
+    expect([free.day.availability, free.day.recordable]).toEqual(["locked", false]);
+    expect((await loadDay(users.free, journeyId("free"), 9))!.day.recordable).toBe(true);
+    expect((await loadDay(users.free, journeyId("free"), 8))!.day.recordable).toBe(true);
+  });
+
+  it("names the day to record today, and none once a new day was recorded today", async () => {
+    expect((await loadDay(users.dan, journeyId("dan"), 12))!.open_day_number).toBe(9);
+    expect((await loadDay(users.free, journeyId("free"), 12))!.open_day_number).toBe(9);
+    expect((await loadDay(users["dan-after"], journeyId("dan-after"), 10))!.open_day_number).toBeNull();
+  });
 });
 
 describe("A take", () => {
@@ -351,5 +366,52 @@ describe("A take's GIF preview", () => {
       setPreview(dayEight, null);
       setPreview(ends.first_take!.take_id, null);
     }
+  });
+});
+
+describe("A journey recorded out of order on Pro", () => {
+  const SUNDAY = "2026-11-29T18:48:00+07:00";
+  const AHEAD = takeId("dan", 12, 1);
+  let seeded: { db: SqliteD1; binding: unknown };
+
+  // Dan records Day 12 ahead on Monday evening, with Day 9 still to record.
+  beforeAll(() => {
+    seeded = { db, binding: workerEnv.DB };
+    db = new SqliteD1().migrate({ seed: true });
+    workerEnv.DB = db.binding();
+    const monday = Date.parse("2026-11-30T19:30:00+07:00");
+    db.sqlite.prepare("UPDATE plan_days SET completed_at = ?, completed_local_date = '2026-11-30' WHERE plan_id = ? AND day_number = 12")
+      .run(monday, journeyId("dan"));
+    db.sqlite.prepare(
+      `INSERT INTO recordings (id, user_id, plan_id, day_number, kind, mime_type, r2_key, status, created_at)
+       VALUES (?, 'dev-dan', ?, 12, 'video', 'video/webm', ?, 'ready', ?)`,
+    ).run(AHEAD, journeyId("dan"), `users/dev-dan/recordings/${AHEAD}.webm`, monday);
+  });
+
+  afterAll(() => {
+    db = seeded.db;
+    workerEnv.DB = seeded.binding;
+    workerEnv.DEV_NOW = SUNDAY;
+  });
+
+  const explain = async () => (await loadToday(users.dan)).journeys.find((journey) => journey.id === journeyId("dan"));
+
+  it("shows Monday as recorded today, with Day 9 opening at midnight", async () => {
+    workerEnv.DEV_NOW = "2026-11-30T21:00:00+07:00";
+    expect(await explain()).toMatchObject({ state: "done", day_number: 12, take_id: AHEAD, next_day_number: 9 });
+    expect((await loadTakes(users.dan, journeyId("dan")))!.open_day).toBeNull();
+    const nine = (await loadDay(users.dan, journeyId("dan"), 9))!;
+    expect([nine.day.state, nine.day.recordable, nine.open_day_number]).toEqual(["midnight", true, null]);
+  });
+
+  it("opens Day 9 on Tuesday, with Day 10 at midnight and Day 13 still ahead", async () => {
+    workerEnv.DEV_NOW = "2026-12-01T18:48:00+07:00";
+    expect(await explain()).toMatchObject({ state: "waiting", day_number: 9 });
+    expect((await loadTakes(users.dan, journeyId("dan")))!.open_day).toBe(9);
+    const plan = (await loadJourney(users.dan, journeyId("dan")))!;
+    expect(plan.weeks[1].days.map((day) => day.state)).toEqual(["done", "today", "midnight", "locked", "done", "locked", "locked"]);
+    const thirteen = (await loadDay(users.dan, journeyId("dan"), 13))!;
+    expect([thirteen.day.state, thirteen.day.availability, thirteen.day.recordable, thirteen.open_day_number])
+      .toEqual(["locked", "locked", true, 9]);
   });
 });

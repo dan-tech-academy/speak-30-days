@@ -9,9 +9,10 @@ export type ScriptRequestDecision =
   | { action: "reject"; error: "day_locked"; status: 403 };
 
 /**
- * Decides what a script request may do. Prefetch may write the next day's script ahead of time,
- * but only once the day before it is completed, so locked days far ahead are never generated. A Rewrite
- * may replace a script that has takes: they keep the text they were recorded with (`keepTakeScripts`).
+ * Decides what a script request may do. Any day someone opens gets its script, open or not: Pro records any
+ * day and Free can read ahead. A prefetch writes ahead only the day that opens next, a day whose day before is
+ * recorded, so days far ahead are never written before anyone opens them. A Rewrite may replace a script that
+ * has takes: they keep the text they were recorded with (`keepTakeScripts`).
  */
 export function decideScriptRequest({
   availability,
@@ -26,8 +27,7 @@ export function decideScriptRequest({
   regenerate: boolean;
   prefetch: boolean;
 }): ScriptRequestDecision {
-  const upcoming = availability === "locked" && previousCompleted;
-  if (availability === "locked" && !(prefetch && upcoming && !regenerate)) return { action: "reject", error: "day_locked", status: 403 };
+  if (prefetch && availability === "locked" && !previousCompleted) return { action: "reject", error: "day_locked", status: 403 };
   if (hasScript && !regenerate) return { action: "return_existing" };
   return { action: "generate" };
 }

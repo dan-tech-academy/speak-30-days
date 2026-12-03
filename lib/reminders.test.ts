@@ -19,6 +19,19 @@ function journey(overrides: Partial<ReminderJourney> = {}, recorded: string[] = 
   };
 }
 
+/** A journey with only these days recorded, by day number, as when Pro records days ahead. */
+function recordedOn(dates: Record<number, string>): ReminderJourney {
+  const base = journey();
+  return { ...base, day_rows: base.day_rows.map((day) => ({ ...day, completed_local_date: dates[day.day_number] ?? null })) };
+}
+
+/** Days 1 to 8 recorded on the eight dates before `last`, then `extra` days on their own dates. */
+function eightThen(last: string, extra: Record<number, string>): ReminderJourney {
+  const dates: Record<number, string> = {};
+  for (let day = 1; day <= 8; day += 1) dates[day] = new Date(Date.parse(`${last}T00:00:00Z`) - (9 - day) * 86_400_000).toISOString().slice(0, 10);
+  return recordedOn({ ...dates, ...extra });
+}
+
 function candidate(overrides: Partial<ReminderCandidate> = {}): ReminderCandidate {
   return {
     timezone: "UTC",
@@ -85,6 +98,23 @@ describe("reminderDecision", () => {
       local_date: "2025-02-01",
       waiting: [{ journey_id: "journey-2", name: "Pitch my side project", day_number: 2, day_title: "Practice 2" }],
     });
+  });
+
+  it("does not send on the date a day was recorded ahead", () => {
+    const decision = reminderDecision(candidate({ journeys: [eightThen("2025-02-01", { 12: "2025-02-01" })] }), now);
+    expect(decision).toEqual({ send: false });
+  });
+
+  it("names the first day not yet recorded the date after a day was recorded ahead", () => {
+    const twelveAhead = eightThen("2025-01-31", { 12: "2025-01-31" });
+    const tenAhead = eightThen("2025-01-31", { 10: "2025-01-31" });
+    for (const ahead of [twelveAhead, tenAhead]) {
+      expect(reminderDecision(candidate({ journeys: [ahead] }), now)).toEqual({
+        send: true,
+        local_date: "2025-02-01",
+        waiting: [{ journey_id: "journey-1", name: "Explain code on camera", day_number: 9, day_title: "Practice 9" }],
+      });
+    }
   });
 
   it("reminds about a day that was missed for several dates", () => {

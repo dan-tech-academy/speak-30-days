@@ -6,7 +6,7 @@
  */
 import { now } from "./clock";
 import { appEnv, findJourney, freeAiUsage, type AppUser, type JourneyRecord } from "./server";
-import { dateInTimezone, dayStates, getDayAvailability, type Availability, type DayState } from "./progress";
+import { canRecordDay, dateInTimezone, dayStates, getDayAvailability, type Availability, type DayState } from "./progress";
 import { canStartJourney, isPro, proSource, proUntil } from "./entitlements";
 import { msUntilLocalMidnight } from "./format";
 import { baseLanguage, countSpokenUnits, usesCharacterUnits } from "./speaking-rate";
@@ -460,7 +460,10 @@ export type DayView = {
     week_number: number;
     week_title: string;
     state: DayState;
+    /** The journey's rhythm, the same for every plan: "locked" means the day has not opened yet. */
     availability: Availability;
+    /** A take may be recorded for the day now: any day on Pro, the open and recorded days on Free. */
+    recordable: boolean;
     script: string | null;
     /** "210 words": words, syllables for Vietnamese, characters for Chinese, Japanese, Korean and Thai. */
     script_units: number;
@@ -473,6 +476,8 @@ export type DayView = {
   /** Until the next local midnight, for a day that opens then. */
   opens_in_ms: number | null;
   is_pro: boolean;
+  /** The journey's day to record today ("Record Day 9"); null when none is open, as once a new day was recorded today. */
+  open_day_number: number | null;
   /** Clean-up of a take (Pro) is possible on this deployment. */
   media_available: boolean;
 };
@@ -490,7 +495,11 @@ export async function loadDay(user: AppUser, planId: string, dayNumber: number):
   if (!day) return null;
   const at = now();
   const today = dateInTimezone(at, user.timezone);
-  const state = dayStates(journey.start_date, days, today, journey.days)[dayNumber - 1] ?? "locked";
+  const states = dayStates(journey.start_date, days, today, journey.days);
+  const state = states[dayNumber - 1] ?? "locked";
+  const availability = getDayAvailability(dayNumber, journey.start_date, days, today, journey.days);
+  const pro = isPro(user, at.getTime());
+  const open = states.indexOf("today");
   const yesterday = [...takes].reverse()
     .find((take) => take.day_number === dayNumber - 1 && take.feedback_status === "ready" && coachNote(take.feedback_json));
   return {
@@ -503,7 +512,8 @@ export async function loadDay(user: AppUser, planId: string, dayNumber: number):
       week_number: day.week_number,
       week_title: day.week_title,
       state,
-      availability: getDayAvailability(dayNumber, journey.start_date, days, today, journey.days),
+      availability,
+      recordable: canRecordDay(availability, pro),
       script: day.script,
       script_units: day.script ? countSpokenUnits(day.script, journey.language) : 0,
       script_unit: unitOf(journey.language),
@@ -527,7 +537,8 @@ export async function loadDay(user: AppUser, planId: string, dayNumber: number):
       };
     }),
     opens_in_ms: state === "midnight" ? msUntilLocalMidnight(user.timezone, at) : null,
-    is_pro: isPro(user, at.getTime()),
+    is_pro: pro,
+    open_day_number: open >= 0 ? open + 1 : null,
     media_available: mediaAvailable(),
   };
 }

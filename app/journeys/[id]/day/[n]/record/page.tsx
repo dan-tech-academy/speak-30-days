@@ -19,8 +19,8 @@ export default async function RecordPage({
   const dayNumber = Number(n);
   const view = await loadDay(user, id, dayNumber);
   if (!view) notFound();
-  // A day that has not opened cannot be recorded; its Prep shows when it opens (PrepLocked).
-  if (view.day.availability === "locked") redirect(`/journeys/${id}/day/${view.day.day_number}/prep`);
+  // On Free, a day that has not opened cannot be recorded; its Prep says when it opens. Pro records any day.
+  if (!view.day.recordable) redirect(`/journeys/${id}/day/${view.day.day_number}/prep`);
   return (
     <Recorder
       key={`${id}-${dayNumber}-${kind}`}

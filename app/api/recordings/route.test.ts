@@ -12,14 +12,17 @@ const NOW = Date.parse("2026-11-29T18:48:00+07:00");
 const HOUR = 60 * 60 * 1000;
 let db: SqliteD1;
 
-function openTake(session = "dev-session-dan") {
+function openTake({ session = "dev-session-dan", plan = "dev-dan-explain", day = 9 } = {}) {
   const request = new Request("http://localhost/api/recordings", {
     method: "POST",
     headers: { cookie: `s30_session=${session}`, "content-type": "application/json" },
-    body: JSON.stringify({ plan_id: "dev-dan-explain", day_number: 9, kind: "video", mime_type: "video/webm", size_bytes: 4096 }),
+    body: JSON.stringify({ plan_id: plan, day_number: day, kind: "video", mime_type: "video/webm", size_bytes: 4096 }),
   });
   return POST(request);
 }
+
+const free = { session: "dev-session-free", plan: "dev-free-explain" };
+const proUntil = (until: number) => db.sqlite.prepare("UPDATE users SET polar_pro_until = ? WHERE id = 'dev-dan'").run(until);
 
 /** Adds takes Dan opened at the given time, as pending slots. */
 function addTakes(count: number, createdAt: number) {
@@ -36,6 +39,7 @@ const takesSince = (since: number) =>
 beforeEach(() => {
   db = new SqliteD1().migrate({ seed: true });
   workerEnv.DB = db.binding();
+  workerEnv.DEV_NOW = "2026-11-29T18:48:00+07:00";
 });
 
 describe("opening a take", () => {
@@ -58,5 +62,39 @@ describe("opening a take", () => {
     addTakes(300, NOW - 25 * HOUR);
     const answer = await openTake();
     expect(answer.status).toBe(201);
+  });
+});
+
+describe("who may open a take", () => {
+  it("lets Pro open a take for a day that has not opened", async () => {
+    expect((await openTake({ day: 12 })).status).toBe(201);
+  });
+
+  it("keeps Free to the open day", async () => {
+    const locked = await openTake({ ...free, day: 12 });
+    expect(locked.status).toBe(403);
+    expect(await locked.json()).toEqual({ error: "day_locked" });
+    expect((await openTake({ ...free, day: 9 })).status).toBe(201);
+  });
+
+  it("asks the server's clock whether Pro has ended", async () => {
+    proUntil(NOW + HOUR);
+    expect((await openTake({ day: 12 })).status).toBe(201);
+    proUntil(NOW - 24 * HOUR);
+    const locked = await openTake({ day: 12 });
+    expect(locked.status).toBe(403);
+    expect(await locked.json()).toEqual({ error: "day_locked" });
+    expect((await openTake({ day: 9 })).status).toBe(201);
+  });
+
+  it("does not open the day after one recorded ahead once Pro ended", async () => {
+    // Day 12 was recorded ahead on Sunday; Pro ended, and it is Monday.
+    db.sqlite.prepare("UPDATE plan_days SET completed_at = ?, completed_local_date = '2026-11-29' WHERE plan_id = 'dev-dan-explain' AND day_number = 12").run(NOW);
+    proUntil(NOW);
+    workerEnv.DEV_NOW = "2026-11-30T18:48:00+07:00";
+    const locked = await openTake({ day: 13 });
+    expect(locked.status).toBe(403);
+    expect(await locked.json()).toEqual({ error: "day_locked" });
+    expect((await openTake({ day: 9 })).status).toBe(201);
   });
 });

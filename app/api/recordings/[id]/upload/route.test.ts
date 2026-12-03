@@ -87,3 +87,51 @@ describe("saving a take that is tried again", () => {
     expect(bucket.sizes.has(KEY)).toBe(false);
   });
 });
+
+describe("who may record a take's day when it is uploaded", () => {
+  /** Opens a pending slot directly, as `POST /api/recordings` did while the account could record the day. */
+  const openSlot = (id: string, userId: string, planId: string, dayNumber: number) => db.sqlite.prepare(
+    `INSERT INTO recordings (id, user_id, plan_id, day_number, kind, mime_type, r2_key, status, created_at)
+     VALUES (?, ?, ?, ?, 'video', 'video/webm', ?, 'pending', 1)`,
+  ).run(id, userId, planId, dayNumber, `users/${userId}/recordings/${id}.webm`);
+  const upload = (id: string, session = "dev-session-dan") => PUT(new Request(`http://localhost/api/recordings/${id}/upload?duration_ms=88000`, {
+    method: "PUT",
+    headers: { cookie: `s30_session=${session}`, "content-length": "4", "content-type": "video/webm" },
+    body: new Uint8Array([1, 2, 3, 4]),
+  }), { params: Promise.resolve({ id }) });
+  const recordedOn = (planId: string, dayNumber: number) => (db.sqlite.prepare(
+    "SELECT completed_local_date AS date FROM plan_days WHERE plan_id = ? AND day_number = ?",
+  ).get(planId, dayNumber) as { date: string | null }).date;
+
+  beforeEach(() => {
+    bucket.hold = false;
+  });
+
+  it("refuses a slot opened on Pro for a day that has not opened once Pro ended, and keeps it pending", async () => {
+    openSlot("take-ahead", "dev-dan", "dev-dan-explain", 12);
+    db.sqlite.prepare("UPDATE users SET polar_pro_until = ? WHERE id = 'dev-dan'").run(Date.parse("2026-11-28T18:48:00+07:00"));
+    const before = usedBytes();
+
+    const answer = await upload("take-ahead");
+
+    expect(answer.status).toBe(403);
+    expect(await answer.json()).toEqual({ error: "day_locked" });
+    expect(db.sqlite.prepare("SELECT status FROM recordings WHERE id = 'take-ahead'").get()).toEqual({ status: "pending" });
+    expect(recordedOn("dev-dan-explain", 12)).toBeNull();
+    expect(bucket.sizes.size).toBe(0);
+    expect(usedBytes()).toBe(before);
+  });
+
+  it("records the open day for Free", async () => {
+    openSlot("take-free", "dev-free", "dev-free-explain", 9);
+    expect((await upload("take-free", "dev-session-free")).status).toBe(200);
+    expect(recordedOn("dev-free-explain", 9)).toBe("2026-11-29");
+  });
+
+  it("finishes the journey with its last day left to record, even when that is not the last day number", async () => {
+    db.sqlite.prepare("UPDATE plan_days SET completed_at = 1, completed_local_date = '2026-11-28' WHERE plan_id = 'dev-dan-explain' AND day_number > 9").run();
+    expect((await upload(TAKE)).status).toBe(200);
+    expect(recordedOn("dev-dan-explain", 9)).toBe("2026-11-29");
+    expect(db.sqlite.prepare("SELECT status FROM plans WHERE id = 'dev-dan-explain'").get()).toEqual({ status: "finished" });
+  });
+});

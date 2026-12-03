@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, dateInTimezone, dayStates, getDayAvailability, type Completion } from "./progress";
+import { addDays, canRecordDay, dateInTimezone, dayStates, getDayAvailability, type Completion } from "./progress";
 import { isWithinStorageQuota, journeyOutlineSchema, personaSchema, recordingCreateSchema } from "./schemas";
 import { scriptLengthHint } from "./prompts";
 
@@ -99,6 +99,49 @@ describe("day states of a journey's plan", () => {
     expect(states[3]).toBe("today");
     expect(states[4]).toBe("midnight");
     expect(states).toHaveLength(60);
+  });
+});
+
+describe("days recorded out of order on Pro", () => {
+  // Days 1 to 8 recorded from Saturday 21 November to Saturday 28 November, then Day 12 ahead on Monday.
+  const START = "2026-11-21";
+  const MONDAY = "2026-11-30";
+  const TUESDAY = "2026-12-01";
+  const WEDNESDAY = "2026-12-02";
+  const ahead: Completion[] = [...recordedFrom(START, 8), { day_number: 12, completed_local_date: MONDAY }];
+
+  it("counts a day recorded ahead as that date's practice", () => {
+    expect(getDayAvailability(9, START, ahead, MONDAY, 30)).toBe("locked");
+    expect(getDayAvailability(12, START, ahead, MONDAY, 30)).toBe("completed");
+    expect(getDayAvailability(13, START, ahead, MONDAY, 30)).toBe("locked");
+    expect(dayStates(START, ahead, MONDAY, 30).slice(8, 13)).toEqual(["midnight", "locked", "locked", "done", "locked"]);
+  });
+
+  it("opens the first day not yet recorded the date after, not the day after the one recorded ahead", () => {
+    expect(getDayAvailability(9, START, ahead, TUESDAY, 30)).toBe("available");
+    expect(getDayAvailability(13, START, ahead, TUESDAY, 30)).toBe("locked");
+    expect(dayStates(START, ahead, TUESDAY, 30).slice(8, 13)).toEqual(["today", "midnight", "locked", "done", "locked"]);
+  });
+
+  it("goes on in order once the missed day is recorded", () => {
+    const caughtUp = [...ahead, { day_number: 9, completed_local_date: TUESDAY }];
+    expect(getDayAvailability(10, START, caughtUp, TUESDAY, 30)).toBe("locked");
+    expect(getDayAvailability(10, START, caughtUp, WEDNESDAY, 30)).toBe("available");
+    expect(getDayAvailability(13, START, caughtUp, WEDNESDAY, 30)).toBe("locked");
+  });
+
+  it("puts midnight on the next day not yet recorded, past a day recorded ahead", () => {
+    const tenAhead = [...recordedFrom(START, 8), { day_number: 10, completed_local_date: MONDAY }];
+    expect(dayStates(START, tenAhead, TUESDAY, 30).slice(8, 12)).toEqual(["today", "done", "midnight", "locked"]);
+  });
+});
+
+describe("who may record a day", () => {
+  it("lets Pro record any day, and Free the open day and the recorded ones", () => {
+    for (const availability of ["locked", "available", "completed"] as const) expect(canRecordDay(availability, true)).toBe(true);
+    expect(canRecordDay("available", false)).toBe(true);
+    expect(canRecordDay("completed", false)).toBe(true);
+    expect(canRecordDay("locked", false)).toBe(false);
   });
 });
 

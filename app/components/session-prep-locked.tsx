@@ -20,7 +20,7 @@ export function SessionPrepLocked({
   /** The journey's length ("Day 10 of 30"). */
   days: number;
   title: string;
-  /** The day before, the one to record now ("Record Day 9"). */
+  /** The day to record now ("Record Day 9"): today's day, or the day before once a new day was recorded today. */
   openDayNumber: number;
 }) {
   const dayLabel = `Day ${dayNumber} of ${days}`;

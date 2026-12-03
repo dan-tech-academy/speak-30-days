@@ -2,7 +2,7 @@ import { env } from "cloudflare:workers";
 import { cookies } from "next/headers";
 import { cache } from "react";
 import { redirect } from "next/navigation";
-import { dateInTimezone, getDayAvailability } from "./progress";
+import { canRecordDay, dateInTimezone, getDayAvailability } from "./progress";
 import { isPro } from "./entitlements";
 import { now } from "./clock";
 import { FREE_QUOTA_BYTES, PRO_QUOTA_BYTES } from "./billing/plans";
@@ -179,12 +179,16 @@ export async function currentJourney(userId: string): Promise<JourneyRecord | nu
   ).bind(userId).first<JourneyRecord>();
 }
 
-/** Whether a take may be recorded for this day of the user's journey now. */
-export async function dayIsAvailable(user: AppUser, journey: Pick<JourneyRecord, "id" | "start_date" | "days">, dayNumber: number): Promise<boolean> {
+/**
+ * Whether the user may record a take for this day of their journey now: any day on Pro, the days the
+ * journey's rhythm has opened on Free. The server asks when a take is opened and again when it is uploaded.
+ */
+export async function mayRecordDay(user: AppUser, journey: Pick<JourneyRecord, "id" | "start_date" | "days">, dayNumber: number): Promise<boolean> {
   const days = await appEnv().DB.prepare(
     "SELECT day_number, completed_local_date FROM plan_days WHERE plan_id = ?",
   ).bind(journey.id).all<{ day_number: number; completed_local_date: string | null }>();
-  return getDayAvailability(dayNumber, journey.start_date, days.results, todayForUser(user), journey.days) !== "locked";
+  const availability = getDayAvailability(dayNumber, journey.start_date, days.results, todayForUser(user), journey.days);
+  return canRecordDay(availability, isPro(user, now().getTime()));
 }
 
 export function extensionForMime(mime: string): string {

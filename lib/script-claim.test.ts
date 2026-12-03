@@ -17,12 +17,18 @@ describe("decideScriptRequest", () => {
     expect(decideScriptRequest({ ...base, availability: "locked", prefetch: true })).toEqual({ action: "generate" });
   });
 
-  it("never generates days further ahead or without prefetch", () => {
+  it("never prefetches a day further ahead than the one that opens next", () => {
     expect(decideScriptRequest({ ...base, availability: "locked", previousCompleted: false, prefetch: true }))
       .toEqual({ action: "reject", error: "day_locked", status: 403 });
-    expect(decideScriptRequest({ ...base, availability: "locked" })).toEqual({ action: "reject", error: "day_locked", status: 403 });
-    expect(decideScriptRequest({ ...base, availability: "locked", prefetch: true, regenerate: true }))
+    expect(decideScriptRequest({ ...base, availability: "locked", previousCompleted: false, hasScript: true, prefetch: true }))
       .toEqual({ action: "reject", error: "day_locked", status: 403 });
+  });
+
+  it("writes, returns and rewrites the script of a locked day someone opened", () => {
+    const opened = { ...base, availability: "locked" as const, previousCompleted: false };
+    expect(decideScriptRequest(opened)).toEqual({ action: "generate" });
+    expect(decideScriptRequest({ ...opened, hasScript: true })).toEqual({ action: "return_existing" });
+    expect(decideScriptRequest({ ...opened, hasScript: true, regenerate: true })).toEqual({ action: "generate" });
   });
 
   it("rewrites an existing script on request, on a day with takes too", () => {

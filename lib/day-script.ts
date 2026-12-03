@@ -34,10 +34,11 @@ export function keepTakeScripts(db: D1Database, planId: string, dayNumber: numbe
 
 /**
  * Writes, returns or rewrites the script of one day of the user's journey (the caller has checked that
- * the journey is theirs). Query `regenerate=1` rewrites it, with body `{ base }`, the script the page shows:
- * the new script lands only while the stored one is still `base`, and the day's takes keep the text they
- * were recorded with. `prefetch=1` may write the next day ahead once the day before it is recorded. A claim
- * on the day makes concurrent requests wait for one generation instead of paying twice.
+ * the journey is theirs); any day someone opens gets its script, open or not. Query `regenerate=1` rewrites
+ * it, with body `{ base }`, the script the page shows: the new script lands only while the stored one is
+ * still `base`, and the day's takes keep the text they were recorded with. `prefetch=1` writes ahead only the
+ * day that opens next, once the day before it is recorded. A claim on the day makes concurrent requests wait
+ * for one generation instead of paying twice.
  */
 export async function writeDayScript(request: Request, user: AppUser, journey: JourneyRecord, dayNumber: number): Promise<Response> {
   if (!Number.isInteger(dayNumber) || dayNumber < 1 || dayNumber > journey.days) return json({ error: "invalid_day" }, 400);
