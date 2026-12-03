@@ -20,7 +20,7 @@ import { sessionErrorMessage } from "./session-parts";
 import { useHeightGlide } from "./use-height-glide";
 import { CoachCard, CoachSheet, type CoachActions } from "./session-prep-coach";
 import { LockedDayDialog, RewriteDialog } from "./session-prep-dialogs";
-import { clearDraft, deviceStorage, draftHasChanges, draftKey, keepDraft, openingCard, readDraft } from "./session-prep-draft";
+import { clearKept, deviceStorage, draftKey, keepOnDevice, keptOf, openingCard, readKept } from "./session-prep-draft";
 import {
   LengthMeter, MarkedText, PrepNotice, RequestQuote, SavedToast, ScriptChips, ScriptEditor, ScriptFailed,
   ScriptPlaceholder, ScriptText, ScriptTools, VersionSwitch, scriptLength, type Layout,
@@ -129,9 +129,8 @@ export function SessionPrep({
   const card = state.card;
   const dock = dockOf(card);
   const coachBusy = state.coach.status === "reviewing" || state.coach.status === "working";
-  // A draft with changes of its own, or a proposal: what leaving would lose.
-  const changedDraft = card.view === "editing" && draftHasChanges(card.draft, card.base);
-  const unsaved = card.view === "proposal" || changedDraft;
+  // A draft with changes of its own, or a proposal: kept on this device, yet not saved, so leaving asks first.
+  const unsaved = keptOf(card, state.script) !== null;
 
   useEffect(() => {
     try {
@@ -150,29 +149,31 @@ export function SessionPrep({
     else dispatch({ type: "writeFailed", code: reply.error ?? "script_error", script: reply.script });
   }, [scriptUrl]);
 
-  // A draft kept on this device opens the editor again; otherwise a day without a script asks for one, once.
+  // A draft or a proposal kept on this device opens again; otherwise a day without a script asks for one, once.
   useEffect(() => {
     if (startedRef.current) return;
     startedRef.current = true;
     const storage = deviceStorage();
-    const kept = readDraft(storage, draftAt);
+    const kept = readKept(storage, draftAt);
     const opening = openingCard(initialScript, kept);
     if (opening.view !== "reading") {
       dispatch({ type: "restore", card: opening });
       return;
     }
-    if (kept) clearDraft(storage, draftAt);
+    if (kept) clearKept(storage, draftAt);
     if (initialScript === null) void writeScript(null);
   }, [draftAt, initialScript, writeScript]);
 
-  // The draft is kept on this device while the editor holds changes, and dropped once they are undone, saved,
-  // cancelled or replaced by the newer script. Proposals are not kept.
+  // What the card holds stays on this device, so leaving by any way, the browser's Back included, loses
+  // nothing: a draft while it has changes, a proposal until it is applied or discarded. It is dropped once the
+  // changes are undone, saved or cancelled, the proposal discarded, or the newer script taken.
   useEffect(() => {
     const storage = deviceStorage();
-    if (card.view === "editing" && changedDraft) keepDraft(storage, draftAt, { draft: card.draft, base: card.base });
-    else if (viewRef.current === "editing") clearDraft(storage, draftAt);
+    const kept = keptOf(card, state.script);
+    if (kept) keepOnDevice(storage, draftAt, kept);
+    else if (viewRef.current !== "reading") clearKept(storage, draftAt);
     viewRef.current = card.view;
-  }, [card, changedDraft, draftAt]);
+  }, [card, state.script, draftAt]);
 
   // When the control that held focus goes with what it belonged to (Save once saved, a request once the coach
   // works, Apply once applied, the Rewrite dialog's button), focus moves to a heading rather than the page's top:

@@ -8,6 +8,7 @@ import { SignOutIcon } from "./ui/icons";
 import { Switch } from "./ui/switch";
 import { openPolarPortal } from "./pro-billing";
 import { PRO_AFTER_PORTAL_FAILURE } from "./pro-view";
+import { clearAllKept, deviceStorage } from "./session-prep-draft";
 
 // The line above "Sign out" when the session could not be ended; the no-break space keeps "Please retry." on one line.
 const NOT_SIGNED_OUT = "Couldn’t sign out. Please retry.";
@@ -83,6 +84,8 @@ export function MeSignOut({ className }: { className: string }) {
     try {
       const response = await fetch("/api/auth/logout", { method: "POST" });
       if (!response.ok) throw new Error(`The sign-out route answered ${response.status}`);
+      // Drafts and proposals kept for Prep stay only while signed in, so a shared device keeps no script.
+      clearAllKept(deviceStorage());
       window.location.assign("/");
     } catch (error) {
       // Leaving the page would look like a sign-out while the session is still open.
