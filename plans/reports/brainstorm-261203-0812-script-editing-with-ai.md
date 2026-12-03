@@ -1,11 +1,17 @@
-# Brainstorm: editing a day's script, with AI review and AI edits
+# Brainstorm: editing a day's script with AI, and practising any day on Pro
 
-Date: 2026-12-03 · Status: direction accepted by the owner (four answers, 2026-12-03) · Next: plan, then build
+Date: 2026-12-03 · Status: direction accepted by the owner (four answers and one added requirement, 2026-12-03) · Next: boards, plan, then build
 
 ## Request
 
 "tính năng cho phép chỉnh sửa script của từng ngày (Có sử dụng AI để nhận feedback, và chỉnh sửa theo yêu cầu)":
 a feature to edit each day's script, using AI to get feedback on it and to change it on request.
+
+Added the same day: "Anh muốn thêm 1 yêu cầu nhỏ. Đó là các ngày bị lock, nếu mua pro thì có thể practice ngay
+luôn, không phải đợi. Còn chưa mua pro thì click vào sẽ hiện ra dialog kêu gọi mua để practice tất cả." and
+"Đương nhiên là có thể sửa script cho tất cả, ý anh nói đến việc quay shot.": on Pro, a locked day can be
+practised right away without waiting; on Free, a dialog invites the person to buy Pro to practise every day. Every
+day's script can be edited; the lock is only about recording takes.
 
 ## What the app does today (evidence)
 
@@ -24,6 +30,17 @@ a feature to edit each day's script, using AI to get feedback on it and to chang
   `runStructured` with JSON-schema output, effort `high`, server-side fallbacks and a `claude_usage` log line
   per task (`lib/claude.ts`). Pro gating elsewhere uses `isPro(user)` and `402 pro_required`.
 - Day detail shows the script read-only and links to Prep for another take (`app/components/journeys-day.tsx`).
+- Day 1 opens on the journey's start date, and day N opens the day after day N-1 is recorded, for Free and Pro
+  alike (`getDayAvailability`, `lib/progress.ts:35`). A locked day has no script: the script route refuses it with
+  `403 day_locked`, except the prefetch of the next day once the day before is recorded (`lib/script-claim.ts`).
+- The day that opens at midnight shows PrepLocked, "Opens at midnight." with a button to the open day
+  (`app/components/session-prep-locked.tsx`); days further ahead send the person back to the journey
+  (`app/journeys/[id]/day/[n]/prep/page.tsx`), and the plan draws them as plain locked cells
+  (`app/components/journeys-plan.tsx:33`).
+- A take on a locked day is refused when it is created (`dayIsAvailable`, `app/api/recordings/route.ts`). A journey
+  finishes only when every day is recorded (`app/api/recordings/[id]/upload/route.ts:70`), so the order in which
+  days are recorded does not affect finishing. Reminders name the first open day not yet recorded
+  (`lib/reminders.ts:45`).
 
 ## Owner decisions (2026-12-03)
 
@@ -33,6 +50,9 @@ a feature to edit each day's script, using AI to get feedback on it and to chang
 3. The AI works as a review (a summary and up to three suggestions, each with Apply) plus a request box with
    quick requests. Each AI change is a proposal: Apply saves it, Discard drops it. No chat.
 4. The new Prep states are drawn as boards on the design canvas and approved before any code.
+5. Locked days: Pro records any day right away. On Free, trying to record a day that is not open yet brings up a
+   dialog inviting the person to buy Pro to practise every day. Every day's script, locked or not, can be opened
+   and edited by everyone: the lock only concerns recording takes.
 
 ## Contract
 
@@ -44,9 +64,13 @@ a proposal with the changed words marked and its new length, and nothing is save
 keeps the script it was recorded with, so its feedback and "on script" figure stay right after the script
 changes. Rewrite stays available to everyone, also on a day with takes.
 
+Locked days stop blocking Pro: a Pro account opens and records any day of a journey right away. A Free account
+opens any day, reads and edits its script, and when it tries to record a day that is not open yet, a dialog
+invites it to Pro to practise every day now; for Free the day still opens as it does today.
+
 ### Constraints
 
-- Boards first: phone and desk boards for every new Prep state, approved by the owner, before the screen changes.
+- Boards first: phone and desk boards for every new state, approved by the owner, before the screens change.
 - The owner's design rules hold: one typeface, no borders or hairlines, no eyebrows, no over-explaining, no dot
   separators, English-only interface, 44px touch targets, 4.5:1 contrast, motion from the existing kit with
   reduced motion respected.
@@ -57,6 +81,11 @@ changes. Rewrite stays available to everyone, also on a day with takes.
 - The AI never invents facts: it uses the persona, the current script and the person's request only.
 - AI review and edits answer `402 pro_required` to Free before any AI work, count against the existing 40 calls a
   day, and log `claude_usage` under their own task names.
+- The server decides who may record a day: a take on a day that is not open yet is accepted for Pro and refused
+  for Free (`403 day_locked`), so the dialog is only the friendly path. The script route writes a locked day's
+  script for anyone who opens that day; the next-day prefetch stays as it is.
+- On Free, the opening rule stays as it is; on every plan, a journey still finishes only when every day is
+  recorded, in any order.
 - Model and effort: the existing `runStructured` path and model setting (`ANTHROPIC_MODEL`, default
   `claude-opus-5-5`) with fallbacks. Effort becomes a per-task setting: script writing stays `high`; review and
   edits start at `medium` and keep it only if a small measured sample holds quality (the sample needs an API key
@@ -73,21 +102,24 @@ changes. Rewrite stays available to everyone, also on a day with takes.
 
 - A chat with the AI, or stored review or chat history.
 - Version history of a script, or restoring an older version after saving.
-- Editing locked days ahead, day titles and goals, week titles, or the plan itself.
+- Editing day titles and goals, week titles, or the plan itself.
+- Writing every script of a journey up front: a script is still written when its day is first opened.
+- Changing how a day opens on Free, or how a journey finishes.
 - Editing from Day detail (it already links to Prep).
 - Streaming AI text into the screen, fast mode, another model for edits, prompt caching.
 - Showing each take's own script on its pages (Day detail keeps showing the current script).
 - A separate daily cap for script AI (it shares the 40 calls a day).
-- Funnel measurement of the new Pro prompt (already listed as not done in `docs/business-model.md`).
+- Funnel measurement of the new Pro prompts (already listed as not done in `docs/business-model.md`).
 
 ### Acceptance criteria
 
 1. The owner approves phone and desk boards for: editing, saving, AI review results, the request box with quick
    requests, AI at work, a proposal with changed words marked, errors (AI unavailable, limit reached, script
-   changed elsewhere, request failed), the AI actions on a Free account, and Edit and Rewrite on a day with takes.
-2. Anyone can edit and save the script of an open or recorded day on Prep, seeing its length and estimated time
-   against the take length while typing. After a reload the saved text shows, and Record uses it. A locked day
-   refuses with `403 day_locked`.
+   changed elsewhere, request failed), the AI actions on a Free account, Edit and Rewrite on a day with takes, a
+   locked day's Prep on Free with the Pro dialog, and the journey plan with locked days on Free and every day open
+   on Pro.
+2. Anyone can open any day of a journey, locked or not, and edit and save its script, seeing its length and
+   estimated time against the take length while typing. After a reload the saved text shows, and Record uses it.
 3. A save made from an outdated script is refused with `409 script_changed` and the screen says so without
    losing the draft. A save during a generation is refused with `409 script_in_progress`.
 4. On Pro, Review returns one summary sentence and at most three suggestions, in English, each with Apply. A typed
@@ -105,12 +137,17 @@ changes. Rewrite stays available to everyone, also on a day with takes.
 8. Rewrite works on a day with takes, and changing the script leaves the figures of earlier takes as they were.
 9. AI review and edit failures leave the script unchanged (`429 ai_rate_limited`, `502 ai_request_failed`,
    `503 ai_unavailable`), each shown in place on the screen.
-10. `npx vitest run`, `npx tsc --noEmit` and `npm run build` pass, with new tests for the save rules and
-    conflicts, the Pro gate, the prompt specs, the proposal marking on English, Vietnamese and Japanese, the
-    take's stored script and the feedback's use of it. The screens are checked in local dev at phone and desk
-    sizes.
-11. `docs/business-model.md` (packaging row, upgrade prompts, cost note) and the README (features, the new
-    migration in the deploy notes) describe the feature.
+10. A Pro account sees every day of a journey open, opens any day's Prep and records it; the server accepts the
+    take. Days recorded out of order count as recorded, and the journey finishes only once every day is recorded.
+11. On Free, Record on a day that is not open yet brings up the Pro dialog instead of the recorder; the record
+    page of such a day sends a Free account back to Prep; the server refuses a Free take on it with
+    `403 day_locked`. Days open for Free exactly as before, and reminders still name the first day not recorded.
+12. `npx vitest run`, `npx tsc --noEmit` and `npm run build` pass, with new tests for the save rules and
+    conflicts, the Pro gates, the prompt specs, the proposal marking on English, Vietnamese and Japanese, the
+    take's stored script and the feedback's use of it, day availability on Pro and Free, and the script and
+    recording routes on locked days. The screens are checked in local dev at phone and desk sizes.
+13. `docs/business-model.md` (packaging rows for AI script help and for practising any day now, upgrade prompts,
+    cost note) and the README (features, the new migration in the deploy notes) describe both changes.
 
 ## Chosen direction (sketch for the plan)
 
@@ -125,6 +162,10 @@ changes. Rewrite stays available to everyone, also on a day with takes.
   was asked and keeps the length within the take's target unless the request asks otherwise; the screen's length
   figure shows any drift, so no automatic length retry fights the person's request. Each review suggestion
   carries the exact instruction its Apply sends.
+- Locked days: whether a day may be recorded takes the account's plan into account (every day on Pro, today's
+  rule on Free), and the script route stops refusing days that are not open. PrepLocked gives way to the normal
+  Prep; on Free its Record brings up the Pro dialog for a day that is not open yet. The plan's locked days link
+  to Prep.
 - Screen: Prep gains editing, review, proposal and their waiting and error states, as approved on the boards;
   the proposal marking is a small token diff over `tokenizeScript`.
 
@@ -146,6 +187,14 @@ changes. Rewrite stays available to everyone, also on a day with takes.
   across several exchanges, because the AI does not remember the previous request, so they apply one step at a
   time. Rejected: a chat, which fails first on cost (the history is sent every turn), phone space and stored
   history.
+- **Scripts of locked days on Free.** Writing a locked day's script when a Free account opens it costs nothing
+  extra for days the person later reaches, since that script would be written anyway. It fails first on cost for
+  people who open many days ahead and stop: about $0.05 to $0.10 per script, bounded by the journey's length and
+  the 40 calls a day. It runs against a cost lever listed in `docs/business-model.md` (stop writing scripts for
+  Free after a set day); revisit with `claude_usage` data.
+- **Recording out of order on Pro.** Finishing, reminders and progress already work by day number and "every day
+  recorded". It fails first where screens assume a single open day: Today, the plan's week strip, the next-day
+  prefetch and PrepLocked. Those get tests.
 - **Effort.** `medium` for review and edits depends on it following a short instruction as well as `high`; it fails
   first if proposals drift from the request or miss the length, and that task then moves to `high` (one setting).
 - **Second case.** The same proposal marking and length figure must serve English (words), Vietnamese (syllables
@@ -158,17 +207,22 @@ script card and the `isPro` gate); the one addition, each take keeping its scrip
 ## Risks
 
 - A production migration with a backfill: small and additive, with a bookmark taken before release.
-- Cost for heavy Pro users: watched through `claude_usage`; the shared 40-call limit bounds the worst case.
+- Cost for heavy Pro users, and for Free accounts that open many locked days: watched through `claude_usage`; the
+  shared 40-call limit bounds the worst case.
+- A Pro account that lapses between recording a locked day and saving it gets `403 day_locked` at Save. Rare; noted,
+  not handled.
 - A script and a request are text the person writes into a prompt. They only affect that person's own script;
   the output is schema-checked plain text rendered as text, and both inputs are size-capped.
-- The canvas (`plans/261129-1304-on-air-redesign/plan.md` links it) must be editable from the session; if it is
-  not, the boards go to a separate artifact for review.
+- The boards go on the design canvas "30speaks.app redesign" (https://claude.ai/artifact/UEr6Hr8uNeLaxPmEvbQRsn,
+  linked from `plans/261129-1304-on-air-redesign/plan.md`). PrepLocked and the plan's locked cells are approved
+  boards that this work redraws.
 
 ## Handoff
 
-Plan with the installed plan skill, then build with `/ak-cook`. Suggested phases: boards and the owner's approval;
-each take keeps its script (migration, recorder, feedback) and Rewrite on days with takes; the save, review and
-edit endpoints with their prompts and tests; the Prep screen from the approved boards; verification, docs and
+Boards first, then plan with the installed plan skill and build with `/ak-cook`. Suggested phases: boards and the
+owner's approval; each take keeps its script (migration, recorder, feedback) and Rewrite on days with takes;
+locked days on Pro and Free (availability, script and recording routes, the record page guard); the save, review
+and edit endpoints with their prompts and tests; the screens from the approved boards; verification, docs and
 release.
 
 ## Unresolved questions
@@ -177,3 +231,5 @@ release.
    take's feedback needs? The default is no separate cap.
 2. Which quick requests to offer: proposed on the boards for the owner to pick (for example "Shorter",
    "Simpler words", "Stronger opening", "Sound more like me").
+3. Where the Free dialog appears: on Record in a locked day's Prep (proposed, so the script stays open to read and
+   edit), or already when a locked day is tapped in the plan.
