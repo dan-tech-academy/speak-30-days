@@ -9,9 +9,12 @@ dependencies: []
 
 # Phase 1: Boards on their pages, Pro and pricing rows
 
+<!-- Updated: Red Team Review - the pricing comparison tables and the landing Pro card added; this phase blocks no other phase -->
+<!-- Updated: Validation Session 1 - the landing Pro card gains both items: "Record any day" first, "AI help with your script" after "AI coach on every take" -->
+
 ## Goal
 
-The canvas shows what will be built: the approved boards sit on "Phone app" and "Large screens", the Pro page and pricing boards carry the two new rows, and the boards this work replaces are retired.
+The canvas shows what will be built: the approved boards sit on "Phone app" and "Large screens", the Pro page, pricing and landing boards carry the two new rows, and the boards this work replaces are retired. No other phase waits for this one: the code phases read boards by file name, which moving them does not change.
 
 ## Context
 
@@ -25,6 +28,7 @@ The canvas shows what will be built: the approved boards sit on "Phone app" and 
 All on the canvas artifact, never in the repository:
 - Modify: `project/canvas.json`
 - Modify: `project/Pro.dc.html`, `project/DeskPro.dc.html`, `project/Pricing.dc.html`, `project/PricingVietnam.dc.html`
+- Modify: `project/Landing.dc.html`, `project/LandingMobile.dc.html`
 - Modify when it names PrepLocked: `project/Flow.dc.html`
 
 ## Tasks & Steps
@@ -37,8 +41,12 @@ All on the canvas artifact, never in the repository:
    - after "A script every day for 30, 60 or 90 days": "Record any day", Free "Day by day", Pro the check mark;
    - after "Timeline marked with fillers and pauses": "AI help with your script", Free "No", Pro the check mark.
    On the phone board break a feature over two lines only where the existing rows do it for the same width.
-6. Pricing and PricingVietnam, Pro list: "Record any day" after "Everything in Free", and "AI help with your script" after "AI coach on every take". Search every board for "AI coach on every take" and update any other copy of the list the same way.
-7. Publish once (Artifact publish with `url`, `root` at the folder holding `project/`, the edited files in `files`). Tell the owner what moved and link the two pages.
+6. Pricing and PricingVietnam:
+   - Pro list: "Record any day" after "Everything in Free", and "AI help with your script" after "AI coach on every take".
+   - Comparison table ("Pro helps you be Pro"), in its row markup: "Record any day" (Free "Day by day", Pro "Yes") after "A script every day for 30, 60 or 90 days", and "AI help with your script" (Free "No", Pro "Yes") after "Timeline marked with fillers and pauses".
+7. Landing and LandingMobile, Pro card (their list has no "Everything in Free"), in the list's item markup: "Record any day" first, and "AI help with your script" after "AI coach on every take".
+8. Search every board for "AI coach on every take" and "AI coach feedback" and report any other copy of a Pro list to the owner.
+9. Publish once (Artifact publish with `url`, `root` at the folder holding `project/`, the edited files in `files`). Tell the owner what moved and link the two pages.
 
 ## Todo
 
@@ -46,13 +54,14 @@ All on the canvas artifact, never in the repository:
 - [ ] 36 boards moved to `app` and `desktop` with their notes; "To approve" empty
 - [ ] PrepLocked and DeskPrepLocked retired, gaps closed, User flow checked
 - [ ] Two rows on Pro and DeskPro
-- [ ] Two items on Pricing and PricingVietnam (and any other copy of the Pro list)
+- [ ] Two items and two comparison rows on Pricing and PricingVietnam
+- [ ] Two items on Landing and LandingMobile; other copies of a Pro list reported
 - [ ] Published and reported to the owner
 
 ## Verification
 
 - The published `canvas.json` lists 162 boards, none on `review`, and every moved board keeps its width, height, `expand` and `is_interactive` values (compare the board list before and after with a short script).
-- `grep` on the published Pro, DeskPro, Pricing and PricingVietnam boards finds "Record any day" and "AI help with your script" once per table or list.
+- `grep` on the published Pro, DeskPro, Pricing, PricingVietnam, Landing and LandingMobile boards finds "Record any day" and "AI help with your script" once per table or list.
 
 ## Risks
 
