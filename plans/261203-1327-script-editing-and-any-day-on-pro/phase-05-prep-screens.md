@@ -71,7 +71,7 @@ Prep, on phones and large screens, edits and saves the script, runs the AI coach
 10. Back link: "Today" to `/today` on today's or a recorded day; "Journey" to the journey on a day whose state is `midnight` or `locked` (PrepLockedFree, PrepAheadPro).
 11. Unsaved work, kept by `session-prep-draft.ts`:
     - While a draft or a proposal is open, `beforeunload` warns as the recorder does, and the back link and the Free Coach link to `/pro` ask first through `useConfirm`, with the words above.
-    - While editing, the draft and its base are kept in `localStorage` per journey and day (every read and write in try/catch; the screen works without storage). On load, a kept draft whose base equals the server's script opens editing with the draft; one whose base differs opens the changed state with the draft. The kept draft is cleared on a save, Cancel, Discard or "Use the newer one". Proposals are not kept.
+    - While editing, the draft and its base are kept in `localStorage` per journey and day (every read and write in try/catch; the screen works without storage). On load, a kept draft whose base equals the server's script opens editing with the draft; one whose base differs opens the changed state with the draft. The kept draft is cleared on a save, Cancel, Discard or "Use the newer one". Proposals are not kept. (Changed by owner decision 6: a proposal is kept in the same place until it is applied or discarded.)
 12. A day with no script whose writing failed: "Write my own" next to "Try again" opens the editor empty; its save sends `base: null`.
 13. Paragraphs: Prep, the diff and Day detail (`journeys-day.tsx:13-15`) use `scriptParagraphs` from `lib/script-rules.ts`.
 14. Prep page: always renders `SessionPrep` with `isPro`, `recordable`, `openDayNumber`, `dayState`, `opensInMs` and the takes count; delete `SessionPrepLocked`, its two style files and their two imports in one change.
@@ -118,7 +118,7 @@ Prep, on phones and large screens, edits and saves the script, runs the AI coach
   - The locked button is named "Locked Record".
   - The proposal's marks are `ins` and `del`.
   - A lone skill tile keeps plain corners at both sizes. The phone's rule moved from `app.css` to `adapt/recording.css`.
-- Not changed: the browser's Back drops an open proposal without asking, since proposals are not kept on the device, as planned.
+- Owner decision 6, after review: a proposal is kept on the device in the day's place, as a draft is, so the browser's Back loses nothing; it opens again only while the saved script is still the one it changes. Sign-out clears every kept draft and proposal once the server confirms it. The journey rename field ignores the Enter that confirms an input method's word, through the coach's rule (`app/components/ui/enter-key.ts`).
 - `npx tsc --noEmit` passes. `npx vitest run lib/script-diff.test.ts app/components`: 20 files, 207 tests pass. `npm run build` completes.
 
 ## Verification

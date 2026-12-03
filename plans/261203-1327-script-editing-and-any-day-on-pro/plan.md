@@ -24,6 +24,7 @@ Everyone edits a day's script by hand; Pro asks AI to review it or change it; ev
 3. No separate daily cap for script AI: it shares the 40 calls a day.
 4. 2026-12-03, red team ("Áp dụng cả 15"): all 15 findings below applied, including a cap of 200 takes per account in 24 hours and one rule for the open day.
 5. 2026-12-03, validation (every answer as proposed, see the Validation Log): Today on Pro links the next day ("Record Day 10 now") in place of the countdown; the words for the locked-day dialog on a day further ahead or with no day open, a failed save, a script being rewritten, a refused Rewrite, leaving with unsaved changes and "Write my own"; effort `high` for review and edits; the landing Pro card gains both items; Complete, the share card and Progress keep comparing by day number.
+6. 2026-12-03, after the code review ("làm cách tốt nhất đi", the owner's open questions left to the best option): a coach proposal is kept on the device like a draft, so the browser's Back loses nothing; signing out clears every kept draft and proposal; the journey rename field ignores the Enter that confirms an input method's word, as the coach does; the boards Prep and DeskPrep leave the canvas's page index, as PrepLocked did; the release goes out now.
 
 Decision 2 relaxes one constraint of the contract: a save made from an outdated script is still refused (`409 script_changed`, with the newer text), and the person may then save their draft over the newer version they were told about.
 
