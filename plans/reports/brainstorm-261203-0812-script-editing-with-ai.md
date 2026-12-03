@@ -225,11 +225,27 @@ locked days on Pro and Free (availability, script and recording routes, the reco
 and edit endpoints with their prompts and tests; the screens from the approved boards; verification, docs and
 release.
 
+## Boards (canvas version 47)
+
+The page "To approve" holds 36 boards in six rows: editing and the AI coach on Pro; errors, a Free account and a
+day with takes; days not open yet on Free and Pro; and the same three rows for large screens. PrepScript and
+DeskPrepScript can be played through: edit, save, review, a request, the proposal, Apply. Two choices come with
+them for the owner to confirm:
+
+- A suggestion's button says "Try it": it puts the change in the script as a proposal, and the proposal's Apply
+  saves it, so each change has one Apply.
+- On phones the AI opens from a "Coach" button under the script, in a sheet; on large screens it is a card in the
+  side column. On Free both show Pro and lead to the Pro page.
+
 ## Unresolved questions
 
 1. Should script AI get its own daily cap inside the 40 calls, so heavy editing can never use up the calls a
    take's feedback needs? The default is no separate cap.
-2. Which quick requests to offer: proposed on the boards for the owner to pick (for example "Shorter",
-   "Simpler words", "Stronger opening", "Sound more like me").
-3. Where the Free dialog appears: on Record in a locked day's Prep (proposed, so the script stays open to read and
-   edit), or already when a locked day is tapped in the plan.
+2. Which quick requests to offer. The boards propose "Shorter", "Simpler words", "Stronger opening" and "Sound
+   more like me".
+3. Resolved: the Free dialog appears on Record in a locked day's Prep. The owner confirmed that the lock only
+   concerns recording, so tapping a locked day in the plan opens its Prep and its script as for any other day.
+4. A script changed on another screen: the boards offer "Save my draft", which replaces the newer version after
+   the notice, and "Use the newer one". The constraint above says a save never overwrites a version the person
+   did not see. Keep the boards' choice (the person is told and chooses), or show the newer version before the
+   draft can be saved.
