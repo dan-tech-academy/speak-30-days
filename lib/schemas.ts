@@ -63,6 +63,12 @@ export type JourneyOutline = z.infer<ReturnType<typeof journeyOutlineSchema>>;
 
 export const scriptSchema = z.object({ script: z.string().min(1) });
 
+/**
+ * Body of a Rewrite (`POST .../script?regenerate=1`): `base` is the script the page shows, echoed as the
+ * server sent it and compared byte for byte, so a Rewrite never replaces a script the person did not see.
+ */
+export const scriptBaseRequestSchema = z.object({ base: z.string().max(100_000) });
+
 export const feedbackSchema = z.object({
   summary: z.string(),
   strengths: z.array(z.string()).min(2).max(3),

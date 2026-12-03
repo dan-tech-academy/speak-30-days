@@ -1,7 +1,7 @@
 ---
 title: "Edit a day's script with AI on Pro, and record any day on Pro"
 description: "Everyone edits a day's script by hand; Pro asks AI to review it or change it; every take keeps its own script; Pro records any day of a journey and Free gets a Pro dialog on days not open yet."
-status: pending
+status: in-progress
 priority: P1
 effort: 38h
 branch: claude/friendly-einstein-y2swef

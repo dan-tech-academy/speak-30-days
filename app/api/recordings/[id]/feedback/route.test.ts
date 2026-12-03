@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const workerEnv = vi.hoisted(() => ({ APP_ENV: "development", DEV_NOW: "2026-11-29T18:48:00+07:00" } as Record<string, unknown>));
 const generateFeedback = vi.hoisted(() => vi.fn());
@@ -7,6 +7,7 @@ vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined })
 vi.mock("next/navigation", () => ({ redirect: () => { throw new Error("redirect"); } }));
 vi.mock("@/lib/claude", () => ({ generateFeedback }));
 
+import { keepTakeScripts } from "@/lib/day-script";
 import { SqliteD1 } from "@/lib/testing/sqlite-d1";
 import { GET, POST } from "./route";
 
@@ -89,5 +90,69 @@ describe("the free analysis across attempts", () => {
     const answer = await call(GET, "GET");
     expect(await answer.json()).toMatchObject({ status: "ready", metrics: { rate: 150 }, error: null });
     expect(bindings()).toBe(1);
+  });
+});
+
+describe("feedback on a take whose day's script changed after it was recorded", () => {
+  const OLD = "Two years ago I broke a demo in front of forty developers.";
+  const NEW = "Last spring my laptop died halfway through a conference talk.";
+  let quiet: ReturnType<typeof vi.spyOn>;
+  const spoken = OLD.replace(/[.,]/g, "").split(" ").map((word, index) => ({ word, start: index * 0.5, end: index * 0.5 + 0.4 }));
+
+  function addTake(id: string) {
+    db.sqlite.prepare(
+      `INSERT INTO recordings (id, user_id, plan_id, day_number, kind, mime_type, r2_key, size_bytes, duration_ms, status, created_at)
+       VALUES (?, 'dev-dan', 'dev-dan-explain', 9, 'audio', 'audio/webm', ?, 4096, 30000, 'ready', 1)`,
+    ).run(id, `users/dev-dan/recordings/${id}.webm`);
+  }
+
+  function askFor(id: string) {
+    const request = new Request(`http://localhost/api/recordings/${id}/feedback`, { method: "POST", headers: { cookie: "s30_session=dev-session-dan" } });
+    return POST(request, { params: Promise.resolve({ id }) });
+  }
+
+  /** Replaces day 9's script the way every script write does: the takes keep the text first. */
+  async function replaceScript(script: string) {
+    const binding = db.binding();
+    await binding.batch([
+      keepTakeScripts(binding, "dev-dan-explain", 9),
+      binding.prepare("UPDATE plan_days SET script = ? WHERE plan_id = 'dev-dan-explain' AND day_number = 9").bind(script),
+    ]);
+  }
+
+  beforeEach(async () => {
+    db.sqlite.prepare("UPDATE plan_days SET script = ? WHERE plan_id = 'dev-dan-explain' AND day_number = 9").run(OLD);
+    workerEnv.ANTHROPIC_API_KEY = "sk-ant-test";
+    workerEnv.RECORDINGS = { get: vi.fn(async () => ({ arrayBuffer: async () => new ArrayBuffer(8) })) };
+    run.mockResolvedValue({ segments: [{ words: spoken }] });
+    generateFeedback.mockReset();
+    generateFeedback.mockRejectedValue(new Error("the coach is not under test"));
+    quiet = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    delete workerEnv.ANTHROPIC_API_KEY;
+    quiet.mockRestore();
+  });
+
+  it("scores a take against the script it was recorded with", async () => {
+    addTake("take-before-edit");
+    await replaceScript(NEW);
+
+    const answer = await askFor("take-before-edit");
+
+    expect(await answer.json()).toMatchObject({ status: "ready", metrics: { script_coverage: 1 } });
+    expect(generateFeedback).toHaveBeenCalledWith(expect.objectContaining({ script: OLD }));
+  });
+
+  it("scores a take recorded after the change against the day's current script", async () => {
+    await replaceScript(NEW);
+    addTake("take-after-edit");
+
+    const answer = await askFor("take-after-edit");
+
+    expect(await answer.json()).toMatchObject({ status: "ready" });
+    expect(generateFeedback).toHaveBeenCalledWith(expect.objectContaining({ script: NEW }));
+    expect(db.sqlite.prepare("SELECT script FROM recordings WHERE id = 'take-after-edit'").get()).toEqual({ script: null });
   });
 });

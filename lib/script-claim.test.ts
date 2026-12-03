@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { decideScriptRequest } from "./script-claim";
 
-const base = { availability: "available" as const, previousCompleted: true, hasScript: false, hasRecordings: false, regenerate: false, prefetch: false };
+const base = { availability: "available" as const, previousCompleted: true, hasScript: false, regenerate: false, prefetch: false };
 
 describe("decideScriptRequest", () => {
   it("generates a missing script for an open day", () => {
@@ -25,8 +25,7 @@ describe("decideScriptRequest", () => {
       .toEqual({ action: "reject", error: "day_locked", status: 403 });
   });
 
-  it("refuses to rewrite a script that already has takes", () => {
-    expect(decideScriptRequest({ ...base, hasScript: true, hasRecordings: true, regenerate: true }))
-      .toEqual({ action: "reject", error: "has_recordings", status: 409 });
+  it("rewrites an existing script on request, on a day with takes too", () => {
+    expect(decideScriptRequest({ ...base, hasScript: true, regenerate: true })).toEqual({ action: "generate" });
   });
 });

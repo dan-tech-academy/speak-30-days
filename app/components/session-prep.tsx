@@ -18,7 +18,7 @@ import { useHeightGlide } from "./use-height-glide";
 type Mode = "video" | "audio";
 /** The recording mode last chosen in this browser. */
 const MODE_KEY = "s30_mode";
-const SCRIPT_ERRORS = new Set(["ai_unavailable", "ai_rate_limited", "has_recordings", "day_not_found"]);
+const SCRIPT_ERRORS = new Set(["ai_unavailable", "ai_rate_limited", "script_changed", "day_not_found"]);
 
 /** The script card while the script is written: soft lines in the script's rhythm. */
 const SCRIPT_PLACEHOLDER = ["100%", "94%", "98%", "90%", "96%", "58%"].map((width) => (
@@ -63,7 +63,7 @@ export function SessionPrep({
   coachNote: string | null;
   initialScript: string | null;
   unit: "word" | "syllable" | "char";
-  /** A day with takes keeps its script: the server refuses a rewrite. */
+  /** Rewrite stays hidden on a day with takes until Prep can say that its takes keep their script. */
   hasTakes: boolean;
 }) {
   const confirm = useConfirm();
@@ -81,12 +81,17 @@ export function SessionPrep({
   }, []);
 
   // The server claims the day while it writes, so a second request waits for the same script.
-  const requestScript = useCallback(async (rewrite: boolean) => {
+  // A rewrite names the script it replaces: one changed on another device is shown instead of rewritten.
+  const requestScript = useCallback(async (rewriteOf: string | null) => {
     setBusy(true);
     setError(null);
     try {
-      const response = await fetch(`/api/journeys/${journeyId}/days/${dayNumber}/script${rewrite ? "?regenerate=1" : ""}`, { method: "POST" });
-      const result = await response.json().catch(() => ({})) as { error?: string; script?: string };
+      const response = await fetch(`/api/journeys/${journeyId}/days/${dayNumber}/script${rewriteOf !== null ? "?regenerate=1" : ""}`, {
+        method: "POST",
+        ...(rewriteOf !== null ? { headers: { "content-type": "application/json" }, body: JSON.stringify({ base: rewriteOf }) } : {}),
+      });
+      const result = await response.json().catch(() => ({})) as { error?: string; script?: string | null };
+      if (result.error === "script_changed" && result.script) setScript(result.script);
       if (!response.ok || !result.script) {
         setError(result.error && SCRIPT_ERRORS.has(result.error) ? result.error : "script_error");
         return;
@@ -102,7 +107,7 @@ export function SessionPrep({
   useEffect(() => {
     if (script || requestedRef.current) return;
     requestedRef.current = true;
-    void requestScript(false);
+    void requestScript(null);
   }, [script, requestScript]);
 
   const chooseMode = (next: Mode) => {
@@ -118,7 +123,7 @@ export function SessionPrep({
       confirmLabel: "Rewrite",
       cancelLabel: "Keep it",
     });
-    if (confirmed) void requestScript(true);
+    if (confirmed) void requestScript(script);
   };
 
   // While the script is written or rewritten, a take would be scored against a script the speaker
@@ -151,7 +156,7 @@ export function SessionPrep({
       ? (
         <div className="stack" style={{ "--gap": "14px" }}>
           {failure}
-          <button className="btn btn-line btn-sm" type="button" style={{ alignSelf: "flex-start" }} onClick={() => void requestScript(false)}>
+          <button className="btn btn-line btn-sm" type="button" style={{ alignSelf: "flex-start" }} onClick={() => void requestScript(null)}>
             <RefreshIcon className="is-s" />Try again
           </button>
         </div>

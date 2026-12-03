@@ -102,7 +102,8 @@ async function failureResponse(
 async function getRecording(id: string, user: AppUser) {
   return appEnv().DB.prepare(
     `SELECT r.id, r.day_number, r.status, r.r2_key, r.mime_type, r.size_bytes, r.duration_ms,
-      r.analysis_r2_key, r.analysis_size_bytes, p.language, p.take_seconds, d.title, d.goal, d.script
+      r.analysis_r2_key, r.analysis_size_bytes, p.language, p.take_seconds, d.title, d.goal,
+      COALESCE(r.script, d.script) AS script
      FROM recordings r
      JOIN plans p ON p.id = r.plan_id
      JOIN plan_days d ON d.plan_id = r.plan_id AND d.day_number = r.day_number

@@ -33,7 +33,7 @@ const MESSAGES: Record<string, string> = {
   ai_unavailable: "AI is temporarily unavailable. Please try again later.",
   ai_rate_limited: "You've used today's AI allowance. Come back tomorrow.",
   day_not_found: "Practice day not found.",
-  has_recordings: "The script can't be rewritten once the day has takes.",
+  script_changed: "This script changed on another device, so it wasn't rewritten. Here's the newer one.",
   script_error: "Couldn't write the script right now. Please retry.",
   camera_unavailable: "Couldn't open your microphone or camera. Close other apps using them and reload.",
   recording_unsupported: "This browser can't record. Try the latest Chrome, Edge or Safari.",

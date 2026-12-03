@@ -57,13 +57,13 @@ A take's feedback is scored against the text it was recorded with, so a day's sc
 
 ## Todo
 
-- [ ] Migration 0012 (column only)
-- [ ] `keepTakeScripts` and Rewrite with `base`, on days with takes
-- [ ] `has_recordings` gone from server and client code
-- [ ] Feedback reads `COALESCE(r.script, d.script)`
-- [ ] Cap of 200 takes per account in 24 hours
-- [ ] Prep's Rewrite sends `base`
-- [ ] Tests added and updated
+- [x] Migration 0012 (column only)
+- [x] `keepTakeScripts` and Rewrite with `base`, on days with takes
+- [x] `has_recordings` gone from server and client code
+- [x] Feedback reads `COALESCE(r.script, d.script)`
+- [x] Cap of 200 takes per account in 24 hours
+- [x] Prep's Rewrite sends `base`
+- [x] Tests added and updated
 
 ## Verification
 
