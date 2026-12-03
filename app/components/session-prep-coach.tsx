@@ -6,6 +6,7 @@ import { MAX_SCRIPT_REQUEST_LENGTH } from "@/lib/script-rules";
 import Link from "./ui/link";
 import { Dialog } from "./ui/dialog";
 import { ErrorLine } from "./ui/error-line";
+import { isSubmitEnter } from "./ui/enter-key";
 import { DismissIcon, SendIcon, SparkleIcon } from "./ui/icons";
 import { Meter } from "./ui/meter";
 import { ClockDigits, sessionErrorMessage } from "./session-parts";
@@ -77,9 +78,9 @@ function CoachBody({ layout, state, seconds, actions }: {
     if (ask) actions.onRequest(ask);
   };
   const sendOnEnter = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    // Enter sends, as in a chat box; Shift+Enter starts a new line. An input method confirming a word keeps its
-    // Enter: Safari ends the composition before that Enter's keydown, which it marks with keyCode 229.
-    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing || event.keyCode === 229) return;
+    // Enter sends, as in a chat box; Shift+Enter starts a new line, and an input method confirming a word keeps
+    // its Enter.
+    if (!isSubmitEnter(event) || event.shiftKey) return;
     event.preventDefault();
     send();
   };

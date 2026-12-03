@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { MAX_JOURNEY_NAME_LENGTH } from "@/lib/journey-rules";
 import { Dialog } from "./ui/dialog";
+import { isSubmitEnter } from "./ui/enter-key";
 import { ErrorLine } from "./ui/error-line";
 import { collapseAway } from "./motion";
 import { deleteNoteParts } from "./journeys-text";
@@ -187,8 +188,8 @@ export function JourneyDialogs({
   }
 
   function renameOnEnter(event: KeyboardEvent<HTMLInputElement>) {
-    // Enter saves, as in any one-field form; an input method still composing a word keeps its Enter.
-    if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+    // Enter saves, as in any one-field form; an input method confirming a word keeps its Enter.
+    if (!isSubmitEnter(event)) return;
     event.preventDefault();
     void rename();
   }
