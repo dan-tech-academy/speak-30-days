@@ -1,3 +1,4 @@
+import { waitUntil } from "cloudflare:workers";
 import { appEnv, extensionForMime, getUserFromRequest, json } from "@/lib/server";
 
 const MAX_ANALYSIS_AUDIO_BYTES = 10 * 1024 * 1024;
@@ -27,27 +28,41 @@ export async function PUT(request: Request, context: RouteContext) {
     return json({ error: "invalid_upload_size" }, body.byteLength > MAX_ANALYSIS_AUDIO_BYTES ? 413 : 400);
   }
 
-  const key = `users/${user.id}/recordings/${id}/analysis.${extensionForMime(mimeType)}`;
-  await bindings.RECORDINGS.put(key, body, { httpMetadata: { contentType: mimeType } });
-  const results = await bindings.DB.batch([
-    bindings.DB.prepare(
-      `UPDATE users SET storage_used_bytes = storage_used_bytes + ?
-       WHERE id = ? AND storage_used_bytes + ? <= storage_quota_bytes
-         AND EXISTS (SELECT 1 FROM recordings WHERE id = ? AND user_id = ?
-           AND kind = 'video' AND status = 'ready' AND analysis_r2_key IS NULL)`,
-    ).bind(body.byteLength, user.id, body.byteLength, id, user.id),
-    bindings.DB.prepare(
-      `UPDATE recordings SET analysis_r2_key = ?, analysis_size_bytes = ?
-       WHERE id = ? AND user_id = ? AND kind = 'video' AND status = 'ready'
-         AND analysis_r2_key IS NULL AND changes() > 0`,
-    ).bind(key, body.byteLength, id, user.id),
-  ]);
-  if (!(results[0]?.meta.changes && results[1]?.meta.changes)) {
+  // Each attempt writes a file of its own, so an attempt that loses to another removes only what it wrote.
+  const key = `users/${user.id}/recordings/${id}/analysis-${crypto.randomUUID()}.${extensionForMime(mimeType)}`;
+  const save = async () => {
+    await bindings.RECORDINGS.put(key, body, { httpMetadata: { contentType: mimeType } });
+    const results = await bindings.DB.batch([
+      bindings.DB.prepare(
+        `UPDATE users SET storage_used_bytes = storage_used_bytes + ?
+         WHERE id = ? AND storage_used_bytes + ? <= storage_quota_bytes
+           AND EXISTS (SELECT 1 FROM recordings WHERE id = ? AND user_id = ?
+             AND kind = 'video' AND status = 'ready' AND analysis_r2_key IS NULL)`,
+      ).bind(body.byteLength, user.id, body.byteLength, id, user.id),
+      bindings.DB.prepare(
+        `UPDATE recordings SET analysis_r2_key = ?, analysis_size_bytes = ?
+         WHERE id = ? AND user_id = ? AND kind = 'video' AND status = 'ready'
+           AND analysis_r2_key IS NULL AND changes() > 0`,
+      ).bind(key, body.byteLength, id, user.id),
+    ]).catch((error: unknown) => {
+      console.error("Analysis audio finalization failed", error);
+      return null;
+    });
+    if (results?.[0]?.meta.changes && results[1]?.meta.changes) return json({ ok: true, analysis_size_bytes: body.byteLength });
+    // The batch failed, another attempt stored its analysis audio first, the take went away, or the storage is full.
+    // When the take cannot be read, the file stays: a stray file costs less than a take without its analysis audio.
     const existing = await bindings.DB.prepare(
-      "SELECT analysis_r2_key FROM recordings WHERE id = ? AND user_id = ?",
-    ).bind(id, user.id).first<{ analysis_r2_key: string | null }>();
+      "SELECT kind, status, analysis_r2_key FROM recordings WHERE id = ? AND user_id = ?",
+    ).bind(id, user.id).first<{ kind: string; status: string; analysis_r2_key: string | null }>();
     if (existing?.analysis_r2_key !== key) await bindings.RECORDINGS.delete(key);
-    return json({ error: results[0]?.meta.changes ? "analysis_audio_conflict" : "quota_exceeded" }, results[0]?.meta.changes ? 409 : 413);
-  }
-  return json({ ok: true, analysis_size_bytes: body.byteLength });
+    if (!results) return json({ error: "analysis_audio_save_failed" }, 500);
+    const conflict = !existing || existing.analysis_r2_key !== null || existing.status !== "ready" || existing.kind !== "video";
+    return conflict ? json({ error: "analysis_audio_conflict" }, 409) : json({ error: "quota_exceeded" }, 413);
+  };
+  // Once written, the file has to end up counted or removed. A request can stop part way when its client
+  // disconnects, which would leave a file that nothing counts while the next attempt writes another, so the
+  // attempt is handed to waitUntil and runs to its end.
+  const saved = save();
+  waitUntil(saved);
+  return saved;
 }
