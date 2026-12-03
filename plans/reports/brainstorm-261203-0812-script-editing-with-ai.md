@@ -1,6 +1,6 @@
 # Brainstorm: editing a day's script with AI, and practising any day on Pro
 
-Date: 2026-12-03 · Status: direction accepted by the owner (four answers and one added requirement, 2026-12-03) · Next: boards, plan, then build
+Date: 2026-12-03 · Status: direction accepted by the owner (four answers and one added requirement, 2026-12-03); boards approved, planned and built in `plans/261203-1327-script-editing-and-any-day-on-pro/plan.md` · Next: release when the owner asks
 
 ## Request
 
