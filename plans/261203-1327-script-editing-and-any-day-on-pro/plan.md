@@ -37,17 +37,17 @@ Decision 2 relaxes one constraint of the contract: a save made from an outdated 
 | 4 | [Save, review and edit endpoints](./phase-04-script-save-review-edit-api.md) | Completed |
 | 5 | [Prep from the approved boards](./phase-05-prep-screens.md) | Completed |
 | 6 | [Journey plan, Today on Pro, Pro page and pricing](./phase-06-journey-plan-pro-pricing.md) | Completed |
-| 7 | [Verification, docs and release](./phase-07-verify-docs-release.md) | Pending |
+| 7 | [Verification, docs and release](./phase-07-verify-docs-release.md) | In progress (release waits for the owner) |
 
 Phases run in order. Phase 1 is canvas work and blocks nothing. Phases 2 to 4 are server work and leave today's screens working; phase 5 needs 2 to 4; phase 6 needs 3; phase 7 needs 1, 5 and 6.
 
 ## Success criteria
 
-- [ ] The brainstorm's acceptance criteria 2 to 13 hold, with criterion 3 as relaxed above and criterion 4's "each with Apply" read as "each with Try it".
-- [ ] Prep, the journey plan, the Pro page, both pricing lists and the landing page match their boards at 390 by 844 and 1440 by 900, and the states no board draws use the owner's words (phase 5).
-- [ ] Today, the plan, Takes and reminders name the same open day when Pro records days out of order, and every journey recorded in order behaves as before; Today on Pro links the next day instead of counting down to it.
-- [ ] `npx vitest run`, `npx tsc --noEmit` and `npm run build` pass.
-- [ ] Migration `0012_recording_script.sql` applies locally; production gets it only after a D1 Time Travel bookmark and the owner's go-ahead to release; rollback is code-only.
+- [x] The brainstorm's acceptance criteria 2 to 13 hold, with criterion 3 as relaxed above and criterion 4's "each with Apply" read as "each with Try it". The live AI's answers can be tried only after release, since there is no key here.
+- [x] Prep, the journey plan, the Pro page, both pricing lists and the landing page match their boards at 390 by 844 and 1440 by 900, and the states no board draws use the owner's words (phase 5).
+- [x] Today, the plan, Takes and reminders name the same open day when Pro records days out of order, and every journey recorded in order behaves as before; Today on Pro links the next day instead of counting down to it.
+- [x] `npx vitest run`, `npx tsc --noEmit` and `npm run build` pass.
+- [ ] Migration `0012_recording_script.sql` applies locally; production gets it only after a D1 Time Travel bookmark and the owner's go-ahead to release; rollback is code-only. It applies locally; production waits for the release.
 
 ## Dependencies
 

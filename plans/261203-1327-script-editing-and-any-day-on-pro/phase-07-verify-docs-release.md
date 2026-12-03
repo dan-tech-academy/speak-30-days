@@ -1,7 +1,7 @@
 ---
 phase: 7
 title: "Verification, docs and release"
-status: pending
+status: in-progress
 priority: P1
 effort: "4h"
 dependencies: [1, 5, 6]
@@ -51,11 +51,46 @@ The whole change is proven in tests and in the running app at both sizes, the do
 
 ## Todo
 
-- [ ] Suite, type check and build green
-- [ ] Local dev check, Free and Pro, both sizes; dev server stopped
-- [ ] Business model and README updated
-- [ ] Work committed and pushed to the branch
+- [x] Suite, type check and build green
+- [x] Local dev check, Free and Pro, both sizes; dev server stopped
+- [x] Business model and README updated
+- [x] Work committed and pushed to the branch
 - [ ] Release after the owner's go-ahead and a D1 bookmark
+
+## Outcome
+
+- `npx vitest run`: 78 files, 678 tests pass. `npx tsc --noEmit` passes. `npm run build` completes; its only warnings are the toolchain's sourcemap notices.
+- Local dev at 390 by 844 and 1440 by 900, with the seeded accounts. The check scripts and 89 screenshots are in the session's scratch folder and are not committed.
+  - Free, 61 of 62 Prep checks:
+    - editing and saving with single line breaks, and the length meter;
+    - a stale save with both choices, a save while a Rewrite runs, and the failed save;
+    - leaving with a draft: the question, then the draft back after a reload;
+    - the Coach link to Pro;
+    - Rewrite on a day with takes, and a stale Rewrite;
+    - Day 10 and Day 12 with the locked Record and its dialog;
+    - writing a script by hand;
+    - the plan's links.
+
+    The miss is the check's own selector: on the phone, Day detail keeps the script in a closed fold. A separate check shows Day detail's paragraphs split correctly at both sizes.
+  - Pro, 32 of 32:
+    - the coach's unavailable state, live (there is no AI key here);
+    - review, working, a proposal in Suggested and Current, Apply and Discard;
+    - the limit, failed and "being rewritten" states, with the check answering the two AI routes;
+    - Day 12 recorded ahead.
+  - Today and the plan:
+    - After Pro records ahead, Today shows "Record Day 9 now".
+    - The next morning, Today and the plan name Day 9. Takes lists the Day 12 take and has no Day 9 row, since Day 9 has no take.
+    - Free's "midnight" day records after the open time.
+    - With no day open, Free's locked-day dialog offers only Go Pro and Not now.
+  - A take recorded before an edit keeps the old text in `script`; a take recorded after it keeps NULL.
+  - The Pro page, both pricing lists and the landing Pro card show "Record any day" and "AI help with your script" at both sizes.
+  - Fixes from the code review: 46 of 46 (`reports/code-review-prep-screens.md`).
+- Local database:
+  - `0012` was applied without a backup first, since the local data is rebuilt from the migrations and the seed.
+  - It was reseeded twice, with a backup before each.
+- Docs: `docs/business-model.md`, `README.md`, and the brainstorm's status line.
+- Committed and pushed to `claude/friendly-einstein-y2swef`. The dev server is stopped.
+- Not done: the release. It waits for the owner's go-ahead, then the D1 Time Travel bookmark, the push to `main`, and the watch on `claude_usage`.
 
 ## Verification
 
