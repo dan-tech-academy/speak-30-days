@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const workerEnv = vi.hoisted(() => ({ APP_ENV: "development", DEV_NOW: "2026-11-29T18:48:00+07:00" } as Record<string, unknown>));
-vi.mock("cloudflare:workers", () => ({ env: workerEnv }));
+/** What each request hands to waitUntil: work the runtime finishes even after the client disconnects. */
+const kept = vi.hoisted(() => [] as Promise<unknown>[]);
+vi.mock("cloudflare:workers", () => ({ env: workerEnv, waitUntil: (work: Promise<unknown>) => { kept.push(work); } }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
 vi.mock("next/navigation", () => ({ redirect: () => { throw new Error("redirect"); } }));
 
@@ -89,6 +91,7 @@ beforeEach(async () => {
   bucket = new ObjectBucket();
   workerEnv.DB = db.binding();
   workerEnv.RECORDINGS = bucket;
+  kept.length = 0;
   gif = await smallGif();
 });
 
@@ -138,6 +141,33 @@ describe("storing a take's GIF preview", () => {
     expect([...bucket.objects.keys()]).toEqual([stored.key]);
     expect(bucket.objects.get(stored.key!)?.bytes).toEqual(gif);
     expect(usedBytes()).toBe(before + gif.length);
+  });
+
+  it("finishes an attempt whose client goes away, so its file is still counted", async () => {
+    // The runtime may stop a request once its client disconnects, but not the work handed to waitUntil. That work
+    // has to be the whole attempt, through to its answer, and it has to be handed over before the file is written.
+    bucket.hold = true;
+    const before = usedBytes();
+    const answer = put(VIDEO, gif);
+    await vi.waitFor(() => expect(bucket.held).toHaveLength(1));
+    expect(kept).toHaveLength(1);
+    bucket.finishNext();
+    expect(await kept[0]).toBe(await answer);
+    expect(previewOf(VIDEO)).toEqual({ key: expect.stringMatching(KEY), size: gif.length });
+    expect(usedBytes()).toBe(before + gif.length);
+  });
+
+  it("removes the file of an attempt that cannot be recorded", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.spyOn(db, "batch").mockRejectedValueOnce(new Error("D1 is unavailable"));
+    const before = usedBytes();
+    const response = await put(VIDEO, gif);
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({ error: "preview_save_failed" });
+    expect(bucket.objects.size).toBe(0);
+    expect(previewOf(VIDEO)).toEqual({ key: null, size: 0 });
+    expect(usedBytes()).toBe(before);
+    error.mockRestore();
   });
 
   it("refuses anything that is not a whole GIF", async () => {

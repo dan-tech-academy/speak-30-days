@@ -1,3 +1,4 @@
+import { waitUntil } from "cloudflare:workers";
 import { appEnv, getUserFromRequest, json } from "@/lib/server";
 import { MAX_PREVIEW_BYTES, firstFrameGif } from "@/lib/take-preview";
 
@@ -22,7 +23,7 @@ function alreadyHeld(request: Request, tag: string): boolean {
 /**
  * Stores a ready video take's GIF preview (lib/take-preview.ts), once. Body: the GIF. 200 { ok, preview_size_bytes };
  * 404 recording_not_found; 409 preview_conflict (not a ready video take, or it has its preview);
- * 411, 413 file_too_large or quota_exceeded, 415 invalid_preview.
+ * 411, 413 file_too_large or quota_exceeded, 415 invalid_preview; 500 preview_save_failed.
  */
 export async function PUT(request: Request, context: RouteContext) {
   const user = await getUserFromRequest(request);
@@ -52,30 +53,41 @@ export async function PUT(request: Request, context: RouteContext) {
 
   // Each attempt writes a file of its own, so an attempt that loses to another removes only what it wrote.
   const key = `users/${user.id}/recordings/${id}/preview-${crypto.randomUUID()}.gif`;
-  await bindings.RECORDINGS.put(key, body, { httpMetadata: { contentType: "image/gif" } });
-  const results = await bindings.DB.batch([
-    bindings.DB.prepare(
-      `UPDATE users SET storage_used_bytes = storage_used_bytes + ?
-       WHERE id = ? AND storage_used_bytes + ? <= storage_quota_bytes
-         AND EXISTS (SELECT 1 FROM recordings WHERE id = ? AND user_id = ?
-           AND kind = 'video' AND status = 'ready' AND preview_r2_key IS NULL)`,
-    ).bind(body.byteLength, user.id, body.byteLength, id, user.id),
-    bindings.DB.prepare(
-      `UPDATE recordings SET preview_r2_key = ?, preview_size_bytes = ?
-       WHERE id = ? AND user_id = ? AND kind = 'video' AND status = 'ready'
-         AND preview_r2_key IS NULL AND changes() > 0`,
-    ).bind(key, body.byteLength, id, user.id),
-  ]);
-  if (!(results[0]?.meta.changes && results[1]?.meta.changes)) {
-    // Another attempt stored its preview first, the take went away, or the storage is full.
+  const save = async () => {
+    await bindings.RECORDINGS.put(key, body, { httpMetadata: { contentType: "image/gif" } });
+    const results = await bindings.DB.batch([
+      bindings.DB.prepare(
+        `UPDATE users SET storage_used_bytes = storage_used_bytes + ?
+         WHERE id = ? AND storage_used_bytes + ? <= storage_quota_bytes
+           AND EXISTS (SELECT 1 FROM recordings WHERE id = ? AND user_id = ?
+             AND kind = 'video' AND status = 'ready' AND preview_r2_key IS NULL)`,
+      ).bind(body.byteLength, user.id, body.byteLength, id, user.id),
+      bindings.DB.prepare(
+        `UPDATE recordings SET preview_r2_key = ?, preview_size_bytes = ?
+         WHERE id = ? AND user_id = ? AND kind = 'video' AND status = 'ready'
+           AND preview_r2_key IS NULL AND changes() > 0`,
+      ).bind(key, body.byteLength, id, user.id),
+    ]).catch((error: unknown) => {
+      console.error("Preview finalization failed", error);
+      return null;
+    });
+    if (results?.[0]?.meta.changes && results[1]?.meta.changes) return json({ ok: true, preview_size_bytes: body.byteLength });
+    // The batch failed, another attempt stored its preview first, the take went away, or the storage is full.
+    // When the take cannot be read, the file stays: it lies under the take's folder, which deleting the take clears.
     const existing = await bindings.DB.prepare(
       "SELECT kind, status, preview_r2_key FROM recordings WHERE id = ? AND user_id = ?",
     ).bind(id, user.id).first<{ kind: string; status: string; preview_r2_key: string | null }>();
     if (existing?.preview_r2_key !== key) await bindings.RECORDINGS.delete(key);
+    if (!results) return json({ error: "preview_save_failed" }, 500);
     const conflict = !existing || existing.preview_r2_key !== null || existing.status !== "ready" || existing.kind !== "video";
     return conflict ? json({ error: "preview_conflict" }, 409) : json({ error: "quota_exceeded" }, 413);
-  }
-  return json({ ok: true, preview_size_bytes: body.byteLength });
+  };
+  // Once written, the file has to end up counted or removed. A request can stop part way when its client
+  // disconnects, which would leave a file that nothing counts, so the attempt is handed to waitUntil and runs
+  // to its end, as the analysis audio's does.
+  const saved = save();
+  waitUntil(saved);
+  return saved;
 }
 
 /** The take's GIF preview, or with `?still=1` its first frame alone (for reduced motion). 404 preview_not_found. */
