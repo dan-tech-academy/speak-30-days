@@ -30,7 +30,7 @@ const PROOF_FIGURES = [
   { from: "2", to: "4", label: "confidence, self-rated" },
 ];
 
-const FEEDBACK_POINTS = ["One thing for tomorrow", "Marked on your video, to the second", "Three fixes, each with a 2-minute drill"];
+const FEEDBACK_POINTS = ["One thing for tomorrow", "Marked on your video, to the second"];
 
 const PRIVACY_POINTS = ["No public link", "Delete any take, any time", "AI listens only to coach you"];
 
@@ -48,7 +48,6 @@ const PRO_FEATURES = [
   "AI coach on every take",
   "AI help with your script",
   "Fillers and pauses marked on your video",
-  "A 2-minute drill for every fix",
   "Full progress charts",
   "Unlimited journeys",
   "Unlimited storage",
@@ -166,7 +165,7 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
       <section className="w-band" style={{ paddingTop: "0" }} aria-labelledby="fb-title">
         <div className="w-wrap w-duo">
           <div className="stack" style={{ "--gap": "28px" }}>
-            <h2 id="fb-title" className="display w-h2">Know what to fix.</h2>
+            <h2 id="fb-title" className="display w-h2">Pro AI coach on every take.</h2>
             <ul className="w-points">
               {FEEDBACK_POINTS.map((point, index) => <li key={point} style={{ "--k": index }}><CheckIcon /><span className="strong">{point}</span></li>)}
             </ul>

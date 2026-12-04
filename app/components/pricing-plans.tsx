@@ -27,7 +27,6 @@ const PRO_FEATURES = [
   "AI coach on every take",
   "AI help with your script",
   "Fillers and pauses marked on your video",
-  "A 2-minute drill for every fix",
   "Full progress charts",
   "Unlimited journeys",
   "Unlimited storage",
