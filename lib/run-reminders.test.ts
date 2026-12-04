@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SqliteD1 } from "./testing/sqlite-d1";
 import { runReminders, type ReminderRunnerEnv } from "./run-reminders";
 
-type SentMail = { from: unknown; to: string; subject: string; text: string; html: string; headers: Record<string, string> };
+type SentMail = { from: unknown; replyTo?: unknown; to: string; subject: string; text: string; html: string; headers: Record<string, string> };
 
 let db: SqliteD1;
 let sent: SentMail[];
@@ -30,7 +30,7 @@ beforeEach(() => {
 
 describe("the daily reminder", () => {
   it("sends one mail per person at 8:00 PM listing every journey still waiting today", async () => {
-    const counts = await runReminders(environment(), at("20:00"));
+    const counts = await runReminders(environment({ EMAIL_REPLY_TO: "30speaks.app <hello@30speaks.app>" }), at("20:00"));
     expect(counts).toMatchObject({ sent: 4, failed: 0 });
     const byPerson = Object.fromEntries(sent.map((mail) => [mail.to, mail]));
     expect(Object.keys(byPerson).sort()).toEqual(["dan.after@example.com", "dan@example.com", "free@example.com", "fresh@example.com"]);
@@ -38,6 +38,7 @@ describe("the daily reminder", () => {
     const dan = byPerson["dan@example.com"];
     expect(dan.subject).toBe("2 takes are waiting today");
     expect(dan.from).toEqual({ name: "30speaks.app", email: "noreply@30speaks.app" });
+    expect(dan.replyTo).toEqual({ name: "30speaks.app", email: "hello@30speaks.app" });
     const token = /unsubscribe\?token=([0-9a-f]{64})/.exec(dan.text)?.[1] ?? "";
     expect(token).toMatch(/^[0-9a-f]{64}$/);
     expect(dan.text).toBe([
@@ -55,6 +56,12 @@ describe("the daily reminder", () => {
     expect(byPerson["dan.after@example.com"].subject).toBe("1 take is waiting today");
     expect(byPerson["dan.after@example.com"].text).not.toContain("Explain code on camera");
     expect(byPerson["fresh@example.com"].text).toContain("Day 1: Who I am and why I'm here");
+  });
+
+  it("leaves Reply-To out when no reply address is set", async () => {
+    await runReminders(environment(), at("20:00"));
+    expect(sent.length).toBeGreaterThan(0);
+    expect(sent.some((mail) => "replyTo" in mail)).toBe(false);
   });
 
   it("sends nothing to people with no running journey or who turned reminders off", async () => {

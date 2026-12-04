@@ -50,6 +50,8 @@ export default defineConfig({
       VIETQR_ACCOUNT_NAME: bindings.secret(),
       EMAIL: bindings.sendEmail(),
       EMAIL_FROM: bindings.text(process.env.EMAIL_FROM || "30speaks.app <noreply@30speaks.app>"),
+      // Replies go to an address Email Routing forwards, since noreply@ receives nothing.
+      EMAIL_REPLY_TO: bindings.text(process.env.EMAIL_REPLY_TO || "30speaks.app <hello@30speaks.app>"),
       APP_ENV: bindings.text(environment),
       // Development only: a fixed clock and a stand-in visitor country (lib/clock.ts, lib/country.ts).
       ...(environment === "development" ? {

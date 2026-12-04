@@ -19,6 +19,7 @@
   ],
   "vars": {
     "EMAIL_FROM": "30speaks.app <noreply@30speaks.app>",
+    "EMAIL_REPLY_TO": "30speaks.app <hello@30speaks.app>",
     "APP_URL": "https://30speaks.app",
     "REMINDERS_PER_RUN": "20"
   },
@@ -41,6 +42,7 @@
       ],
       "vars": {
         "EMAIL_FROM": "30speaks.app <noreply@30speaks.app>",
+        "EMAIL_REPLY_TO": "30speaks.app <hello@30speaks.app>",
         "APP_URL": "http://localhost:5173",
         "APP_ENV": "development",
         "REMINDERS_PER_RUN": "20"

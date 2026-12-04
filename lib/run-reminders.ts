@@ -1,11 +1,14 @@
 import { inReminderWindow, localHour, reminderDecision, type ReminderJourney } from "./reminders";
 import { buildReminderEmail } from "./reminder-email";
+import { mailAddress } from "./mail-address";
 import { dateInTimezone } from "./progress";
 
 export type ReminderRunnerEnv = {
   DB: D1Database;
   EMAIL: SendEmail;
   EMAIL_FROM: string;
+  /** Where replies go; when unset, the mail carries no Reply-To. */
+  EMAIL_REPLY_TO?: string;
   APP_URL: string;
   APP_ENV?: string;
   /** Development only: an ISO time that fixes the clock (see lib/clock.ts). */
@@ -113,10 +116,9 @@ export async function runReminders(env: ReminderRunnerEnv, now: Date) {
           html: email.html,
         }));
       } else {
-        const sender = env.EMAIL_FROM || DEFAULT_SENDER;
-        const namedSender = /^(.+?)\s*<([^>]+)>$/.exec(sender);
         await env.EMAIL.send({
-          from: namedSender ? { name: namedSender[1].trim(), email: namedSender[2].trim() } : sender,
+          from: mailAddress(env.EMAIL_FROM || DEFAULT_SENDER),
+          ...(env.EMAIL_REPLY_TO ? { replyTo: mailAddress(env.EMAIL_REPLY_TO) } : {}),
           to: user.email,
           subject: email.subject,
           text: email.text,
