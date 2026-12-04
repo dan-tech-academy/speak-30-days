@@ -18,12 +18,12 @@ DELETE FROM media_usage WHERE user_id IN ('dev-dan', 'dev-dan-after', 'dev-done'
 DELETE FROM users WHERE id IN ('dev-dan', 'dev-dan-after', 'dev-done', 'dev-free', 'dev-empty', 'dev-fresh', 'dev-finished', 'dev-sixty', 'dev-ninety', 'dev-user') OR email IN ('dan@example.com', 'dan.after@example.com', 'done@example.com', 'free@example.com', 'empty@example.com', 'fresh@example.com', 'finished@example.com', 'sixty@example.com', 'ninety@example.com');
 
 INSERT INTO users(id, email, timezone, storage_quota_bytes, storage_used_bytes, created_at, reminder_enabled, reminder_hour, polar_pro_until, polar_customer_id, polar_subscription_id, polar_event_at) VALUES
-  ('dev-dan', 'dan@example.com', 'Asia/Ho_Chi_Minh', 53687091200, 327155713, 1795224600000, 1, 20, 1798520400000, 'dev-polar-customer-1', 'dev-polar-subscription-1', 1795917600000),
-  ('dev-dan-after', 'dan.after@example.com', 'Asia/Ho_Chi_Minh', 53687091200, 351167141, 1795224600000, 1, 20, 1798520400000, 'dev-polar-customer-2', 'dev-polar-subscription-2', 1795917600000),
-  ('dev-done', 'done@example.com', 'Asia/Ho_Chi_Minh', 53687091200, 720342855, 1793410200000, 1, 20, 1798520400000, 'dev-polar-customer-3', 'dev-polar-subscription-3', 1795917600000),
-  ('dev-free', 'free@example.com', 'Asia/Ho_Chi_Minh', 1073741824, 278314285, 1795224600000, 1, 20, NULL, NULL, NULL, NULL),
-  ('dev-empty', 'empty@example.com', 'Asia/Ho_Chi_Minh', 53687091200, 0, 1795224600000, 1, 20, 1798520400000, 'dev-polar-customer-4', 'dev-polar-subscription-4', 1795917600000),
-  ('dev-fresh', 'fresh@example.com', 'Asia/Ho_Chi_Minh', 53687091200, 0, 1795951200000, 1, 20, 1798520400000, 'dev-polar-customer-5', 'dev-polar-subscription-5', 1795917600000);
+  ('dev-dan', 'dan@example.com', 'Asia/Ho_Chi_Minh', 9007199254740991, 327155713, 1795224600000, 1, 20, 1798520400000, 'dev-polar-customer-1', 'dev-polar-subscription-1', 1795917600000),
+  ('dev-dan-after', 'dan.after@example.com', 'Asia/Ho_Chi_Minh', 9007199254740991, 351167141, 1795224600000, 1, 20, 1798520400000, 'dev-polar-customer-2', 'dev-polar-subscription-2', 1795917600000),
+  ('dev-done', 'done@example.com', 'Asia/Ho_Chi_Minh', 9007199254740991, 720342855, 1793410200000, 1, 20, 1798520400000, 'dev-polar-customer-3', 'dev-polar-subscription-3', 1795917600000),
+  ('dev-free', 'free@example.com', 'Asia/Ho_Chi_Minh', 104857600, 278314285, 1795224600000, 1, 20, NULL, NULL, NULL, NULL),
+  ('dev-empty', 'empty@example.com', 'Asia/Ho_Chi_Minh', 9007199254740991, 0, 1795224600000, 1, 20, 1798520400000, 'dev-polar-customer-4', 'dev-polar-subscription-4', 1795917600000),
+  ('dev-fresh', 'fresh@example.com', 'Asia/Ho_Chi_Minh', 9007199254740991, 0, 1795951200000, 1, 20, 1798520400000, 'dev-polar-customer-5', 'dev-polar-subscription-5', 1795917600000);
 
 INSERT INTO sessions(token_hash, user_id, expires_at) VALUES
   ('8424cb5bc0c60e8b04c931f65704dea19117a4475b0ba94fc00008847541036f', 'dev-dan', 4102444800000),
@@ -694,7 +694,7 @@ INSERT INTO coaching_usage(user_id, created_at, recording_id) VALUES
 
 -- finished@example.com: A finished journey and a running one: JourneysFinished, JourneyFinished, DeskJourneyFinished
 INSERT INTO users(id, email, timezone, storage_quota_bytes, storage_used_bytes, created_at, reminder_enabled, reminder_hour, polar_pro_until, polar_customer_id, polar_subscription_id, polar_event_at) VALUES
-  ('dev-finished', 'finished@example.com', 'Asia/Ho_Chi_Minh', 53687091200, 769184283, 1793410200000, 0, 20, 1798520400000, 'dev-polar-customer-6', 'dev-polar-subscription-6', 1795917600000);
+  ('dev-finished', 'finished@example.com', 'Asia/Ho_Chi_Minh', 9007199254740991, 769184283, 1793410200000, 0, 20, 1798520400000, 'dev-polar-customer-6', 'dev-polar-subscription-6', 1795917600000);
 
 INSERT INTO sessions(token_hash, user_id, expires_at) VALUES
   ('c7f129f8df572377a81ba354e09c276f46636357671891d2be236484198d0fb5', 'dev-finished', 4102444800000);
@@ -945,7 +945,7 @@ INSERT INTO coaching_usage(user_id, created_at, recording_id) VALUES
 
 -- sixty@example.com: A finished 60-day journey: ShareCardLong (60)
 INSERT INTO users(id, email, timezone, storage_quota_bytes, storage_used_bytes, created_at, reminder_enabled, reminder_hour, polar_pro_until, polar_customer_id, polar_subscription_id, polar_event_at) VALUES
-  ('dev-sixty', 'sixty@example.com', 'Asia/Ho_Chi_Minh', 53687091200, 1031399990, 1790818200000, 0, 20, 1798520400000, 'dev-polar-customer-7', 'dev-polar-subscription-7', 1795917600000);
+  ('dev-sixty', 'sixty@example.com', 'Asia/Ho_Chi_Minh', 9007199254740991, 1031399990, 1790818200000, 0, 20, 1798520400000, 'dev-polar-customer-7', 'dev-polar-subscription-7', 1795917600000);
 
 INSERT INTO sessions(token_hash, user_id, expires_at) VALUES
   ('748986937040fec61fec025f5ca1935529d955dfaa7ad64a819d4698670b7f8d', 'dev-sixty', 4102444800000);
@@ -1275,7 +1275,7 @@ INSERT INTO coaching_usage(user_id, created_at, recording_id) VALUES
 
 -- ninety@example.com: A finished 90-day journey: ShareCardLong (90)
 INSERT INTO users(id, email, timezone, storage_quota_bytes, storage_used_bytes, created_at, reminder_enabled, reminder_hour, polar_pro_until, polar_customer_id, polar_subscription_id, polar_event_at) VALUES
-  ('dev-ninety', 'ninety@example.com', 'Asia/Ho_Chi_Minh', 53687091200, 1538914269, 1788226200000, 0, 20, 1798520400000, 'dev-polar-customer-8', 'dev-polar-subscription-8', 1795917600000);
+  ('dev-ninety', 'ninety@example.com', 'Asia/Ho_Chi_Minh', 9007199254740991, 1538914269, 1788226200000, 0, 20, 1798520400000, 'dev-polar-customer-8', 'dev-polar-subscription-8', 1795917600000);
 
 INSERT INTO sessions(token_hash, user_id, expires_at) VALUES
   ('9a5f6705065798ae67083815b4497be88a617bdc3436e9cf455c952e5acf5f1c', 'dev-ninety', 4102444800000);

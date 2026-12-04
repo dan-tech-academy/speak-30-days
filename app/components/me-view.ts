@@ -1,5 +1,6 @@
 import type { MeView } from "@/lib/journeys";
 import type { PersonaUpdate } from "@/lib/schemas";
+import { isUnlimitedQuota } from "@/lib/billing/plans";
 import { formatBytes, formatLongDate } from "@/lib/format";
 import { MAX_PROFILE_NAME_LENGTH, MAX_PROFILE_TEXT_LENGTH } from "@/lib/profile-rules";
 
@@ -27,8 +28,11 @@ export type MeScreenView = {
    * has a Polar customer and links to Pro otherwise. Free (MeFree): "Free" and "Go Pro".
    */
   membership: { pro: true; until: string; portal: boolean } | { pro: false };
-  /** "312 MB of 50 GB" and the share of the track it fills, in whole percent. */
-  storage: { label: string; percent: number };
+  /**
+   * "31 MB of 100 MB" and the share of the track it fills, in whole percent. Pro's storage has no limit,
+   * so it reads "312 MB of unlimited" and has no track (null).
+   */
+  storage: { label: string; percent: number | null };
 };
 
 // The heading the account page has always shown before a speaker profile names the person.
@@ -44,8 +48,8 @@ export function meHeading(profile: MeProfile, email: string): { name: string; in
 }
 
 /**
- * Share of the quota in use, in whole percent from 0 to 100, rounded up so that any use shows (312 MB
- * of 1 GB fills 31%, as MeFree draws it); 0 when there is no quota.
+ * Share of the quota in use, in whole percent from 0 to 100, rounded up so that any use shows (31 MB
+ * of 100 MB fills 31%); 0 when there is no quota.
  */
 export function storagePercent(usedBytes: number, quotaBytes: number): number {
   if (!(quotaBytes > 0) || !Number.isFinite(usedBytes)) return 0;
@@ -62,10 +66,12 @@ export function meScreenView(me: MeView): MeScreenView {
     membership: membership.is_pro && membership.pro_until !== null
       ? { pro: true, until: `Pro until ${formatLongDate(membership.pro_until, me.timezone)}`, portal: membership.polar_customer }
       : { pro: false },
-    storage: {
-      label: `${formatBytes(storage.used_bytes)} of ${formatBytes(storage.quota_bytes)}`,
-      percent: storagePercent(storage.used_bytes, storage.quota_bytes),
-    },
+    storage: isUnlimitedQuota(storage.quota_bytes)
+      ? { label: `${formatBytes(storage.used_bytes)} of unlimited`, percent: null }
+      : {
+        label: `${formatBytes(storage.used_bytes)} of ${formatBytes(storage.quota_bytes)}`,
+        percent: storagePercent(storage.used_bytes, storage.quota_bytes),
+      },
   };
 }
 

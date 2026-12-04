@@ -111,15 +111,15 @@ function MembershipSection({ state, labelId }: { state: MeState; labelId: string
             <span className="small muted">Storage</span>
             <span className="small strong"><StorageLabel label={storage.label} /></span>
           </div>
-          {/* Pro's tiny share keeps a visible stub; MeFree draws its fill without one. */}
-          <Meter value={storage.percent} label={`${storage.label} used`} fillStyle={membership.pro ? { minWidth: "6px" } : undefined} />
+          {/* Pro's storage has no limit, so only Free draws the share it has used. */}
+          {storage.percent !== null && <Meter value={storage.percent} label={`${storage.label} used`} />}
         </div>
       </div>
     </section>
   );
 }
 
-/** "312 MB of 50 GB", its amount used a figure that counts up as the page opens (motion.ts). */
+/** "31 MB of 100 MB" or "312 MB of unlimited", its amount used a figure that counts up as the page opens (motion.ts). */
 function StorageLabel({ label }: { label: string }) {
   const [, used, rest] = /^([\d.,]+)(\s.*)$/.exec(label) ?? [];
   if (!used || rest === undefined) return label;

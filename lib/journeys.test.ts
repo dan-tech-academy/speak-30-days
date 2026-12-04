@@ -18,6 +18,7 @@ import {
   listJourneys, loadComplete, loadDay, loadJourney, loadMe, loadPro, loadProgress, loadShareCard, loadTake, loadTakes, loadToday,
 } from "./journeys";
 import { formatBytes, formatCountdown, formatDateTime, formatDuration, formatLongDate, formatShortDate, withLabel } from "./format";
+import { PRO_QUOTA_BYTES } from "./billing/plans";
 
 let db: SqliteD1;
 const users: Record<string, AppUser> = {};
@@ -332,7 +333,8 @@ describe("Me and Pro", () => {
     expect(me.reminder).toEqual({ enabled: true, hour: 20 });
     expect(me.membership).toMatchObject({ is_pro: true, source: "polar", polar_customer: true });
     expect(formatLongDate(me.membership.pro_until!, me.timezone)).toBe("Dec 29, 2026");
-    expect(`${formatBytes(me.storage.used_bytes)} of ${formatBytes(me.storage.quota_bytes)}`).toBe("312 MB of 50 GB");
+    expect(formatBytes(me.storage.used_bytes)).toBe("312 MB");
+    expect(me.storage.quota_bytes).toBe(PRO_QUOTA_BYTES);
     expect((await loadMe(users.free)).membership.is_pro).toBe(false);
   });
 

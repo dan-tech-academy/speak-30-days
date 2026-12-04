@@ -5,6 +5,7 @@ vi.mock("cloudflare:workers", () => ({ env: workerEnv }));
 vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
 vi.mock("next/navigation", () => ({ redirect: () => { throw new Error("redirect"); } }));
 
+import { FREE_QUOTA_BYTES, PRO_QUOTA_BYTES } from "@/lib/billing/plans";
 import { SqliteD1 } from "@/lib/testing/sqlite-d1";
 import { POST } from "./route";
 
@@ -66,6 +67,11 @@ describe("opening a take", () => {
 });
 
 describe("who may open a take", () => {
+  // These cases are about which days open, so the seeded accounts get room under the Free quota.
+  beforeEach(() => {
+    db.sqlite.prepare("UPDATE users SET storage_used_bytes = 0 WHERE id IN ('dev-dan', 'dev-free')").run();
+  });
+
   it("lets Pro open a take for a day that has not opened", async () => {
     expect((await openTake({ day: 12 })).status).toBe(201);
   });
@@ -96,5 +102,24 @@ describe("who may open a take", () => {
     expect(locked.status).toBe(403);
     expect(await locked.json()).toEqual({ error: "day_locked" });
     expect((await openTake({ day: 9 })).status).toBe(201);
+  });
+});
+
+describe("storage", () => {
+  const quotaOf = (id: string) => (db.sqlite.prepare("SELECT storage_quota_bytes AS quota FROM users WHERE id = ?").get(id) as { quota: number }).quota;
+
+  it("lowers a Free account's old 1 GB quota to the Free quota and refuses a take past it", async () => {
+    // The seeded Free account holds 265 MB of takes.
+    db.sqlite.prepare("UPDATE users SET storage_quota_bytes = 1073741824 WHERE id = 'dev-free'").run();
+    const full = await openTake({ ...free, day: 9 });
+    expect(full.status).toBe(413);
+    expect(await full.json()).toEqual({ error: "quota_exceeded" });
+    expect(quotaOf("dev-free")).toBe(FREE_QUOTA_BYTES);
+  });
+
+  it("raises a Pro account's old 50 GB quota, so 60 GB of takes still leave room", async () => {
+    db.sqlite.prepare("UPDATE users SET storage_quota_bytes = 53687091200, storage_used_bytes = 64424509440 WHERE id = 'dev-dan'").run();
+    expect((await openTake()).status).toBe(201);
+    expect(quotaOf("dev-dan")).toBe(PRO_QUOTA_BYTES);
   });
 });

@@ -62,7 +62,7 @@ describe("the storage tile", () => {
   it.each([["phone", phone], ["large screen", desk]] as const)("keeps Free's line and See Pro (%s)", (_, render) => {
     const markup = render("full");
     expect(markup).toContain("Your storage is full.</p>");
-    expect(markup).toContain(`<p class="small muted">Delete older takes or go Pro for 50 GB. ${SEE_PRO}</p>`);
+    expect(markup).toContain(`<p class="small muted">Delete older takes or go Pro for unlimited storage. ${SEE_PRO}</p>`);
     expect(markup).not.toContain("See takes");
   });
 

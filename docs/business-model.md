@@ -13,9 +13,11 @@ Decided by the owner on 2026-11-29. Research behind it: `plans/reports/researche
 | Voice-following teleprompter, video or audio recording | Yes | Yes |
 | AI feedback (transcription, pace, fillers, pauses, coverage, coaching) | First recording only, lifetime | Every recording, regenerate any time |
 | Progress charts and day 1 vs latest comparison | Needs AI analysis, so effectively Pro | Yes |
-| Storage | 1 GB | 50 GB |
+| Storage | 100 MB | Unlimited |
 | Recording clean-up (silences, fillers, noise) | No | Yes, once the media stack is enabled |
 | Email reminders, streaks, downloads | Yes | Yes |
+
+- Storage set on 2026-12-04. Before that, Free had 1 GB and Pro 50 GB. A Free account past 100 MB keeps its takes and saves new ones only after it deletes some or goes Pro. A video take is about 20 MB, so Free holds about four.
 
 ## Prices
 

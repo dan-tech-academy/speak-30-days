@@ -40,7 +40,7 @@ const FREE_FEATURES = [
   "AI coach on your first take",
   "Self-rating after every take",
   "1 journey at a time",
-  "1 GB storage",
+  "100 MB storage",
 ];
 
 const PRO_FEATURES = [
@@ -51,7 +51,7 @@ const PRO_FEATURES = [
   "3 fixes with 2-minute drills",
   "Full progress charts",
   "Unlimited journeys",
-  "50 GB storage",
+  "Unlimited storage",
 ];
 
 const QUESTIONS: Question[] = [

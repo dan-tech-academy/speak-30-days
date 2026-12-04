@@ -18,7 +18,7 @@ const FREE_FEATURES = [
   "Self-rating after every take",
   "Daily reminder and share card",
   "1 journey at a time",
-  "1 GB storage",
+  "100 MB storage",
 ];
 
 const PRO_FEATURES = [
@@ -30,7 +30,7 @@ const PRO_FEATURES = [
   "3 fixes with 2-minute drills",
   "Full progress charts",
   "Unlimited journeys",
-  "50 GB storage",
+  "Unlimited storage",
 ];
 
 /** The upgrade screen of the app, which also holds the membership of someone already on Pro. */

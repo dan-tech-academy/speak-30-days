@@ -123,6 +123,8 @@ describe("who may record a take's day when it is uploaded", () => {
   });
 
   it("records the open day for Free", async () => {
+    // The seeded Free account holds more than the Free quota; room lets the day rule answer.
+    db.sqlite.prepare("UPDATE users SET storage_used_bytes = 0 WHERE id = 'dev-free'").run();
     openSlot("take-free", "dev-free", "dev-free-explain", 9);
     expect((await upload("take-free", "dev-session-free")).status).toBe(200);
     expect(recordedOn("dev-free-explain", 9)).toBe("2026-11-29");

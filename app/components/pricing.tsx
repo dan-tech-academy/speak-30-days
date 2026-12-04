@@ -16,14 +16,14 @@ const COMPARISON = [
   { feature: "AI help with your script", free: "No", pro: "Yes" },
   { feature: "Progress charts from AI measurements", free: "Day 1 only", pro: "Every day" },
   { feature: "Journeys at the same time", free: "1", pro: "Unlimited" },
-  { feature: "Storage", free: "1 GB", pro: "50 GB" },
+  { feature: "Storage", free: "100 MB", pro: "Unlimited" },
 ];
 
 function billingQuestions(vietqr: boolean): Question[] {
   return [
     { question: "How do I pay?", answer: vietqr ? "By card through Polar, or by VietQR bank transfer in VND." : "By card, through Polar." },
     ...(vietqr ? [{ question: "What if I pay by VietQR more than once?", answer: "Each payment adds time after your current end date." }] : []),
-    { question: "What happens to my recordings when Pro ends?", answer: "They stay. Storage returns to 1 GB, so delete some or renew to save new takes." },
+    { question: "What happens to my recordings when Pro ends?", answer: "They stay. Storage returns to 100 MB, so delete some or renew to save new takes." },
     { question: "Are my recordings private?", answer: "Yes. Only your account can play them. Audio is transcribed by Cloudflare Workers AI and reviewed by Anthropic Claude." },
   ];
 }

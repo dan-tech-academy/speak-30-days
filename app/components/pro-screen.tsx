@@ -26,7 +26,7 @@ const COMPARISON: ReadonlyArray<{ feature: ReactNode; phoneFeature?: ReactNode; 
   { feature: "AI help with your script", free: "No", pro: YES },
   { feature: "Progress charts from AI measurements", free: "Day 1 only", pro: "Every day" },
   { feature: "Journeys at the same time", phoneFeature: <>Journeys at<br />the same time</>, free: "1", pro: "Unlimited" },
-  { feature: "Storage", free: "1 GB", pro: "50 GB" },
+  { feature: "Storage", free: "100 MB", pro: "Unlimited" },
 ];
 
 /** "Free and Pro compared", with the column widths of each size. */
@@ -61,7 +61,7 @@ function Questions({ vietqr }: { vietqr: boolean }) {
   return (
     <section aria-label="Questions about Pro">
       <Fold summary="What happens to my recordings when Pro ends?" className="pr-fold">
-        <div className="fold-body small muted">They stay. Storage goes back to 1&nbsp;GB. If you use more, delete some or renew before you save new takes.</div>
+        <div className="fold-body small muted">They stay. Storage goes back to 100&nbsp;MB. If you use more, delete some or renew before you save new takes.</div>
       </Fold>
       {vietqr && (
         <Fold summary="What if I pay by VietQR more than once?" className="pr-fold">

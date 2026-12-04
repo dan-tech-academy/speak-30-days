@@ -750,7 +750,7 @@ export type MeView = {
     source: "polar" | "sepay" | "polar+sepay" | null;
     polar_customer: boolean;
   };
-  /** "312 MB of 50 GB". */
+  /** Bytes stored and the quota; Pro's quota is PRO_QUOTA_BYTES, which has no limit. */
   storage: { used_bytes: number; quota_bytes: number };
 };
 

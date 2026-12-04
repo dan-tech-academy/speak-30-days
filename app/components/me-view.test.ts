@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { FREE_QUOTA_BYTES, PRO_QUOTA_BYTES } from "@/lib/billing/plans";
 import type { MeView } from "@/lib/journeys";
 import {
   clearedProfileFields,
@@ -12,7 +13,7 @@ import {
   type MeProfile,
 } from "./me-view";
 
-// Dan as the seed stores him: Pro by card until Dec 29, 2026, 312 MB of 50 GB, reminder at 8 PM.
+// Dan as the seed stores him: Pro by card until Dec 29, 2026, 312 MB stored with no limit, reminder at 8 PM.
 const DAN: MeView = {
   name: "Dan",
   email: "dan@example.com",
@@ -20,7 +21,7 @@ const DAN: MeView = {
   profile: { work: "Software engineer", audience: "Developers who build in public", goal: "Personal brand, tech videos" },
   reminder: { enabled: true, hour: 20 },
   membership: { is_pro: true, pro_until: 1_798_520_400_000, source: "polar", polar_customer: true },
-  storage: { used_bytes: 327_155_713, quota_bytes: 53_687_091_200 },
+  storage: { used_bytes: 327_155_713, quota_bytes: PRO_QUOTA_BYTES },
 };
 
 const FREE_MEMBERSHIP: MeView["membership"] = { is_pro: false, pro_until: null, source: null, polar_customer: false };
@@ -40,7 +41,7 @@ describe("meScreenView", () => {
       profileMissing: false,
       reminder: { on: true, hour: 20 },
       membership: { pro: true, until: "Pro until Dec 29, 2026", portal: true },
-      storage: { label: "312 MB of 50 GB", percent: 1 },
+      storage: { label: "312 MB of unlimited", percent: null },
     });
   });
 
@@ -60,13 +61,14 @@ describe("meScreenView", () => {
     expect(meScreenView(DAN).profileMissing).toBe(false);
   });
 
-  it("shows a Free member's membership with the Free quota, as MeFree draws it", () => {
-    const free = meScreenView({ ...DAN, membership: FREE_MEMBERSHIP, storage: { used_bytes: 327_155_713, quota_bytes: 1_073_741_824 } });
+  it("shows a Free member's membership with the Free quota, and a full track past it", () => {
+    const free = meScreenView({ ...DAN, membership: FREE_MEMBERSHIP, storage: { used_bytes: 32_505_856, quota_bytes: FREE_QUOTA_BYTES } });
     expect(free.membership).toEqual({ pro: false });
-    expect(free.storage).toEqual({ label: "312 MB of 1 GB", percent: 31 });
+    expect(free.storage).toEqual({ label: "31 MB of 100 MB", percent: 31 });
 
-    const seeded = meScreenView({ ...DAN, membership: FREE_MEMBERSHIP, storage: { used_bytes: 278_314_285, quota_bytes: 1_073_741_824 } });
-    expect(seeded.storage).toEqual({ label: "265.4 MB of 1 GB", percent: 26 });
+    // The seeded Free account holds 265 MB of takes, more than its quota, so its track is full.
+    const seeded = meScreenView({ ...DAN, membership: FREE_MEMBERSHIP, storage: { used_bytes: 278_314_285, quota_bytes: FREE_QUOTA_BYTES } });
+    expect(seeded.storage).toEqual({ label: "265.4 MB of 100 MB", percent: 100 });
   });
 
   it("shows a member whose Pro has ended as Free", () => {

@@ -96,7 +96,7 @@ function StorageLine({ pro, takesHref }: { pro: boolean; takesHref: string }) {
   }
   return (
     <p className="small muted">
-      Delete older takes or go Pro for 50 GB.{" "}
+      Delete older takes or go Pro for unlimited storage.{" "}
       <a className="link" href="/pro" target="_blank" rel="noopener" style={{ whiteSpace: "nowrap" }}>See Pro</a>
     </p>
   );

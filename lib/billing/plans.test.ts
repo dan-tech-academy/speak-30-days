@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  FREE_ACTIVE_JOURNEYS, FREE_AI_RECORDINGS, FREE_QUOTA_BYTES, PLANS, PRO_QUOTA_BYTES, formatUsd, formatVnd, isBillingPlan, yearlySavingsPercent,
+  FREE_ACTIVE_JOURNEYS, FREE_AI_RECORDINGS, FREE_QUOTA_BYTES, PLANS, PRO_QUOTA_BYTES, formatUsd, formatVnd, isBillingPlan, isUnlimitedQuota,
+  yearlySavingsPercent,
 } from "./plans";
 
 describe("billing plans", () => {
@@ -9,10 +10,16 @@ describe("billing plans", () => {
       monthly: { usd: 19, vnd: 500_000, months: 1 },
       yearly: { usd: 99, vnd: 2_499_000, months: 12 },
     });
-    expect(FREE_QUOTA_BYTES).toBe(1_073_741_824);
-    expect(PRO_QUOTA_BYTES).toBe(53_687_091_200);
+    expect(FREE_QUOTA_BYTES).toBe(104_857_600);
+    expect(PRO_QUOTA_BYTES).toBe(Number.MAX_SAFE_INTEGER);
     expect(FREE_AI_RECORDINGS).toBe(1);
     expect(FREE_ACTIVE_JOURNEYS).toBe(1);
+  });
+
+  it("treats only Pro's quota as unlimited", () => {
+    expect(isUnlimitedQuota(PRO_QUOTA_BYTES)).toBe(true);
+    expect(isUnlimitedQuota(FREE_QUOTA_BYTES)).toBe(false);
+    expect(isUnlimitedQuota(53_687_091_200)).toBe(false);
   });
 
   it("writes dong amounts as the design does", () => {
