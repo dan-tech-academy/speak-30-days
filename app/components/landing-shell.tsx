@@ -18,8 +18,8 @@ export function startHref(signedIn: boolean): string {
 }
 
 /**
- * The top navigation of the marketing pages. On the landing page "How it works" and "The plan"
- * scroll to their sections; elsewhere they open those sections of the landing page.
+ * The top navigation of the marketing pages. On the landing page "How it works" scrolls to its
+ * section; elsewhere it opens that section of the landing page.
  */
 export function MarketingNav({ page, signInHref }: { page: "landing" | "pricing"; signInHref: string }) {
   const landing = page === "landing" ? "" : "/";
@@ -28,7 +28,6 @@ export function MarketingNav({ page, signInHref }: { page: "landing" | "pricing"
       <Brand href="/" />
       <nav className="w-nav-links" aria-label="Main navigation">
         <a href={`${landing}#how`}>How it works</a>
-        <a href={`${landing}#plan`}>The plan</a>
         <Link href="/pricing" aria-current={page === "pricing" ? "page" : undefined}>Pricing</Link>
       </nav>
       <div className="w-nav-actions">

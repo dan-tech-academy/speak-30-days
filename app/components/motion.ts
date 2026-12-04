@@ -158,7 +158,7 @@ export function playLeavingDialog(wrapper: HTMLElement): void {
 /* Marketing blocks that rise in as they scroll into view: section heads, tiles, plans, questions. */
 const REVEALED = [
   ".s30 .w-band .w-head",
-  ".s30 .w-band :is(.w-steps, .w-trio, .w-weeks, .w-duo, .w-proof, .w-plans, .w-faq) > *",
+  ".s30 .w-band :is(.w-steps, .w-trio, .w-duo, .w-proof, .w-plans, .w-faq) > *",
   ".s30 .w-band :is(.w-sheet, .w-tabs, .w-final, .w-table)",
   ".s30 .w-footer",
   // Inside the app: cards, rows, take tiles and folds below the window (a block of main arrives on its own),

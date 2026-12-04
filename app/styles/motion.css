@@ -223,8 +223,8 @@
 
 /* On a pointer, a tile lifts toward the finger that is about to press it. */
 @media (hover: hover) and (pointer: fine) {
-  .s30 :is(.w-step, .w-tile, .w-week, .w-plan, .a-tile) { transition: translate .45s var(--m-out), box-shadow .45s var(--m-out); }
-  .s30 :is(.w-step, .w-tile, .w-week, .w-plan, .a-tile):hover { translate: 0 -4px; box-shadow: var(--shadow-2); }
+  .s30 :is(.w-step, .w-tile, .w-plan, .a-tile) { transition: translate .45s var(--m-out), box-shadow .45s var(--m-out); }
+  .s30 :is(.w-step, .w-tile, .w-plan, .a-tile):hover { translate: 0 -4px; box-shadow: var(--shadow-2); }
   .s30 .w-monitor { transition: scale .6s var(--m-out); }
   .s30 .w-stage:hover .w-monitor { scale: 1.01; }
 }
@@ -249,7 +249,7 @@
 .s30 main :is(.list > *, .grid-2 > *, .grid-3 > *, .option, .jr-days > li, .jl-item, :is(.tk-grid, .dj-grid) > li):nth-child(n+7) { animation-delay: calc(var(--m-after) + var(--m-step) * 6); }
 /* A day's place (--c) comes from the markup where it can be longer than a week's seven (a nine-day week); the
    strip's week (--w) puts each week a beat after the one above it. */
-.s30 :is(main, .w-week) .strip > .cell { animation: m-cell var(--m-pop) var(--m-spring) calc(var(--m-after) + min(var(--w, 0) * var(--m-tick) * 2, .48s) + var(--c, 0) * var(--m-tick)) backwards; }
+.s30 main .strip > .cell { animation: m-cell var(--m-pop) var(--m-spring) calc(var(--m-after) + min(var(--w, 0) * var(--m-tick) * 2, .48s) + var(--c, 0) * var(--m-tick)) backwards; }
 .s30 .strip > .cell:nth-child(7n+2) { --c: 1; }
 .s30 .strip > .cell:nth-child(7n+3) { --c: 2; }
 .s30 .strip > .cell:nth-child(7n+4) { --c: 3; }

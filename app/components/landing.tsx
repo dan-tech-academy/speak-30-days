@@ -1,23 +1,14 @@
 import Link from "./ui/link";
 import { DemoPrompter, DemoRecChip, DemoWave } from "./landing-demo";
 import { PLANS, formatUsd } from "@/lib/billing/plans";
-import { weekRanges } from "@/lib/journey-rules";
 import { ArrowRightIcon, CheckIcon, ClockIcon, PlayIcon, VideoIcon } from "./ui/icons";
 import { LandingGoals } from "./landing-goals";
 import { MarketingFooter, MarketingNav, PlanList, QuestionList, startHref, type Question } from "./landing-shell";
 import { RevealText } from "./reveal-text";
 
-/* The landing page (Landing.dc.html at 1440, LandingMobile.dc.html at 390). One markup for both:
-   web.css lays it out by the width of the .s30 root. The figures in the mocks are the design's
-   sample take; prices come from the billing plans. */
-
-const WEEK_TITLES = ["Introduce yourself", "Tell a story", "Take a stand", "Persuade and look back"];
-
-/** The weeks of a 30-day journey, as the landing page names them; day 1 is the one that opens first. */
-const WEEKS = weekRanges(30).map((range, index) => ({
-  title: `Week ${range.week_number}: ${WEEK_TITLES[index]}`,
-  days: Array.from({ length: range.last_day - range.first_day + 1 }, (_, offset) => range.first_day + offset),
-}));
+/* The landing page (Landing.dc.html at 1440, LandingMobile.dc.html at 390), without the mocks'
+   "One skill a week." band. One markup for both: web.css lays it out by the width of the .s30 root.
+   The figures in the mocks are the design's sample take; prices come from the billing plans. */
 
 /** Marks of the sample 88-second take: four filler words and one long pause, in timeline order. */
 const SAMPLE_MARKS = [
@@ -172,25 +163,7 @@ export function Landing({ signedIn }: { signedIn: boolean }) {
         </div>
       </section>
 
-      <section id="plan" className="w-band is-studio" aria-labelledby="plan-title">
-        <div className="w-wrap">
-          <div className="w-head is-center">
-            <h2 id="plan-title" className="display w-h2">One skill a week.</h2>
-          </div>
-          <div className="w-weeks">
-            {WEEKS.map((week) => (
-              <div key={week.title} className="w-week">
-                <h3 className="title">{week.title}</h3>
-                <div className="strip" style={week.days.length === 7 ? undefined : { gridTemplateColumns: `repeat(${week.days.length}, minmax(0, 1fr))` }}>
-                  {week.days.map((day, column) => <span key={day} className={day === 1 ? "cell is-today" : "cell"} style={{ "--c": column }}>{day}</span>)}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="w-band" aria-labelledby="fb-title">
+      <section className="w-band" style={{ paddingTop: "0" }} aria-labelledby="fb-title">
         <div className="w-wrap w-duo">
           <div className="stack" style={{ "--gap": "28px" }}>
             <h2 id="fb-title" className="display w-h2">Know what to fix.</h2>
