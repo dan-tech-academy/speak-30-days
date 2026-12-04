@@ -97,7 +97,7 @@ Prep, on phones and large screens, edits and saves the script, runs the AI coach
 ## Outcome
 
 - Prep is one screen for every day: `SessionPrep` on both sizes, with its state in `session-prep-state.ts` and its drawing in `session-prep-script.tsx`, `session-prep-coach.tsx` and `session-prep-dialogs.tsx`. The words no board draws and the back link live in `session-prep-view.ts`, with a test. `SessionPrepLocked`, its two style files and the lock's motion rule in `motion.css` are gone.
-- Styles: the sync script wrote `prep-script.css` and `desk-prep-script.css` and scoped both to their size, since `.ps-edit` differs between them. They replace `prep.css` and `desk-prep.css` (the boards Prep and DeskPrep, which PrepScript and DeskPrepScript supersede; `.dp-side` sits 58px down now, 38px before) and the two PrepLocked files. The canvas still holds Prep and DeskPrep; retiring them there is the owner's call.
+- Styles: the sync script wrote `prep-script.css` and `desk-prep-script.css` and scoped both to their size, since `.ps-edit` differs between them. They replace `prep.css` and `desk-prep.css` (the boards Prep and DeskPrep, which PrepScript and DeskPrepScript supersede; `.dp-side` sits 58px down now, 38px before) and the two PrepLocked files. The canvas held Prep and DeskPrep until owner decision 6 removed them (phase 1's outcome).
 - Choices made where the boards are silent:
   - The review stays through Discard and a closed sheet, until the script changes.
   - On a day that opens at midnight the page asks the server again at midnight (`router.refresh()`), since the day opens only once the day before it is recorded; no timer marks it open on the client.

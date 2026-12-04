@@ -1,7 +1,7 @@
 ---
 title: "Edit a day's script with AI on Pro, and record any day on Pro"
 description: "Everyone edits a day's script by hand; Pro asks AI to review it or change it; every take keeps its own script; Pro records any day of a journey and Free gets a Pro dialog on days not open yet."
-status: in-progress
+status: completed
 priority: P1
 effort: 38h
 branch: claude/friendly-einstein-y2swef
@@ -24,7 +24,7 @@ Everyone edits a day's script by hand; Pro asks AI to review it or change it; ev
 3. No separate daily cap for script AI: it shares the 40 calls a day.
 4. 2026-12-03, red team ("Áp dụng cả 15"): all 15 findings below applied, including a cap of 200 takes per account in 24 hours and one rule for the open day.
 5. 2026-12-03, validation (every answer as proposed, see the Validation Log): Today on Pro links the next day ("Record Day 10 now") in place of the countdown; the words for the locked-day dialog on a day further ahead or with no day open, a failed save, a script being rewritten, a refused Rewrite, leaving with unsaved changes and "Write my own"; effort `high` for review and edits; the landing Pro card gains both items; Complete, the share card and Progress keep comparing by day number.
-6. 2026-12-03, after the code review ("làm cách tốt nhất đi", the owner's open questions left to the best option): a coach proposal is kept on the device like a draft, so the browser's Back loses nothing; signing out clears every kept draft and proposal; the journey rename field ignores the Enter that confirms an input method's word, as the coach does; the boards Prep and DeskPrep leave the canvas's page index, as PrepLocked did; the release goes out now.
+6. 2026-12-03, after the code review ("làm cách tốt nhất đi", the owner's open questions left to the best option): a coach proposal is kept on the device like a draft, so the browser's Back loses nothing; signing out clears every kept draft and proposal; the journey rename field ignores the Enter that confirms an input method's word, as the coach does; the boards Prep and DeskPrep leave the canvas, every link to them now opening their PrepScript boards; the release goes out now.
 
 Decision 2 relaxes one constraint of the contract: a save made from an outdated script is still refused (`409 script_changed`, with the newer text), and the person may then save their draft over the newer version they were told about.
 
@@ -38,7 +38,7 @@ Decision 2 relaxes one constraint of the contract: a save made from an outdated 
 | 4 | [Save, review and edit endpoints](./phase-04-script-save-review-edit-api.md) | Completed |
 | 5 | [Prep from the approved boards](./phase-05-prep-screens.md) | Completed |
 | 6 | [Journey plan, Today on Pro, Pro page and pricing](./phase-06-journey-plan-pro-pricing.md) | Completed |
-| 7 | [Verification, docs and release](./phase-07-verify-docs-release.md) | In progress (release waits for the owner) |
+| 7 | [Verification, docs and release](./phase-07-verify-docs-release.md) | Completed (released 2026-12-04) |
 
 Phases run in order. Phase 1 is canvas work and blocks nothing. Phases 2 to 4 are server work and leave today's screens working; phase 5 needs 2 to 4; phase 6 needs 3; phase 7 needs 1, 5 and 6.
 
@@ -48,7 +48,7 @@ Phases run in order. Phase 1 is canvas work and blocks nothing. Phases 2 to 4 ar
 - [x] Prep, the journey plan, the Pro page, both pricing lists and the landing page match their boards at 390 by 844 and 1440 by 900, and the states no board draws use the owner's words (phase 5).
 - [x] Today, the plan, Takes and reminders name the same open day when Pro records days out of order, and every journey recorded in order behaves as before; Today on Pro links the next day instead of counting down to it.
 - [x] `npx vitest run`, `npx tsc --noEmit` and `npm run build` pass.
-- [ ] Migration `0012_recording_script.sql` applies locally; production gets it only after a D1 Time Travel bookmark and the owner's go-ahead to release; rollback is code-only. It applies locally; production waits for the release.
+- [x] Migration `0012_recording_script.sql` applies locally; production gets it only after a D1 Time Travel bookmark and the owner's go-ahead to release; rollback is code-only. Released 2026-12-04 after bookmark `00000382-00000000-00005137-c9d1433662e871f19b2b796846129ed6` (phase 7).
 
 ## Dependencies
 

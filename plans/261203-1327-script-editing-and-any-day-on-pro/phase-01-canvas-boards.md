@@ -63,6 +63,12 @@ All on the canvas artifact, never in the repository:
 Published as canvas version 49 (2026-12-03):
 - The 19 phone boards sit on "Phone app" in three rows from y 18601 (700 below ProError, which grew), the 17 desk boards on "Large screens" from y 20887; "To approve" is empty; the index lists 162 boards.
 - PrepLocked and DeskPrepLocked left the index (their files stay); the seven boards after PrepLocked moved one column left.
+- 2026-12-04, owner decision 6: the Design type shows every board file whether the index lists it or not, so a board leaves the canvas only with its file.
+  - Version 51: Prep and DeskPrep left the index, and the boards after them moved one column left (Studio, Review, Feedback and Done; DeskReview).
+  - The User flow's "08 Prep" shows PrepScript.
+  - 45 links in 33 boards that opened Prep or DeskPrep now open PrepScript or DeskPrepScript, or PrepScriptFree or DeskPrepScriptFree on Free boards.
+  - Version 52: with nothing left pointing at them, the files of Prep, DeskPrep, PrepLocked and DeskPrepLocked were removed. Version 51 and earlier still hold them.
+  - The canvas lists 160 boards. Nothing was rendered to check this; the edits were checked by diff and grep.
 - The two rows are on Pro and DeskPro, and also on ProError and DeskProError, which carry their own copy of the same table (the app draws both states from one component). Phone Pro boards grew by 112 px (Pro 1310, ProVietnam 1507, ProError 1394); desk boards keep 900.
 - Pricing gained both items and both rows (Pricing 2779, PricingVietnam 2969); the landing Pro card both items (Landing 7219, LandingMobile 8222). Heights are estimates from the row metrics, not measured renders.
 - No other board carries a Pro list; Flow does not name PrepLocked.

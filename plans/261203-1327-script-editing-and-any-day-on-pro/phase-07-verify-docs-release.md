@@ -1,7 +1,7 @@
 ---
 phase: 7
 title: "Verification, docs and release"
-status: in-progress
+status: completed
 priority: P1
 effort: "4h"
 dependencies: [1, 5, 6]
@@ -55,7 +55,7 @@ The whole change is proven in tests and in the running app at both sizes, the do
 - [x] Local dev check, Free and Pro, both sizes; dev server stopped
 - [x] Business model and README updated
 - [x] Work committed and pushed to the branch
-- [ ] Release after the owner's go-ahead and a D1 bookmark
+- [x] Release after the owner's go-ahead and a D1 bookmark
 
 ## Outcome
 
@@ -90,7 +90,19 @@ The whole change is proven in tests and in the running app at both sizes, the do
   - It was reseeded twice, with a backup before each.
 - Docs: `docs/business-model.md`, `README.md`, and the brainstorm's status line.
 - Committed and pushed to `claude/friendly-einstein-y2swef`. The dev server is stopped.
-- Not done: the release. It waits for the owner's go-ahead, then the D1 Time Travel bookmark, the push to `main`, and the watch on `claude_usage`.
+- After owner decision 6 (`plan.md`): proposals kept on the device, sign-out clearing them, and the rename field's Enter rule. `npx vitest run`: 79 files, 685 tests pass; `npx tsc --noEmit` and `npm run build` pass. A browser check of these passes 36 of 36 at both sizes, and the earlier 46 checks pass again.
+
+## Release (2026-12-04)
+
+- The owner confirmed the release. D1 Time Travel bookmark `00000382-00000000-00005137-c9d1433662e871f19b2b796846129ed6` (00:20:27 UTC), taken right before the push.
+- `main` was fast-forwarded from `fbcc9bf` to `23eeee0`. Deploy run 47235459855 passed every step: tests, migrations, the app, the reminder worker and the site check.
+- Production:
+  - `0012_recording_script.sql` was applied at 00:21:12, and `recordings.script` (TEXT) exists. The two takes recorded before it keep NULL.
+  - `/`, `/login` and `/pricing` answer 200. Pricing shows "Record any day" and "AI help with your script".
+  - The save, review and revise routes answer 401 without a session.
+- Versions: the app is now `668f2a7b-09e9-4122-93f7-2c264928a9f2` and the reminder worker `d2905c4a-0641-4159-af88-bfb8855b645e`.
+- Rollback, code only: `npx wrangler rollback 489d29e9-9c52-47ff-852a-5fab06aaf896 --name speak-30-days`, and for the reminder worker `077a6b81-38e0-4787-a249-76ac809673c6`. Restore the bookmark only if a later migration fails before its deploy step; never after the new code has served traffic.
+- Left for the owner: try the coach on your own account. Its first `claude_usage` lines for `review_script` and `revise_script` then decide whether effort stays `high`. An edit on a day with takes should leave those takes' `script` filled with the old text.
 
 ## Verification
 
