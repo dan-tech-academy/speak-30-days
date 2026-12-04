@@ -10,7 +10,7 @@ export default defineConfig({
     entrypoint: "vinext/server/fetch-handler",
     compatibilityDate: "2026-11-24",
     compatibilityFlags: ["nodejs_compat"],
-    // The production address. workers.dev stays on: the Polar and SePay webhooks are set to it.
+    // The production address, where the Polar and SePay webhooks point. workers.dev stays on as well.
     domains: ["30speaks.app"],
     workersDev: true,
     assets: {
@@ -45,9 +45,12 @@ export default defineConfig({
       POLAR_PRODUCT_MONTHLY_ID: bindings.secret(),
       POLAR_PRODUCT_YEARLY_ID: bindings.secret(),
       SEPAY_WEBHOOK_SECRET: bindings.secret(),
-      VIETQR_BANK_ID: bindings.secret(),
-      VIETQR_ACCOUNT_NUMBER: bindings.secret(),
-      VIETQR_ACCOUNT_NAME: bindings.secret(),
+      // The account VietQR transfers go to. Not a secret, since every payment QR code shows it, and kept
+      // here rather than on the dashboard, where a Text variable makes the next CI deploy stop on a conflict.
+      // The bank is the code img.vietqr.io knows (MB Bank is MB, or its BIN 970422).
+      VIETQR_BANK_ID: bindings.text("MB"),
+      VIETQR_ACCOUNT_NUMBER: bindings.text("125236568"),
+      VIETQR_ACCOUNT_NAME: bindings.text("TRAN HUU DANH"),
       EMAIL: bindings.sendEmail(),
       EMAIL_FROM: bindings.text(process.env.EMAIL_FROM || "30speaks.app <noreply@30speaks.app>"),
       // Replies go to an address Email Routing forwards, since noreply@ receives nothing.

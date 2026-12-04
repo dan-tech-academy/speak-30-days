@@ -114,7 +114,7 @@ For a build-time sender override, run deploy with `EMAIL_FROM='30speaks.app <ver
 
 ## Billing setup
 
-The public `/pricing` page and the `/pro` screen enable a payment method only when its required bindings are configured, and offer VietQR only to visitors from Vietnam (the `cf-ipcountry` header). Keep development credentials in the ignored `.dev.vars`. Configure deployed values in the Cloudflare dashboard under **Workers & Pages → speak-30-days → Settings → Variables and Secrets**.
+The public `/pricing` page and the `/pro` screen enable a payment method only when its required bindings are configured, and offer VietQR only to visitors from Vietnam (the `cf-ipcountry` header). Keep development credentials in the ignored `.dev.vars`. Configure deployed secrets in the Cloudflare dashboard under **Workers & Pages → speak-30-days → Settings → Variables and Secrets**. Keep Text values in `cloudflare.config.ts`: a deploy from CI stops on a conflict when the dashboard holds Text variables that differ from it, or when the last change to the Worker was made through the raw Workers API.
 
 ### Polar card subscriptions
 
@@ -127,7 +127,7 @@ The access token needs the `checkouts:write` and `customer_sessions:write` scope
 
 ### SePay VietQR
 
-Configure these four as secrets (type Secret, not Text): `SEPAY_WEBHOOK_SECRET`, `VIETQR_BANK_ID`, `VIETQR_ACCOUNT_NUMBER`, and `VIETQR_ACCOUNT_NAME`. `cloudflare.config.ts` declares them as secrets, so a deploy keeps them, while a Text variable added on the dashboard is dropped by the next deploy. `VIETQR_BANK_ID` is the bank's code or BIN as img.vietqr.io knows it, such as `MB` or `970422` for MB Bank. VietQR is offered only when all four are set, and until `SEPAY_WEBHOOK_SECRET` is set the webhook route answers 503. In SePay, add a webhook for incoming transfers to the linked bank account with the URL `https://30speaks.app/api/webhooks/sepay` and API-key authentication using the value of `SEPAY_WEBHOOK_SECRET`. The transfer reference (`S30` followed by ten letters or digits) must remain in the incoming transfer content so it can be matched to the order. SePay purchases are prepaid; each paid period stacks on the later of the current Pro expiry and the payment time.
+`SEPAY_WEBHOOK_SECRET` is a secret. The account that receives the transfers is not, since every payment QR code shows it, so `cloudflare.config.ts` sets it as text: `VIETQR_BANK_ID` (the bank's code or BIN as img.vietqr.io knows it, `MB` or `970422` for MB Bank), `VIETQR_ACCOUNT_NUMBER`, and `VIETQR_ACCOUNT_NAME`. VietQR is offered only when all four are set, and until `SEPAY_WEBHOOK_SECRET` is set the webhook route answers 503. In SePay, add a webhook for incoming transfers to the linked bank account with the URL `https://30speaks.app/api/webhooks/sepay` and API-key authentication using the value of `SEPAY_WEBHOOK_SECRET`. The transfer reference (`S30` followed by ten letters or digits) must remain in the incoming transfer content so it can be matched to the order. SePay purchases are prepaid; each paid period stacks on the later of the current Pro expiry and the payment time.
 
 ## Data and privacy
 
