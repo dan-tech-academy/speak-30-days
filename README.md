@@ -83,7 +83,7 @@ npm run build
 
 ## Deploy
 
-Every push to `main` deploys by itself (`.github/workflows/deploy.yml`): the tests run, pending D1 migrations apply, the app is built and published at `https://30speaks.app`, the reminder worker is published, and the run checks that `/`, `/login` and `/pricing` answer 200. A failed step stops the run before anything after it goes live. The workflow can also be started by hand from the Actions tab ("Run workflow").
+Every push to `main` deploys by itself (`.github/workflows/deploy.yml`): the tests run, pending D1 migrations apply, the app is built and published at `https://30speaks.app`, the reminder worker is published, and the run checks that `/`, `/login` and `/pricing` answer 200. A failed step stops the run before anything after it goes live. The workflow can also be started by hand from the Actions tab ("Run workflow"). The app step runs what `npm run deploy` runs (`npm run build`, then `cf deploy --prebuilt`) with `--force` added. Without it, `cf deploy` in CI stops whenever the Worker was last changed on the dashboard, even when only a secret was saved there, because the configuration it reads back never matches `cloudflare.config.ts` (it has no D1 database name). The deploy keeps the secrets and resets everything else to `cloudflare.config.ts`.
 
 The workflow needs one repository secret, `CLOUDFLARE_API_TOKEN` (GitHub: Settings, Secrets and variables, Actions). Create it in the Cloudflare dashboard (My Profile, API Tokens) from the "Edit Cloudflare Workers" template, add the account permission "D1: Edit", and limit its zone resources to `30speaks.app`. The zone permission is used only when a deploy adds or removes a domain in `domains`. If a run stops on a permission, Cloudflare's error names the one to add.
 
@@ -114,7 +114,7 @@ For a build-time sender override, run deploy with `EMAIL_FROM='30speaks.app <ver
 
 ## Billing setup
 
-The public `/pricing` page and the `/pro` screen enable a payment method only when its required bindings are configured, and offer VietQR only to visitors from Vietnam (the `cf-ipcountry` header). Keep development credentials in the ignored `.dev.vars`. Configure deployed secrets in the Cloudflare dashboard under **Workers & Pages → speak-30-days → Settings → Variables and Secrets**. Keep Text values in `cloudflare.config.ts`: a deploy from CI stops on a conflict when the dashboard holds Text variables that differ from it, or when the last change to the Worker was made through the raw Workers API.
+The public `/pricing` page and the `/pro` screen enable a payment method only when its required bindings are configured, and offer VietQR only to visitors from Vietnam (the `cf-ipcountry` header). Keep development credentials in the ignored `.dev.vars`. Configure deployed secrets in the Cloudflare dashboard under **Workers & Pages → speak-30-days → Settings → Variables and Secrets**. Keep Text values in `cloudflare.config.ts`: each deploy resets the Worker to that file and keeps only the secrets, so a Text variable added on the dashboard is lost at the next deploy.
 
 ### Polar card subscriptions
 

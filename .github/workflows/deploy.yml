@@ -1,7 +1,6 @@
 # Every push to main goes live: pending database migrations first, then the app at 30speaks.app
-# (and its workers.dev address), then the reminder worker, then a check that the
-# site answers. The runner reaches the Cloudflare API directly, so `npm run deploy` uploads the static
-# assets itself. It needs the repository secret CLOUDFLARE_API_TOKEN (see README, "Deploy").
+# (and its workers.dev address), then the reminder worker, then a check that the site answers. The
+# runner reaches the Cloudflare API directly, so `cf deploy` uploads the static assets itself. It needs the repository secret CLOUDFLARE_API_TOKEN (see README, "Deploy").
 name: Deploy
 
 on:
@@ -52,8 +51,14 @@ jobs:
       - name: Apply pending database migrations
         run: npx cf d1 migrations apply "$D1_DATABASE_ID"
 
+      # The two steps `npm run deploy` runs (vinext's build, then `cf deploy --prebuilt`), plus --force. In
+      # CI, cf deploy otherwise stops whenever the Worker was last changed on the dashboard, even when only a
+      # secret was saved there: the configuration it reads back never matches cloudflare.config.ts (it has
+      # no D1 database name). That file is the source of truth, and the deploy keeps the secrets.
       - name: Build and deploy the app
-        run: npm run deploy
+        run: |
+          npm run build
+          npx cf deploy --prebuilt --force --message "$(git log -1 --format=%s)"
 
       - name: Deploy the reminder worker
         run: npx --yes wrangler@4 deploy -c reminders/wrangler.jsonc
