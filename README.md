@@ -118,12 +118,12 @@ The public `/pricing` page and the `/pro` screen enable a payment method only wh
 
 ### Polar card subscriptions
 
-Create two recurring Polar products: monthly at `$19` and yearly at `$99`. The prices the app displays, and the VietQR amounts (500,000 VND monthly, 2,499,000 VND yearly), live in `lib/billing/plans.ts`; keep the Polar products in step with them. Configure these bindings:
+Card payments go through the Polar organization `30speaks`, which holds two recurring products: `30speaks Pro Monthly` at `$19` and `30speaks Pro Yearly` at `$99`. The prices the app displays, and the VietQR amounts (500,000 VND monthly, 2,499,000 VND yearly), live in `lib/billing/plans.ts`; keep the Polar products in step with them. Configure these bindings:
 
 - Secrets: `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET`, `POLAR_PRODUCT_MONTHLY_ID`, `POLAR_PRODUCT_YEARLY_ID`
 - Variable: `POLAR_SERVER` (`production` or `sandbox`; defaults by environment)
 
-The access token needs the `checkouts:write` and `customer_sessions:write` scopes. Configure the Polar webhook URL as `https://speak-30-days.dan-tran.workers.dev/api/webhooks/polar` and subscribe to `subscription.created`, `subscription.updated`, `subscription.active`, `subscription.uncanceled`, `subscription.canceled`, and `subscription.revoked`.
+The access token needs the `checkouts:write` and `customer_sessions:write` scopes. The organization's webhook endpoint is `https://30speaks.app/api/webhooks/polar` (raw format, API version `2027-01`), and `POLAR_WEBHOOK_SECRET` holds its signing secret. Until that secret is set, the route answers 503 and Polar's deliveries fail. The endpoint is subscribed to `subscription.created`, `subscription.updated`, `subscription.active`, `subscription.uncanceled`, `subscription.canceled`, and `subscription.revoked`.
 
 ### SePay VietQR
 
