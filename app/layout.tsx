@@ -11,11 +11,15 @@ import { getCurrentUser } from "@/lib/server";
 const title = "30speaks.app";
 const description = "Get confident on camera. A script a day, a voice-following teleprompter and AI feedback.";
 
+/* The icons and the link preview image are files beside this layout: favicon.ico, icon.svg, apple-icon.png and
+   opengraph-image.png with its alt text. Link previews need the image's full address, hence metadataBase. */
 export const metadata: Metadata = {
+  metadataBase: new URL("https://30speaks.app"),
   title,
   description,
   applicationName: title,
   openGraph: { title, description, type: "website", siteName: title, locale: "en_US" },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {
