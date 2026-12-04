@@ -11,7 +11,7 @@ export default defineConfig({
     compatibilityDate: "2026-11-24",
     compatibilityFlags: ["nodejs_compat"],
     // The production address. workers.dev stays on: the Polar and SePay webhooks are set to it.
-    domains: ["30s.dantech.app"],
+    domains: ["30speaks.app"],
     workersDev: true,
     assets: {
       htmlHandling: "none",
@@ -49,7 +49,7 @@ export default defineConfig({
       VIETQR_ACCOUNT_NUMBER: bindings.secret(),
       VIETQR_ACCOUNT_NAME: bindings.secret(),
       EMAIL: bindings.sendEmail(),
-      EMAIL_FROM: bindings.text(process.env.EMAIL_FROM || "30speaks.app <noreply@speak.dantech.app>"),
+      EMAIL_FROM: bindings.text(process.env.EMAIL_FROM || "30speaks.app <noreply@30speaks.app>"),
       APP_ENV: bindings.text(environment),
       // Development only: a fixed clock and a stand-in visitor country (lib/clock.ts, lib/country.ts).
       ...(environment === "development" ? {

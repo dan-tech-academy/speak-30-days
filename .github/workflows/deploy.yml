@@ -1,4 +1,4 @@
-# Every push to main goes live: pending database migrations first, then the app at 30s.dantech.app
+# Every push to main goes live: pending database migrations first, then the app at 30speaks.app
 # (and workers.dev, where the payment webhooks point), then the reminder worker, then a check that the
 # site answers. The runner reaches the Cloudflare API directly, so `npm run deploy` uploads the static
 # assets itself. It needs the repository secret CLOUDFLARE_API_TOKEN (see README, "Deploy").
@@ -61,7 +61,7 @@ jobs:
       - name: Check the site answers
         run: |
           for path in / /login /pricing; do
-            status=$(curl -s -o /dev/null -w "%{http_code}" --retry 3 --retry-delay 5 "https://30s.dantech.app$path")
+            status=$(curl -s -o /dev/null -w "%{http_code}" --retry 3 --retry-delay 5 "https://30speaks.app$path")
             echo "$path $status"
             [ "$status" = "200" ] || exit 1
           done

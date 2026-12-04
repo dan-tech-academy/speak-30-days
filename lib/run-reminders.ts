@@ -22,7 +22,7 @@ type ReminderUser = {
   reminder_token: string | null;
 };
 
-const DEFAULT_SENDER = "30speaks.app <noreply@speak.dantech.app>";
+const DEFAULT_SENDER = "30speaks.app <noreply@30speaks.app>";
 
 export async function runReminders(env: ReminderRunnerEnv, now: Date) {
   const limit = reminderLimit(env.REMINDERS_PER_RUN);

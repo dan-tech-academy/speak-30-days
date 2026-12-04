@@ -18,8 +18,8 @@
     }
   ],
   "vars": {
-    "EMAIL_FROM": "30speaks.app <noreply@speak.dantech.app>",
-    "APP_URL": "https://30s.dantech.app",
+    "EMAIL_FROM": "30speaks.app <noreply@30speaks.app>",
+    "APP_URL": "https://30speaks.app",
     "REMINDERS_PER_RUN": "20"
   },
   "env": {
@@ -40,7 +40,7 @@
         }
       ],
       "vars": {
-        "EMAIL_FROM": "30speaks.app <noreply@speak.dantech.app>",
+        "EMAIL_FROM": "30speaks.app <noreply@30speaks.app>",
         "APP_URL": "http://localhost:5173",
         "APP_ENV": "development",
         "REMINDERS_PER_RUN": "20"

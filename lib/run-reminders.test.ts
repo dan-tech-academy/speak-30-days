@@ -37,7 +37,7 @@ describe("the daily reminder", () => {
 
     const dan = byPerson["dan@example.com"];
     expect(dan.subject).toBe("2 takes are waiting today");
-    expect(dan.from).toEqual({ name: "30speaks.app", email: "noreply@speak.dantech.app" });
+    expect(dan.from).toEqual({ name: "30speaks.app", email: "noreply@30speaks.app" });
     const token = /unsubscribe\?token=([0-9a-f]{64})/.exec(dan.text)?.[1] ?? "";
     expect(token).toMatch(/^[0-9a-f]{64}$/);
     expect(dan.text).toBe([
