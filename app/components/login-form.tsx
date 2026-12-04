@@ -317,7 +317,13 @@ export function LoginForm() {
     </ul>
   );
 
-  const sentLine = <p className="muted">We sent a 6-digit code to <span className="strong">{email}</span>. It is valid for 10 minutes.</p>;
+  // A new sending domain's mail can land in Junk at first, so the line says where else to look.
+  const sentLine = (
+    <p className="muted">
+      We sent a 6-digit code to <span className="strong">{email}</span>. It is valid for 10 minutes.
+      <br /><span className="small">Not there? Look in Junk or Spam.</span>
+    </p>
+  );
 
   const codeField = (
     <div className="field">
