@@ -1,5 +1,5 @@
 # Every push to main goes live: pending database migrations first, then the app at 30speaks.app
-# (and workers.dev, where the payment webhooks point), then the reminder worker, then a check that the
+# (and its workers.dev address), then the reminder worker, then a check that the
 # site answers. The runner reaches the Cloudflare API directly, so `npm run deploy` uploads the static
 # assets itself. It needs the repository secret CLOUDFLARE_API_TOKEN (see README, "Deploy").
 name: Deploy
