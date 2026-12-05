@@ -36,7 +36,10 @@ async function signIn(token: string): Promise<AppUser> {
   return user;
 }
 
-const options = { goals: ["speak_up_in_meetings" as const], days: 60 as const, take_seconds: 120 as const, language: "en", focus: "Short pitches." };
+const options = {
+  goals: ["speak_up_in_meetings" as const], days: 60 as const, take_seconds: 120 as const, language: "en", focus: "Short pitches.",
+  speaking_style: [], speaking_style_other: "",
+};
 const scalar = (sql: string, ...params: Array<string | number>) =>
   Object.values(db.sqlite.prepare(sql).get(...params) as Record<string, unknown>)[0];
 
@@ -56,16 +59,36 @@ describe("starting a journey", () => {
     expect(result.journey).toMatchObject({ name: "Pitch to investors", start_date: "2026-11-29", days: 60, take_seconds: 120, language: "en" });
     expect(result.journey.weeks.at(-1)).toEqual({ week_number: 8, first_day: 50, last_day: 60, title: "Week title 8" });
     expect(generateJourney).toHaveBeenCalledWith(expect.objectContaining({ display_name: "Dan" }), {
-      goals: ["speak_up_in_meetings"], focus: "Short pitches.", language: "en", days: 60, take_seconds: 120,
+      goals: ["speak_up_in_meetings"], focus: "Short pitches.", speaking_style: [], speaking_style_other: "", language: "en", days: 60, take_seconds: 120,
     }, "dev-dan");
     const id = result.journey.id;
-    expect(db.sqlite.prepare("SELECT name, goals, days, take_seconds, focus, status FROM plans WHERE id = ?").get(id)).toEqual({
-      name: "Pitch to investors", goals: '["speak_up_in_meetings"]', days: 60, take_seconds: 120, focus: "Short pitches.", status: "active",
+    expect(db.sqlite.prepare(
+      "SELECT name, goals, days, take_seconds, focus, speaking_style, speaking_style_other, status FROM plans WHERE id = ?",
+    ).get(id)).toEqual({
+      name: "Pitch to investors", goals: '["speak_up_in_meetings"]', days: 60, take_seconds: 120, focus: "Short pitches.",
+      speaking_style: "[]", speaking_style_other: "", status: "active",
     });
     expect(scalar("SELECT COUNT(*) FROM plan_days WHERE plan_id = ?", id)).toBe(60);
     expect(db.sqlite.prepare("SELECT week_number, week_title, title, goal FROM plan_days WHERE plan_id = ? AND day_number = 60").get(id))
       .toEqual({ week_number: 8, week_title: "Week title 8", title: "Topic 60", goal: "Skill 60." });
     expect(db.sqlite.prepare("SELECT reminder_enabled, reminder_hour FROM users WHERE id = 'dev-dan'").get()).toEqual({ reminder_enabled: 0, reminder_hour: 7 });
+  });
+
+  it("keeps the speaking style on the journey and writes the outline in it", async () => {
+    const dan = await signIn("dev-session-dan");
+    const style = { speaking_style: ["friendly" as const, "storytelling" as const], speaking_style_other: "Like a late-night host" };
+    const result = await createJourney(dan, { ...options, ...style });
+    if (!result.ok) throw new Error(result.error);
+    expect(generateJourney).toHaveBeenCalledWith(expect.anything(), expect.objectContaining(style), "dev-dan");
+    expect(db.sqlite.prepare("SELECT speaking_style, speaking_style_other FROM plans WHERE id = ?").get(result.journey.id)).toEqual({
+      speaking_style: '["friendly","storytelling"]', speaking_style_other: "Like a late-night host",
+    });
+  });
+
+  it("reads a journey set up before the speaking style as having none", () => {
+    expect(db.sqlite.prepare("SELECT speaking_style, speaking_style_other FROM plans WHERE id = 'dev-dan-explain'").get()).toEqual({
+      speaking_style: "[]", speaking_style_other: "",
+    });
   });
 
   it("gives the AI the speaker profile without the picks, whose words its audience and goals carry", async () => {

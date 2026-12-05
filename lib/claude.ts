@@ -8,7 +8,7 @@ import {
 } from "./schemas";
 import { MAX_SCRIPT_LENGTH, MAX_SCRIPT_REQUEST_LENGTH, MAX_SCRIPT_SUGGESTIONS, reviewScriptParagraphs } from "./script-rules";
 import { markContext, timelineMarks, type SpeechMetrics, type Word } from "./speech-metrics";
-import { JOURNEY_GOALS, weekRanges, type JourneyGoal } from "./journey-rules";
+import { JOURNEY_GOALS, speakingStyleWords, weekRanges, type JourneyGoal, type SpeakingStyle } from "./journey-rules";
 import { formatDuration } from "./format";
 import type { z } from "zod";
 import { anthropicKey, appEnv } from "./server";
@@ -59,10 +59,22 @@ export const personaSpec = (raw: string): StructuredSpec<typeof personaSchema> =
 export type JourneyRequest = {
   goals: JourneyGoal[];
   focus: string;
+  /** The speaking styles picked; the journey has none when this is empty and Other is too. */
+  speaking_style: SpeakingStyle[];
+  /** The speaking style in the person's own words (Other). */
+  speaking_style_other: string;
   language: string;
   days: number;
   take_seconds: number;
 };
+
+/**
+ * The line beside `Focus:` that gives the AI a journey's speaking style: the English words of the styles picked,
+ * in the order they are shown, then Other, joined with ", ", or "none" for a journey without a style.
+ */
+function speakingStyleLine(journey: Pick<JourneyRequest, "speaking_style" | "speaking_style_other">): string {
+  return `Speaking style: ${speakingStyleWords(journey.speaking_style, journey.speaking_style_other).join(", ") || "none"}`;
+}
 
 export const journeySpec = (persona: unknown, request: JourneyRequest): StructuredSpec<ReturnType<typeof journeyOutlineSchema>> => {
   const weeks = weekRanges(request.days);
@@ -102,6 +114,7 @@ export const journeySpec = (persona: unknown, request: JourneyRequest): Structur
       "",
       `Goals: ${request.goals.map((goal) => JOURNEY_GOALS[goal]).join("; ") || "none"}`,
       `Focus: ${request.focus.trim() || "none"}`,
+      speakingStyleLine(request),
       `Output language: ${request.language}`,
       `Days: ${request.days}`,
       `Take length: ${request.take_seconds} seconds`,
@@ -110,8 +123,14 @@ export const journeySpec = (persona: unknown, request: JourneyRequest): Structur
   };
 };
 
-/** The journey a script is written for. */
-export type ScriptJourney = { name: string; focus: string; take_seconds: number };
+/** The journey a script is written for, with its speaking style as `JourneyRequest` has it. */
+export type ScriptJourney = {
+  name: string;
+  focus: string;
+  speaking_style: SpeakingStyle[];
+  speaking_style_other: string;
+  take_seconds: number;
+};
 /** The day a script is written for. */
 export type ScriptDay = { day_number: number; week_title: string; title: string; goal: string };
 
@@ -139,6 +158,7 @@ export const scriptSpec = (
     `Output language: ${language}`,
     `Journey: ${journey.name}`,
     `Focus: ${journey.focus.trim() || "none"}`,
+    speakingStyleLine(journey),
     `Take length: ${journey.take_seconds} seconds`,
     `Day: ${day.day_number}`,
     `Week: ${day.week_title}`,
@@ -173,6 +193,7 @@ function scriptEditContext(input: ScriptEditInput): string[] {
     `Output language: ${input.language}`,
     `Journey: ${input.journey.name}`,
     `Focus: ${input.journey.focus.trim() || "none"}`,
+    speakingStyleLine(input.journey),
     `Take length: ${input.journey.take_seconds} seconds`,
     `Day: ${input.day.day_number}`,
     `Week: ${input.day.week_title}`,

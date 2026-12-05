@@ -4,8 +4,8 @@
  * nothing here touches the network, storage or the server.
  */
 import {
-  JOURNEY_DAYS, JOURNEY_GOAL_KEYS, JOURNEY_GOALS, MAX_FOCUS_LENGTH, TAKE_SECONDS,
-  type JourneyDays, type JourneyGoal, type TakeSeconds,
+  JOURNEY_DAYS, JOURNEY_GOAL_KEYS, JOURNEY_GOALS, MAX_FOCUS_LENGTH, MAX_SPEAKING_STYLE_OTHER_LENGTH, TAKE_SECONDS, speakingStylePicks,
+  type JourneyDays, type JourneyGoal, type SpeakingStyle, type TakeSeconds,
 } from "./journey-rules";
 import { MAX_PERSONA_CHARS, MIN_PERSONA_CHARS } from "./persona";
 import {
@@ -224,17 +224,26 @@ export type JourneyChoices = {
   take_seconds: TakeSeconds;
   language: string;
   focus: string;
+  /** The speaking styles picked; the journey has none when this is empty and Other is too. */
+  speaking_style: SpeakingStyle[];
+  /** The speaking style in the person's own words (Other). */
+  speaking_style_other: string;
   reminder_enabled: boolean;
   reminder_hour: number;
 };
 
-/** The setup screen before anything is changed: 30 days, 90-second takes, English, the account's reminder. */
+/**
+ * The setup screen before anything is changed: 30 days, 90-second takes, English, no speaking style, the
+ * account's reminder.
+ */
 export function defaultChoices(reminder: { enabled: boolean; hour: number }): JourneyChoices {
   return {
     days: 30,
     take_seconds: 90,
     language: "en",
     focus: "",
+    speaking_style: [],
+    speaking_style_other: "",
     reminder_enabled: reminder.enabled,
     reminder_hour: isHour(reminder.hour) ? reminder.hour : 20,
   };
@@ -290,7 +299,11 @@ function draftAbout(value: unknown): AboutAnswers | null {
   return audience && { name, work, audience, story, belief };
 }
 
-/** A draft read back from storage; anything malformed is dropped rather than trusted. */
+/**
+ * A draft read back from storage; anything malformed is dropped rather than trusted. The speaking style is
+ * optional: choices kept in a tab from before it read as having none, and so does a style of the wrong type,
+ * while the other choices are kept. The styles it knows are kept once each, in the order shown.
+ */
 export function parseDraft(value: unknown): JourneyDraft {
   const record = asRecord(value);
   if (!record) return EMPTY_DRAFT;
@@ -311,6 +324,10 @@ export function parseDraft(value: unknown): JourneyDraft {
       take_seconds: choicesRecord.take_seconds as TakeSeconds,
       language: choicesRecord.language as string,
       focus: (choicesRecord.focus as string).slice(0, MAX_FOCUS_LENGTH),
+      speaking_style: speakingStylePicks(choicesRecord.speaking_style),
+      speaking_style_other: typeof choicesRecord.speaking_style_other === "string"
+        ? choicesRecord.speaking_style_other.slice(0, MAX_SPEAKING_STYLE_OTHER_LENGTH)
+        : "",
       reminder_enabled: choicesRecord.reminder_enabled as boolean,
       reminder_hour: choicesRecord.reminder_hour as number,
     }
@@ -331,7 +348,10 @@ export function missingStep(flow: JourneyFlow, draft: JourneyDraft, hasProfile: 
   return null;
 }
 
-/** The body of POST /api/journeys for this draft; `timezone` is the browser's, when it has a valid one. */
+/**
+ * The body of POST /api/journeys for this draft; `timezone` is the browser's, when it has a valid one. The
+ * speaking styles go once each, in the order shown, as the route takes them.
+ */
 export function journeyRequestBody(draft: JourneyDraft, choices: JourneyChoices, timezone: string | null) {
   return {
     goals: draft.goals,
@@ -339,6 +359,8 @@ export function journeyRequestBody(draft: JourneyDraft, choices: JourneyChoices,
     take_seconds: choices.take_seconds,
     language: choices.language,
     focus: choices.focus.trim(),
+    speaking_style: speakingStylePicks(choices.speaking_style),
+    speaking_style_other: choices.speaking_style_other.trim(),
     reminder_enabled: choices.reminder_enabled,
     reminder_hour: choices.reminder_hour,
     ...(timezone ? { timezone } : {}),

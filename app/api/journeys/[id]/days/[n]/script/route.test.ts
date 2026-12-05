@@ -70,6 +70,17 @@ describe("rewriting a day's script", () => {
     for (const key of ["audience_picks", "audience_other", "audience_needs", "goal_picks", "goal_other"]) expect(persona).not.toHaveProperty(key);
   });
 
+  it("writes the script in the journey's speaking style, a line of its input beside the focus", async () => {
+    db.sqlite.prepare("UPDATE plans SET speaking_style = ?, speaking_style_other = '' WHERE id = ?").run('["storytelling","humorous"]', JOURNEY);
+    expect((await rewrite(8, { base: day(8).script })).status).toBe(200);
+    const [persona, language, journey, scriptDay, previous] = generateScript.mock.calls[0];
+    expect(journey).toMatchObject({ speaking_style: ["humorous", "storytelling"], speaking_style_other: "" });
+    const { scriptSpec } = await vi.importActual<typeof import("@/lib/claude")>("@/lib/claude");
+    expect(scriptSpec(persona, language, journey, scriptDay, previous).user).toContain(
+      "Focus: Explaining code on camera without sounding like a tutorial.\nSpeaking style: Humorous, Storytelling\nTake length: 90 seconds",
+    );
+  });
+
   it("refuses a rewrite of a script that changed since the page showed it, and returns the newer one", async () => {
     const stored = day(8).script;
     const answer = await rewrite(8, { base: "The script this page showed an hour ago." });

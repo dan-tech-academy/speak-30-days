@@ -171,15 +171,30 @@ describe("firstProfileBody", () => {
 });
 
 describe("parseDraft", () => {
+  const olderChoices = { days: 60, take_seconds: 120, language: "ja", focus: "Pitch my side project.", reminder_enabled: false, reminder_hour: 7 };
   const stored = {
     goals: ["create_content", "personal_brand", "nonsense"],
     about: dan,
-    choices: { days: 60, take_seconds: 120, language: "ja", focus: "Pitch my side project.", reminder_enabled: false, reminder_hour: 7 },
+    choices: { ...olderChoices, speaking_style: ["friendly", "storytelling"], speaking_style_other: "Like a podcast host" },
     request_id: "6f9c0c3e-8f5a-4c3b-9a7e-2d1f4b6a8c90",
   };
 
   it("keeps a well-formed draft, goals in screen order", () => {
     expect(parseDraft(stored)).toEqual({ ...stored, goals: ["personal_brand", "create_content"] });
+  });
+
+  it("reads choices kept before the speaking style as having none, and keeps the rest", () => {
+    expect(parseDraft({ ...stored, choices: olderChoices }).choices).toEqual({ ...olderChoices, speaking_style: [], speaking_style_other: "" });
+  });
+
+  it("keeps the speaking styles it knows once each, in the order shown, and Other up to its limit", () => {
+    const choices = { ...stored.choices, speaking_style: ["storytelling", "loud", "friendly", "storytelling"], speaking_style_other: "x".repeat(600) };
+    expect(parseDraft({ ...stored, choices }).choices).toEqual({ ...stored.choices, speaking_style: ["friendly", "storytelling"], speaking_style_other: "x".repeat(500) });
+  });
+
+  it("reads a speaking style of the wrong type as none, and keeps the other choices", () => {
+    expect(parseDraft({ ...stored, choices: { ...stored.choices, speaking_style: "friendly", speaking_style_other: 7 } }).choices)
+      .toEqual({ ...olderChoices, speaking_style: [], speaking_style_other: "" });
   });
 
   it("keeps the audiences it knows once each, in the order shown", () => {
@@ -251,6 +266,7 @@ describe("journeyRequestBody", () => {
     const body = journeyRequestBody(draft, choices, "Asia/Ho_Chi_Minh");
     expect(body).toEqual({
       goals: ["personal_brand"], days: 30, take_seconds: 90, language: "en", focus: "Explaining code on camera.",
+      speaking_style: [], speaking_style_other: "",
       reminder_enabled: true, reminder_hour: 20, timezone: "Asia/Ho_Chi_Minh", request_id: "6f9c0c3e-8f5a-4c3b-9a7e-2d1f4b6a8c90",
     });
     expect(journeyCreateSchema.safeParse(body).success).toBe(true);
@@ -258,9 +274,21 @@ describe("journeyRequestBody", () => {
     expect("timezone" in journeyRequestBody(draft, choices, null)).toBe(false);
   });
 
-  it("starts from 30 days, 90 seconds and English, with the account's reminder", () => {
+  it("sends the speaking styles once each, in the order shown, and Other trimmed", () => {
+    const draft: JourneyDraft = { goals: ["teach"], about: null, choices: null, request_id: null };
+    const choices = {
+      ...defaultChoices({ enabled: true, hour: 20 }),
+      speaking_style: ["storytelling" as const, "calm" as const, "storytelling" as const],
+      speaking_style_other: "  Like a podcast host  ",
+    };
+    const body = journeyRequestBody(draft, choices, null);
+    expect([body.speaking_style, body.speaking_style_other]).toEqual([["calm", "storytelling"], "Like a podcast host"]);
+    expect(journeyCreateSchema.parse(body)).toMatchObject({ speaking_style: ["calm", "storytelling"], speaking_style_other: "Like a podcast host" });
+  });
+
+  it("starts from 30 days, 90 seconds, English and no speaking style, with the account's reminder", () => {
     expect(defaultChoices({ enabled: false, hour: 7 })).toEqual({
-      days: 30, take_seconds: 90, language: "en", focus: "", reminder_enabled: false, reminder_hour: 7,
+      days: 30, take_seconds: 90, language: "en", focus: "", speaking_style: [], speaking_style_other: "", reminder_enabled: false, reminder_hour: 7,
     });
     expect(defaultChoices({ enabled: true, hour: 31 }).reminder_hour).toBe(20);
   });

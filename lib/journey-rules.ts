@@ -23,8 +23,54 @@ export const JOURNEY_GOALS: Record<JourneyGoal, string> = {
   job_interviews: "Job interviews",
 };
 
+/** The speaking styles offered when a journey is set up, in the order they are shown; a journey may pick none. */
+export const SPEAKING_STYLE_KEYS = ["friendly", "professional", "inspiring", "calm", "humorous", "direct", "storytelling"] as const;
+export type SpeakingStyle = (typeof SPEAKING_STYLE_KEYS)[number];
+
+/** The words shown for each speaking style, which the AI also reads. */
+export const SPEAKING_STYLES: Record<SpeakingStyle, string> = {
+  friendly: "Friendly",
+  professional: "Professional",
+  inspiring: "Inspiring",
+  calm: "Calm and clear",
+  humorous: "Humorous",
+  direct: "Direct and concise",
+  storytelling: "Storytelling",
+};
+
 export const MAX_JOURNEY_NAME_LENGTH = 80;
 export const MAX_FOCUS_LENGTH = 500;
+/** The longest speaking style a person writes in their own words (Other). */
+export const MAX_SPEAKING_STYLE_OTHER_LENGTH = 500;
+
+/** The speaking styles `value` holds: the keys it knows, once each and in the order shown; anything but a list holds none. */
+export function speakingStylePicks(value: unknown): SpeakingStyle[] {
+  return Array.isArray(value) ? SPEAKING_STYLE_KEYS.filter((key) => value.includes(key)) : [];
+}
+
+/** The speaking styles a journey stores (plans.speaking_style, a JSON list of keys); a text that is not such a list reads as none. */
+export function storedSpeakingStyle(text: string): SpeakingStyle[] {
+  try {
+    return speakingStylePicks(JSON.parse(text));
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * A speaking style in the person's own words (Other), as a journey stores it and the AI reads it: trimmed, and on
+ * one line, since the style is one line of what the AI reads. Every run of white space, line breaks included,
+ * becomes one space.
+ */
+export function speakingStyleOther(text: string): string {
+  return text.replace(/\s+/g, " ").trim();
+}
+
+/** The words of a journey's speaking style, which the AI reads: the styles picked, in the order they are shown, then Other. */
+export function speakingStyleWords(picks: readonly SpeakingStyle[], other: string): string[] {
+  const own = speakingStyleOther(other);
+  return [...SPEAKING_STYLE_KEYS.filter((key) => picks.includes(key)).map((key) => SPEAKING_STYLES[key]), ...(own ? [own] : [])];
+}
 
 const WEEK_LENGTH = 7;
 

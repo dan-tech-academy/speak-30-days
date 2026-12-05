@@ -2,7 +2,7 @@ import { generateJourney } from "./claude";
 import { now } from "./clock";
 import { canStartJourney, isPro } from "./entitlements";
 import { FREE_ACTIVE_JOURNEYS } from "./billing/plans";
-import { weekRanges, type JourneyDays, type JourneyGoal, type TakeSeconds } from "./journey-rules";
+import { weekRanges, type JourneyDays, type JourneyGoal, type SpeakingStyle, type TakeSeconds } from "./journey-rules";
 import { profileForAi } from "./profile-rules";
 import { dateInTimezone } from "./progress";
 import { anthropicKey, appEnv, reserveAiCall, type AppUser } from "./server";
@@ -14,6 +14,12 @@ export type JourneyOptions = {
   take_seconds: TakeSeconds;
   language: string;
   focus: string;
+  /**
+   * The speaking styles picked, in the order shown, and the person's own words on one line (Other): the journey
+   * keeps them, and every AI call of the journey reads them. None when both are empty.
+   */
+  speaking_style: SpeakingStyle[];
+  speaking_style_other: string;
   reminder_enabled?: boolean;
   reminder_hour?: number;
   /** The browser's time zone; the account's is kept when absent. */
@@ -103,6 +109,8 @@ export async function createJourney(user: AppUser, options: JourneyOptions): Pro
     outline = await generateJourney(persona, {
       goals: options.goals,
       focus: options.focus,
+      speaking_style: options.speaking_style,
+      speaking_style_other: options.speaking_style_other,
       language: options.language,
       days: options.days,
       take_seconds: options.take_seconds,
@@ -123,13 +131,15 @@ export async function createJourney(user: AppUser, options: JourneyOptions): Pro
   const unlimited = isPro(user, at.getTime()) ? 1 : 0;
   const results = await db.batch([
     db.prepare(
-      `INSERT INTO plans(id, user_id, name, goals, days, take_seconds, language, focus, start_date, status, created_at, request_id)
-       SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?
+      `INSERT INTO plans(id, user_id, name, goals, days, take_seconds, language, focus, speaking_style, speaking_style_other,
+         start_date, status, created_at, request_id)
+       SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?
        WHERE (? = 1 OR (SELECT COUNT(*) FROM plans WHERE user_id = ? AND status = 'active') < ?)
          AND (? IS NULL OR NOT EXISTS (SELECT 1 FROM plans WHERE user_id = ? AND request_id = ?))`,
     ).bind(
       id, user.id, outline.name, JSON.stringify(options.goals), options.days, options.take_seconds,
-      options.language, options.focus, startDate, at.getTime(), requestId, unlimited, user.id, FREE_ACTIVE_JOURNEYS,
+      options.language, options.focus, JSON.stringify(options.speaking_style), options.speaking_style_other,
+      startDate, at.getTime(), requestId, unlimited, user.id, FREE_ACTIVE_JOURNEYS,
       requestId, user.id, requestId,
     ),
     db.prepare(

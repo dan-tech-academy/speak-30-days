@@ -7,10 +7,10 @@ import {
 const journey = { goals: ["personal_brand"], days: 30, take_seconds: 90, language: "en", focus: "Explaining code on camera." };
 
 describe("journey requests", () => {
-  it("accepts the options of the setup screen and defaults the language and focus", () => {
-    expect(journeyCreateSchema.parse(journey)).toEqual(journey);
+  it("accepts the options of the setup screen and defaults the language, the focus and the speaking style", () => {
+    expect(journeyCreateSchema.parse(journey)).toEqual({ ...journey, speaking_style: [], speaking_style_other: "" });
     expect(journeyCreateSchema.parse({ goals: ["speak_up_in_meetings"], days: 60, take_seconds: 60 })).toEqual({
-      goals: ["speak_up_in_meetings"], days: 60, take_seconds: 60, language: "en", focus: "",
+      goals: ["speak_up_in_meetings"], days: 60, take_seconds: 60, language: "en", focus: "", speaking_style: [], speaking_style_other: "",
     });
     expect(journeyCreateSchema.safeParse({ ...journey, days: 90, take_seconds: 120, reminder_enabled: true, reminder_hour: 20, timezone: "Asia/Ho_Chi_Minh" }).success).toBe(true);
   });
@@ -24,6 +24,24 @@ describe("journey requests", () => {
     expect(journeyCreateSchema.safeParse({ ...journey, reminder_hour: 24 }).success).toBe(false);
     expect(journeyCreateSchema.safeParse({ ...journey, focus: "x".repeat(501) }).success).toBe(false);
     expect(journeyCreateSchema.safeParse({ ...journey, status: "finished" }).success).toBe(false);
+  });
+
+  it("takes the speaking styles it knows once each, in the order shown, and Other on one line", () => {
+    const parsed = journeyCreateSchema.parse({
+      ...journey, speaking_style: ["storytelling", "calm", "friendly"], speaking_style_other: "  Warm,\nlike a podcast\r\n\r\n host \t",
+    });
+    expect([parsed.speaking_style, parsed.speaking_style_other]).toEqual([["friendly", "calm", "storytelling"], "Warm, like a podcast host"]);
+    for (const style of ["calm", ["calm", "calm"], ["loud"], [7]]) {
+      expect(journeyCreateSchema.safeParse({ ...journey, speaking_style: style }).success, JSON.stringify(style)).toBe(false);
+    }
+    expect(journeyCreateSchema.safeParse({ ...journey, speaking_style_other: 7 }).success).toBe(false);
+  });
+
+  it("takes a speaking style's Other of up to 500 characters, counted once it is on one line and trimmed", () => {
+    for (const other of [long(500), ` ${long(500)}\n`, `${long(250)}\n\n${long(249)}`]) {
+      expect(journeyCreateSchema.safeParse({ ...journey, speaking_style_other: other }).success).toBe(true);
+    }
+    expect(journeyCreateSchema.safeParse({ ...journey, speaking_style_other: long(501) }).success).toBe(false);
   });
 
   it("renames a journey to a trimmed, non-empty name", () => {

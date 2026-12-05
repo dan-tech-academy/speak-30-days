@@ -1,5 +1,8 @@
 import { z } from "zod";
-import { JOURNEY_DAYS, JOURNEY_GOAL_KEYS, MAX_FOCUS_LENGTH, MAX_JOURNEY_NAME_LENGTH, TAKE_SECONDS, weekLengths } from "./journey-rules";
+import {
+  JOURNEY_DAYS, JOURNEY_GOAL_KEYS, MAX_FOCUS_LENGTH, MAX_JOURNEY_NAME_LENGTH, MAX_SPEAKING_STYLE_OTHER_LENGTH, SPEAKING_STYLE_KEYS, TAKE_SECONDS,
+  speakingStyleOther, speakingStylePicks, weekLengths,
+} from "./journey-rules";
 import { MAX_PERSONA_CHARS } from "./persona";
 import {
   AUDIENCE_KEYS, PROFILE_PARTS, PROFILE_REFUSALS, profileProblems, type ProfileProblem, type ProfileUpdate,
@@ -169,7 +172,11 @@ export const feedbackSchema = z.object({
   moments: z.array(z.string()),
 });
 
-/** Body of POST /api/journeys. The time zone is the one the browser detected; it is optional. */
+/**
+ * Body of POST /api/journeys. The time zone is the one the browser detected; it is optional. The speaking style
+ * is optional too, and none by default: the styles picked, known and none twice, kept in the order shown, and
+ * Other, put on one line (`speakingStyleOther`) and then held to its limit.
+ */
 export const journeyCreateSchema = z.object({
   goals: z.array(z.enum(JOURNEY_GOAL_KEYS)).min(1).max(JOURNEY_GOAL_KEYS.length)
     .refine((goals) => new Set(goals).size === goals.length, "Goals must not repeat"),
@@ -177,6 +184,8 @@ export const journeyCreateSchema = z.object({
   take_seconds: z.literal(TAKE_SECONDS),
   language: z.string().trim().min(2).max(35).default("en"),
   focus: z.string().trim().max(MAX_FOCUS_LENGTH).default(""),
+  speaking_style: picksOf(SPEAKING_STYLE_KEYS).overwrite(speakingStylePicks).default([]),
+  speaking_style_other: z.string().overwrite(speakingStyleOther).max(MAX_SPEAKING_STYLE_OTHER_LENGTH).default(""),
   reminder_enabled: z.boolean().optional(),
   reminder_hour: z.number().int().min(0).max(23).optional(),
   timezone: z.string().trim().min(1).max(80).optional(),

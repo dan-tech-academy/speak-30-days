@@ -157,13 +157,22 @@ export type JourneyRecord = {
   take_seconds: number;
   language: string;
   focus: string;
+  /** The speaking styles picked at setup, a JSON list of keys in the order shown (`storedSpeakingStyle`); '[]' for none. */
+  speaking_style: string;
+  /** The speaking style in the person's own words (Other), on one line; '' for none. */
+  speaking_style_other: string;
   start_date: string;
   status: "active" | "finished";
   created_at: number;
   finished_at: number | null;
 };
 
-const JOURNEY_COLUMNS = `id, user_id, name, goals, days, take_seconds, language, focus, start_date, status, created_at, finished_at`;
+/**
+ * Every column of `JourneyRecord`. The queries below cast their row to it unchecked, so a field the type gains
+ * must be listed here too, or it arrives as undefined.
+ */
+const JOURNEY_COLUMNS = `id, user_id, name, goals, days, take_seconds, language, focus, speaking_style, speaking_style_other,
+  start_date, status, created_at, finished_at`;
 
 /** The journey with this id when it belongs to the user, else null. */
 export async function findJourney(userId: string, planId: string): Promise<JourneyRecord | null> {

@@ -7,12 +7,19 @@ vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined })
 vi.mock("next/navigation", () => ({ redirect: () => { throw new Error("redirect"); } }));
 vi.mock("@/lib/claude", () => claude);
 
+import type { ScriptEditInput } from "@/lib/claude";
 import { SqliteD1 } from "@/lib/testing/sqlite-d1";
 import { POST } from "./route";
 
 const JOURNEY = "dev-dan-explain";
 const PROPOSAL = "Two years ago my demo died in front of forty developers.\n\nHere is what I learned.";
 let db: SqliteD1;
+
+/** What the edit call sends Claude for this input and request, written by the real spec while the call itself is mocked. */
+async function reviseText(input: ScriptEditInput, instruction: string): Promise<string> {
+  const { reviseScriptSpec } = await vi.importActual<typeof import("@/lib/claude")>("@/lib/claude");
+  return reviseScriptSpec(input, instruction).user;
+}
 
 function revise(body: unknown, { session = "dev-session-dan", journey = JOURNEY, dayNumber = 9 } = {}) {
   const request = new Request(`http://localhost/api/journeys/${journey}/days/${dayNumber}/script/revise`, {
@@ -45,6 +52,23 @@ describe("changing a saved script with AI", () => {
     expect(claude.reviseScript).toHaveBeenCalledWith(expect.objectContaining({ script: saved, language: "en" }), "Stronger opening", "dev-dan");
     expect(script()).toBe(saved);
     expect(aiCalls()).toBe(1);
+  });
+
+  it("edits in the journey's speaking style, a line of its input beside the focus", async () => {
+    db.sqlite.prepare("UPDATE plans SET speaking_style = ?, speaking_style_other = ? WHERE id = ?").run('["friendly"]', "Like a podcast host", JOURNEY);
+    expect((await revise({ instruction: "Sound more like me", base: script() })).status).toBe(200);
+    const [input, instruction] = claude.reviseScript.mock.calls[0] as [ScriptEditInput, string];
+    expect(input.journey).toMatchObject({ speaking_style: ["friendly"], speaking_style_other: "Like a podcast host" });
+    expect(await reviseText(input, instruction)).toContain(
+      "Focus: Explaining code on camera without sounding like a tutorial.\nSpeaking style: Friendly, Like a podcast host\nTake length: 90 seconds",
+    );
+  });
+
+  it("edits a journey set up before the speaking style as having none", async () => {
+    expect((await revise({ instruction: "Shorter", base: script() })).status).toBe(200);
+    const [input, instruction] = claude.reviseScript.mock.calls[0] as [ScriptEditInput, string];
+    expect(input.journey).toMatchObject({ speaking_style: [], speaking_style_other: "" });
+    expect(await reviseText(input, instruction)).toContain("\nSpeaking style: none\n");
   });
 
   it("is for Pro: Free is refused before any call is counted or made", async () => {
