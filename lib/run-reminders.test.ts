@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { addDays } from "./progress";
 import { SqliteD1 } from "./testing/sqlite-d1";
 import { runReminders, type ReminderRunnerEnv } from "./run-reminders";
 
@@ -20,7 +21,29 @@ function environment(overrides: Partial<ReminderRunnerEnv> = {}): ReminderRunner
   };
 }
 
-const at = (time: string) => new Date(`2026-11-29T${time}:00+07:00`);
+const at = (time: string, date = "2026-11-29") => new Date(`${date}T${time}:00+07:00`);
+
+/** The dates from `first` to `last` in a row. */
+function dates(first: string, last: string): string[] {
+  const list = [first];
+  while (list[list.length - 1] < last) list.push(addDays(list[list.length - 1], 1));
+  return list;
+}
+
+/** Runs the reminder at 8:00 PM on each date and returns the dates on which this person got one. */
+async function remindedOn(email: string, list: string[]): Promise<string[]> {
+  const reminded: string[] = [];
+  for (const date of list) {
+    sent = [];
+    await runReminders(environment(), at("20:00", date));
+    if (sent.some((mail) => mail.to === email)) reminded.push(date);
+  }
+  return reminded;
+}
+
+const record = (journey: string, day: number, date: string) => db.sqlite.prepare(
+  "UPDATE plan_days SET completed_at = 1, completed_local_date = ? WHERE plan_id = ? AND day_number = ?",
+).run(date, journey, day);
 
 beforeEach(() => {
   db = new SqliteD1().migrate({ seed: true });
@@ -37,7 +60,7 @@ describe("the daily reminder", () => {
 
     const dan = byPerson["dan@example.com"];
     expect(dan.subject).toBe("2 takes are waiting today");
-    expect(dan.from).toEqual({ name: "30speaks.app", email: "noreply@30speaks.app" });
+    expect(dan.from).toEqual({ name: "30speaks.app", email: "noreply@remind.30speaks.app" });
     expect(dan.replyTo).toEqual({ name: "30speaks.app", email: "hello@30speaks.app" });
     const token = /unsubscribe\?token=([0-9a-f]{64})/.exec(dan.text)?.[1] ?? "";
     expect(token).toMatch(/^[0-9a-f]{64}$/);
@@ -95,10 +118,52 @@ describe("the daily reminder", () => {
     error.mockRestore();
   });
 
+  it("tries an address Cloudflare blocks once a day", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const tried: string[] = [];
+    const blocking = { send: async ({ to }: SentMail) => {
+      tried.push(to);
+      if (to === "dan@example.com") throw Object.assign(new Error("Recipient is suppressed"), { code: "E_RECIPIENT_SUPPRESSED" });
+    } };
+    const env = environment({ EMAIL: blocking as unknown as SendEmail });
+    expect(await runReminders(env, at("20:00"))).toMatchObject({ sent: 3, failed: 1 });
+    expect(await runReminders(env, at("20:15"))).toMatchObject({ sent: 0, failed: 0 });
+    await runReminders(env, at("20:00", "2026-11-30"));
+    expect(tried.filter((to) => to === "dan@example.com")).toHaveLength(2);
+    error.mockRestore();
+  });
+
   it("logs the mail instead of sending it in development", async () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
     await runReminders(environment({ APP_ENV: "development" }), at("20:00"));
     expect(sent).toEqual([]);
     expect(log.mock.calls.filter(([tag]) => tag === "[dev-reminder-email]")).toHaveLength(4);
+  });
+});
+
+describe("the reminder of someone who stopped recording", () => {
+  it("stops after seven days in a row, until the day after the next recorded one", async () => {
+    expect(await remindedOn("free@example.com", dates("2026-11-29", "2026-12-10"))).toEqual(dates("2026-11-29", "2026-12-05"));
+    record("dev-free-explain", 9, "2026-12-11");
+    expect(await remindedOn("free@example.com", dates("2026-12-11", "2026-12-22"))).toEqual(dates("2026-12-12", "2026-12-18"));
+  });
+
+  it("counts a new journey's days from its start", async () => {
+    expect(await remindedOn("fresh@example.com", dates("2026-11-29", "2026-12-10"))).toEqual(dates("2026-11-29", "2026-12-05"));
+    db.sqlite.prepare("UPDATE plans SET start_date = '2026-12-11' WHERE id = 'dev-fresh-explain'").run();
+    expect(await remindedOn("fresh@example.com", dates("2026-12-11", "2026-12-22"))).toEqual(dates("2026-12-11", "2026-12-17"));
+  });
+
+  it("counts a day recorded in any of the person's journeys, a finished one too", async () => {
+    db.sqlite.prepare("UPDATE users SET reminder_enabled = 1 WHERE email = 'finished@example.com'").run();
+    db.sqlite.prepare("UPDATE plans SET start_date = '2026-11-01' WHERE id = 'dev-finished-pitch'").run();
+    for (const day of [1, 2, 3]) record("dev-finished-pitch", day, `2026-11-0${day}`);
+    // The other journey's last day was recorded on November 29.
+    expect(await remindedOn("finished@example.com", dates("2026-11-30", "2026-12-10"))).toEqual(dates("2026-11-30", "2026-12-06"));
+  });
+
+  it("starts again on the date the person turns it on or changes its time", async () => {
+    db.sqlite.prepare("UPDATE users SET reminder_set_date = '2026-12-20' WHERE email = 'free@example.com'").run();
+    expect(await remindedOn("free@example.com", dates("2026-12-20", "2026-12-31"))).toEqual(dates("2026-12-20", "2026-12-26"));
   });
 });

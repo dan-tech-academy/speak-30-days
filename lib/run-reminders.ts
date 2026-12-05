@@ -1,6 +1,7 @@
-import { inReminderWindow, localHour, reminderDecision, type ReminderJourney } from "./reminders";
+import { inReminderWindow, localHour, reminderDecision, reminderStopped, type ReminderJourney } from "./reminders";
 import { buildReminderEmail } from "./reminder-email";
 import { mailAddress } from "./mail-address";
+import { mailErrorCode } from "./mail-error";
 import { dateInTimezone } from "./progress";
 
 export type ReminderRunnerEnv = {
@@ -25,7 +26,11 @@ type ReminderUser = {
   reminder_token: string | null;
 };
 
-const DEFAULT_SENDER = "30speaks.app <noreply@30speaks.app>";
+/**
+ * Reminders have a sending domain of their own. Cloudflare stops all mail from a domain to an address that
+ * marked its mail as spam, so on the sign-in domain one such reminder would also stop the person's codes.
+ */
+const DEFAULT_SENDER = "30speaks.app <noreply@remind.30speaks.app>";
 
 export async function runReminders(env: ReminderRunnerEnv, now: Date) {
   const limit = reminderLimit(env.REMINDERS_PER_RUN);
@@ -40,7 +45,7 @@ export async function runReminders(env: ReminderRunnerEnv, now: Date) {
      ORDER BY u.id`,
   ).all<ReminderUser>();
   const counts = { considered: 0, sent: 0, failed: 0 };
-  const dueUsers: ReminderUser[] = [];
+  const inWindow: ReminderUser[] = [];
 
   for (const user of users.results) {
     counts.considered += 1;
@@ -55,9 +60,14 @@ export async function runReminders(env: ReminderRunnerEnv, now: Date) {
     }
     if (!inReminderWindow(hour, user.reminder_hour)) continue;
     if (user.reminder_last_sent_date === dateInTimezone(now, user.timezone)) continue;
-    dueUsers.push(user);
+    inWindow.push(user);
   }
 
+  const quietSince = await loadQuietSince(env.DB, inWindow.map((user) => user.id));
+  const dueUsers = inWindow.filter((user) => {
+    const since = quietSince.get(user.id);
+    return since !== undefined && !reminderStopped(since, dateInTimezone(now, user.timezone));
+  });
   const journeysByUser = await loadRunningJourneys(env.DB, dueUsers.map((user) => user.id));
 
   dueUsers.sort((a, b) => (a.reminder_last_sent_date ?? "").localeCompare(b.reminder_last_sent_date ?? ""));
@@ -132,15 +142,34 @@ export async function runReminders(env: ReminderRunnerEnv, now: Date) {
       counts.sent += 1;
     } catch (error) {
       counts.failed += 1;
-      await env.DB.prepare(
-        "UPDATE users SET reminder_last_sent_date = ? WHERE id = ? AND reminder_last_sent_date = ?",
-      ).bind(user.reminder_last_sent_date, user.id, decision.local_date).run();
+      // A later run tries again today, except for an address Cloudflare blocks after a complaint or a bounce: some
+      // blocks end after a day or a week, so that one is tried again tomorrow.
+      if (mailErrorCode(error) !== "E_RECIPIENT_SUPPRESSED") {
+        await env.DB.prepare(
+          "UPDATE users SET reminder_last_sent_date = ? WHERE id = ? AND reminder_last_sent_date = ?",
+        ).bind(user.reminder_last_sent_date, user.id, decision.local_date).run();
+      }
       console.error("Reminder email failed", user.id, error);
     }
   }
 
   console.log("[reminders]", counts);
   return counts;
+}
+
+/** The first date of each person's days in a row without a recorded one, as `reminderStopped` takes it. */
+async function loadQuietSince(db: D1Database, userIds: string[]): Promise<Map<string, string>> {
+  if (userIds.length === 0) return new Map();
+  const rows = await db.prepare(
+    `SELECT u.id, MAX(
+       COALESCE(u.reminder_set_date, ''),
+       COALESCE((SELECT MAX(p.start_date) FROM plans p WHERE p.user_id = u.id AND p.status = 'active'), ''),
+       COALESCE((SELECT date(MAX(d.completed_local_date), '+1 day')
+                 FROM plans p JOIN plan_days d ON d.plan_id = p.id WHERE p.user_id = u.id), '')
+     ) AS quiet_since
+     FROM users u WHERE u.id IN (SELECT value FROM json_each(?))`,
+  ).bind(JSON.stringify(userIds)).all<{ id: string; quiet_since: string }>();
+  return new Map(rows.results.map((row) => [row.id, row.quiet_since]));
 }
 
 /** Running journeys of the given people, oldest first, with all their days, in two queries. */

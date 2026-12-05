@@ -342,7 +342,10 @@ export function pathAfterSignIn(next: string | null, hasRunningJourney: boolean)
 /** Boxes of the sign-in code. */
 export const CODE_LENGTH = 6;
 
-/** A new sign-in code can be asked for this many seconds after the last one (POST /api/auth/request). */
+/**
+ * A new sign-in code can be asked for this many seconds after the last one (POST /api/auth/request). The
+ * route also limits the codes of an hour and a day (lib/sign-in-limits.ts), so a wait can be longer.
+ */
 export const RESEND_SECONDS = 30;
 
 /** POST /api/auth/verify takes five tries of a code; after the fifth wrong one the code no longer works. */
@@ -384,6 +387,21 @@ export function refusedEmail(error: string | null): EmailRefusal | null {
 export function retryAfterSeconds(body: unknown): number {
   const value = asRecord(body)?.retry_after;
   return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : RESEND_SECONDS;
+}
+
+/** Whether the code sent last can still be entered, from the `code_valid` of the same answer. */
+export function lastCodeWorks(body: unknown): boolean {
+  return asRecord(body)?.code_valid === true;
+}
+
+/**
+ * A wait in words, "24 seconds", "52 minutes" or "3 hours", rounded up so that it is over by then; `space`
+ * joins the number and the word.
+ */
+export function waitText(seconds: number, space = " "): string {
+  const minutes = Math.ceil(seconds / 60);
+  const [count, unit] = seconds < 60 ? [seconds, "second"] : minutes <= 90 ? [minutes, "minute"] : [Math.ceil(minutes / 60), "hour"];
+  return `${count}${space}${unit}${count === 1 ? "" : "s"}`;
 }
 
 function isFullCode(digits: readonly string[]): boolean {

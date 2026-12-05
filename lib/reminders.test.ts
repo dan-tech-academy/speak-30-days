@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inReminderWindow, localHour, reminderDecision, type ReminderCandidate, type ReminderJourney } from "./reminders";
+import { inReminderWindow, localHour, reminderDecision, reminderStopped, type ReminderCandidate, type ReminderJourney } from "./reminders";
 
 const now = new Date("2025-02-01T10:00:00.000Z");
 
@@ -130,6 +130,14 @@ describe("reminderDecision", () => {
       reminder_hour: 6,
       journeys: [journey({ start_date: "2025-01-02" })],
     }), localMorning)).toMatchObject({ send: true, local_date: "2025-01-02", waiting: [{ day_number: 1 }] });
+  });
+});
+
+describe("reminderStopped", () => {
+  it("lets the reminder out on seven dates, across the end of a month and a year", () => {
+    expect(reminderStopped("2026-12-28", "2026-12-28")).toBe(false);
+    expect(reminderStopped("2026-12-28", "2027-01-03")).toBe(false);
+    expect(reminderStopped("2026-12-28", "2027-01-04")).toBe(true);
   });
 });
 

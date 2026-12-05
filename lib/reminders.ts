@@ -1,4 +1,4 @@
-import { dateInTimezone, getDayAvailability } from "./progress";
+import { addDays, dateInTimezone, getDayAvailability } from "./progress";
 
 export type ReminderDay = { day_number: number; title: string; completed_local_date: string | null };
 
@@ -26,6 +26,18 @@ export type WaitingJourney = { journey_id: string; name: string; day_number: num
 export type ReminderDecision =
   | { send: false }
   | { send: true; local_date: string; waiting: WaitingJourney[] };
+
+/** How many days in a row the reminder goes out while no day is recorded. Mail nobody acts on ends up marked as spam. */
+export const REMINDER_DAYS = 7;
+
+/**
+ * Whether the reminder has stopped by `today`, until the person records a day. `quietSince` is the first date
+ * of the days in a row without a recorded one: the date after the last recorded day, the start of the newest
+ * running journey, or the date the person turned the reminder on or changed its time, whichever is latest.
+ */
+export function reminderStopped(quietSince: string, today: string): boolean {
+  return today >= addDays(quietSince, REMINDER_DAYS);
+}
 
 export function localHour(date: Date, timezone: string): number {
   const hour = new Intl.DateTimeFormat("en", {
