@@ -3,13 +3,16 @@
 import Link from "./ui/link";
 import { useRouter } from "next/navigation";
 import type { MouseEvent } from "react";
-import { MAX_FOCUS_LENGTH, type JourneyDays, type TakeSeconds } from "@/lib/journey-rules";
+import {
+  MAX_FOCUS_LENGTH, MAX_SPEAKING_STYLE_OTHER_LENGTH, SPEAKING_STYLE_KEYS, SPEAKING_STYLES, type JourneyDays, type TakeSeconds,
+} from "@/lib/journey-rules";
 import {
   SCRIPT_LANGUAGES, defaultChoices, missingStep, setupBar, stepPath, type JourneyChoices, type JourneyFlow,
 } from "@/lib/onboarding-flow";
 import { useJourneyDraft } from "./onboarding-draft";
 import { byWidth, SetupPhoneTop, SetupTop, useWideLayout } from "./onboarding-layout";
 import { ChevronDownIcon } from "./ui/icons";
+import { Picks } from "./ui/picks";
 import { Seg, type SegOption } from "./ui/seg";
 import { Switch } from "./ui/switch";
 import { RevealText } from "./reveal-text";
@@ -27,9 +30,9 @@ const LENGTH_OPTIONS: ReadonlyArray<SegOption<string>> = [
 ];
 
 /**
- * OnbSetup and DeskOnbSetup, and NewSetup and DeskNewSetup for a later journey: the journey's days, take
- * length, script language and focus, and the daily reminder. "Create my N-day journey" opens the device
- * check, which writes the journey.
+ * OnbSetupStyle and DeskOnbSetupStyle, which NewSetup and DeskNewSetup share for a later journey: the
+ * journey's days, take length, script language, speaking style (optional, several at once, with Other) and
+ * focus, and the daily reminder. "Create my N-day journey" opens the device check, which writes the journey.
  */
 export function OnbSetupScreen({
   flow,
@@ -102,6 +105,22 @@ export function OnbSetupScreen({
           </select>
           <ChevronDownIcon className="is-s" />
         </div>
+      </section>
+
+      <section className="card field">
+        <Picks
+          id="setup-style"
+          name="style"
+          label="Speaking style"
+          keys={SPEAKING_STYLE_KEYS}
+          labels={SPEAKING_STYLES}
+          picks={choices.speaking_style}
+          onPicks={(speaking_style) => change({ speaking_style })}
+          other={choices.speaking_style_other}
+          onOther={(speaking_style_other) => change({ speaking_style_other })}
+          otherLabel="Your own speaking style"
+          otherMax={MAX_SPEAKING_STYLE_OTHER_LENGTH}
+        />
       </section>
 
       <section className="card field">
