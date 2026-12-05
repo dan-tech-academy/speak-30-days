@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from "react";
 import {
-  CODE_LENGTH, RESEND_SECONDS, enterDigits, pathAfterSignIn, refusedCode, refusedEmail, retryAfterSeconds,
-  sendsAtOnce, type CodeRefusal, type EmailRefusal,
+  CODE_LENGTH, RESEND_SECONDS, enterDigits, lastCodeWorks, pathAfterSignIn, refusedCode, refusedEmail,
+  retryAfterSeconds, sendsAtOnce, waitText, type CodeRefusal, type EmailRefusal,
 } from "@/lib/onboarding-flow";
 import { safeNextPath } from "@/lib/safe-next-path";
 import { shakeStyle } from "./motion";
@@ -30,11 +30,6 @@ const EMAIL_NOTES: Record<EmailRefusal, string> = {
   invalid: "That email address isn’t valid. Check it, then try again.",
   unsent: "We couldn’t send the code. Try again in a minute.",
 };
-
-/** "1 second", "24 seconds"; `space` joins the number and the word. */
-function seconds(count: number, space = " "): string {
-  return `${count}${space}${count === 1 ? "second" : "seconds"}`;
-}
 
 function errorOf(body: unknown): string | null {
   const error = body && typeof body === "object" ? (body as { error?: unknown }).error : undefined;
@@ -70,8 +65,9 @@ function useCountdown(): [number, (count: number) => void] {
  * Sign-in (Login, LoginCodeError, LoginEmailError and their large-screen boards): the email first, then
  * the 6-digit code sent to it. An address the server refuses, or a mail it could not send, is said
  * under the address until the address changes. A wrong code stays in the boxes with "That code isn’t
- * right."; an expired code, or the fifth wrong one, swaps the actions for "Send a new code"; a new code
- * asked for within 30 seconds of the last one shows "Too many requests" on the email step.
+ * right."; an expired code, or the fifth wrong one, swaps the actions for "Send a new code". A new code
+ * asked for too soon or too often leads to the last one while that can still be entered, and "Resend code"
+ * counts the wait down; otherwise the email step shows "Too many requests".
  */
 export function LoginForm() {
   const wide = useWideLayout();
@@ -95,7 +91,7 @@ export function LoginForm() {
   const [accepted, setAccepted] = useState(false);
   const [sends, setSends] = useState(0);
   const [resendIn, startResend] = useCountdown();
-  // "Too many requests": the wait the server gave, shown until it is over.
+  // "Too many requests": the wait the server gave, shown until it is over or the address changes.
   const [limitSeconds, setLimitSeconds] = useState(0);
   const [limitLeft, startLimit] = useCountdown();
   // Until the page is interactive the form would submit natively, putting the address in the URL and
@@ -122,6 +118,20 @@ export function LoginForm() {
     setStep("email");
   }
 
+  /** Opens the boxes, empty, for the code sent to `target`; another can be asked for in `wait` seconds. */
+  function openBoxes(target: string, wait: number) {
+    setEmail(target);
+    setDigits(NO_DIGITS);
+    setRefusal(null);
+    setEmailRefusal(null);
+    submitted.current = "";
+    wrongTries.current = 0;
+    startLimit(0);
+    startResend(wait);
+    setStep("code");
+    setSends((count) => count + 1);
+  }
+
   async function requestCode(target: string) {
     if (busy) return;
     setBusy("send");
@@ -134,24 +144,22 @@ export function LoginForm() {
       const result: unknown = await response.json().catch(() => null);
       const error = response.ok ? null : errorOf(result);
       if (response.ok) {
-        setEmail(target);
-        setDigits(NO_DIGITS);
-        setRefusal(null);
-        setEmailRefusal(null);
-        submitted.current = "";
-        wrongTries.current = 0;
-        startLimit(0);
-        startResend(RESEND_SECONDS);
-        setStep("code");
-        setSends((count) => count + 1);
+        openBoxes(target, RESEND_SECONDS);
       } else if (error === "rate_limited") {
-        // A new code within 30 seconds of the last one: the email step says how long to wait.
         const wait = retryAfterSeconds(result);
-        setAddress(target);
-        setEmailRefusal(null);
-        setLimitSeconds(wait);
-        startLimit(wait);
-        setStep("email");
+        if (!lastCodeWorks(result)) {
+          // The email step says how long to wait.
+          setAddress(target);
+          setEmailRefusal(null);
+          setLimitSeconds(wait);
+          startLimit(wait);
+          setStep("email");
+        } else if (step === "code" && refusal !== "expired") {
+          // The boxes are open and may be half filled: only the resend waits.
+          startResend(wait);
+        } else {
+          openBoxes(target, wait);
+        }
       } else {
         // An address the server does not accept, or a code it did not send for any other reason: the
         // email step says so under the address, which stays as typed. A failed resend returns there too.
@@ -292,6 +300,7 @@ export function LoginForm() {
         onChange={(event) => {
           setAddress(event.target.value);
           setEmailRefusal(null);
+          startLimit(0);
         }}
       />
     </div>
@@ -301,8 +310,10 @@ export function LoginForm() {
     <ErrorLine id="email-error">{EMAIL_NOTES[emailRefusal]}</ErrorLine>
   );
 
+  // A wait under a minute stays as the server gave it, as the design draws it; a longer one goes down by the minute.
+  const limitWait = limitSeconds < 60 ? limitSeconds : Math.ceil(limitLeft / 60) * 60;
   const limitNotice = limitLeft > 0 && (
-    <ErrorLine>{`Too many requests. Try again in ${seconds(limitSeconds, " ")}.`}</ErrorLine>
+    <ErrorLine>{`Too many requests. Try again in ${waitText(limitWait, " ")}.`}</ErrorLine>
   );
 
   const sendButton = (
@@ -383,7 +394,7 @@ export function LoginForm() {
         {/* The count rolls each second, as Today's countdown does; one span keeps the button's gap out of the line. */}
         {resendIn > 0 ? (
           <span>
-            {`Resend in ${seconds(resendIn)}`.split(/(\d+)/).map((part, index) => (index % 2
+            {`Resend in ${waitText(resendIn)}`.split(/(\d+)/).map((part, index) => (index % 2
               ? <span key={`${index}:${part}`} className="m-roll">{part}</span>
               : part))}
           </span>

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   ABOUT_QUESTIONS, CODE_LENGTH, CODE_TRIES, EMPTY_ANSWERS, EMPTY_DRAFT, RESEND_SECONDS, SCRIPT_LANGUAGES, checkLine,
-  composeProfileText, defaultChoices, enterDigits, failureRedirect, firstMissingAnswer, journeyRequestBody, missingStep,
-  parseDraft, parseProfileText, pathAfterSignIn, profileTextFits, refusedCode, refusedEmail, retryAfterSeconds,
-  safeNextPath, sendsAtOnce, setupBar, stepPath, type AboutAnswers, type JourneyDraft,
+  composeProfileText, defaultChoices, enterDigits, failureRedirect, firstMissingAnswer, journeyRequestBody, lastCodeWorks,
+  missingStep, parseDraft, parseProfileText, pathAfterSignIn, profileTextFits, refusedCode, refusedEmail, retryAfterSeconds,
+  safeNextPath, sendsAtOnce, setupBar, stepPath, waitText, type AboutAnswers, type JourneyDraft,
 } from "./onboarding-flow";
 import { journeyCreateSchema } from "./schemas";
 
@@ -355,6 +355,32 @@ describe("retryAfterSeconds", () => {
     expect(retryAfterSeconds({ retry_after: 2.5 })).toBe(30);
     expect(retryAfterSeconds({ retry_after: "24" })).toBe(30);
     expect(retryAfterSeconds(null)).toBe(30);
+  });
+});
+
+describe("lastCodeWorks", () => {
+  it("takes only the request route's own word for it", () => {
+    expect(lastCodeWorks({ error: "rate_limited", retry_after: 24, code_valid: true })).toBe(true);
+    for (const body of [{ error: "rate_limited", retry_after: 24, code_valid: false }, { error: "rate_limited" }, { code_valid: 1 }, null]) {
+      expect(lastCodeWorks(body)).toBe(false);
+    }
+  });
+});
+
+describe("waitText", () => {
+  it("counts a wait under a minute in seconds", () => {
+    expect(waitText(1)).toBe("1 second");
+    expect(waitText(24)).toBe("24 seconds");
+    expect(waitText(24, "\u00a0")).toBe("24\u00a0seconds");
+  });
+
+  it("counts a longer wait in minutes, then in hours, never ending before it is over", () => {
+    expect(waitText(60)).toBe("1 minute");
+    expect(waitText(61)).toBe("2 minutes");
+    expect(waitText(60 * 60)).toBe("60 minutes");
+    expect(waitText(90 * 60)).toBe("90 minutes");
+    expect(waitText(90 * 60 + 1)).toBe("2 hours");
+    expect(waitText(24 * 60 * 60)).toBe("24 hours");
   });
 });
 
