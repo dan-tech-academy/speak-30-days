@@ -3,6 +3,7 @@
 import Link from "./ui/link";
 import { useCallback, useState } from "react";
 import { formatHour } from "@/lib/format";
+import { profileSummary } from "@/lib/profile-rules";
 import { AppBar } from "./ui/app-bar";
 import { ChevronDownIcon } from "./ui/icons";
 import { Meter } from "./ui/meter";
@@ -36,7 +37,7 @@ type MeState = {
 
 /** "Speaker profile" with Edit, and the Work, Audience and Goal rows. */
 function ProfileSection({ state, labelId }: { state: MeState; labelId: string }) {
-  const { profile } = state;
+  const profile = profileSummary(state.profile);
   return (
     <section className="me-sec" aria-labelledby={labelId}>
       <div className="row between me-h" style={{ margin: "-10px 0" }}>

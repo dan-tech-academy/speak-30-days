@@ -9,5 +9,5 @@ export const viewport: Viewport = { themeColor: "#000000" };
 
 export default async function NewJourneyCheckPage() {
   const { profile } = await openSetupStep("new", "check");
-  return <OnbCheckScreen flow="new" profile={profile ? { text: profile.text, name: profile.name } : null} />;
+  return <OnbCheckScreen flow="new" profile={profile} />;
 }

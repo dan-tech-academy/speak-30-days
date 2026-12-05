@@ -3,6 +3,7 @@ import { now } from "./clock";
 import { canStartJourney, isPro } from "./entitlements";
 import { FREE_ACTIVE_JOURNEYS } from "./billing/plans";
 import { weekRanges, type JourneyDays, type JourneyGoal, type TakeSeconds } from "./journey-rules";
+import { profileForAi } from "./profile-rules";
 import { dateInTimezone } from "./progress";
 import { anthropicKey, appEnv, reserveAiCall, type AppUser } from "./server";
 
@@ -84,7 +85,7 @@ export async function createJourney(user: AppUser, options: JourneyOptions): Pro
     .bind(user.id).first<{ profile_json: string }>();
   let persona: unknown;
   try {
-    persona = personaRow ? JSON.parse(personaRow.profile_json) : null;
+    persona = personaRow ? profileForAi(JSON.parse(personaRow.profile_json)) : null;
   } catch {
     persona = null;
   }

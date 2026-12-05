@@ -12,10 +12,11 @@
 --   finished@example.com   dev-session-finished   Pro   A finished journey and a running one: JourneysFinished, JourneyFinished, DeskJourneyFinished
 --   sixty@example.com      dev-session-sixty      Pro   A finished 60-day journey: ShareCardLong (60)
 --   ninety@example.com     dev-session-ninety     Pro   A finished 90-day journey: ShareCardLong (90)
+--   profile@example.com    dev-session-profile    Pro   The speaker profile with audience and goal picks, a story and a belief, and no journey: MeProfile, DeskMeProfile
 
-DELETE FROM ai_usage WHERE user_id IN ('dev-dan', 'dev-dan-after', 'dev-done', 'dev-free', 'dev-empty', 'dev-fresh', 'dev-finished', 'dev-sixty', 'dev-ninety', 'dev-user');
-DELETE FROM media_usage WHERE user_id IN ('dev-dan', 'dev-dan-after', 'dev-done', 'dev-free', 'dev-empty', 'dev-fresh', 'dev-finished', 'dev-sixty', 'dev-ninety', 'dev-user');
-DELETE FROM users WHERE id IN ('dev-dan', 'dev-dan-after', 'dev-done', 'dev-free', 'dev-empty', 'dev-fresh', 'dev-finished', 'dev-sixty', 'dev-ninety', 'dev-user') OR email IN ('dan@example.com', 'dan.after@example.com', 'done@example.com', 'free@example.com', 'empty@example.com', 'fresh@example.com', 'finished@example.com', 'sixty@example.com', 'ninety@example.com');
+DELETE FROM ai_usage WHERE user_id IN ('dev-dan', 'dev-dan-after', 'dev-done', 'dev-free', 'dev-empty', 'dev-fresh', 'dev-finished', 'dev-sixty', 'dev-ninety', 'dev-profile', 'dev-user');
+DELETE FROM media_usage WHERE user_id IN ('dev-dan', 'dev-dan-after', 'dev-done', 'dev-free', 'dev-empty', 'dev-fresh', 'dev-finished', 'dev-sixty', 'dev-ninety', 'dev-profile', 'dev-user');
+DELETE FROM users WHERE id IN ('dev-dan', 'dev-dan-after', 'dev-done', 'dev-free', 'dev-empty', 'dev-fresh', 'dev-finished', 'dev-sixty', 'dev-ninety', 'dev-profile', 'dev-user') OR email IN ('dan@example.com', 'dan.after@example.com', 'done@example.com', 'free@example.com', 'empty@example.com', 'fresh@example.com', 'finished@example.com', 'sixty@example.com', 'ninety@example.com', 'profile@example.com');
 
 INSERT INTO users(id, email, timezone, storage_quota_bytes, storage_used_bytes, created_at, reminder_enabled, reminder_hour, polar_pro_until, polar_customer_id, polar_subscription_id, polar_event_at) VALUES
   ('dev-dan', 'dan@example.com', 'Asia/Ho_Chi_Minh', 9007199254740991, 327155713, 1795224600000, 1, 20, 1798520400000, 'dev-polar-customer-1', 'dev-polar-subscription-1', 1795917600000),
@@ -1754,3 +1755,32 @@ INSERT INTO coaching_usage(user_id, created_at, recording_id) VALUES
   ('dev-ninety', 1795784761000, 'dev-ninety-pitch-d88-t1'),
   ('dev-ninety', 1795871161000, 'dev-ninety-pitch-d89-t1'),
   ('dev-ninety', 1795952401000, 'dev-ninety-pitch-d90-t1');
+
+-- profile@example.com: The speaker profile with audience and goal picks, a story and a belief, and no journey: MeProfile, DeskMeProfile
+INSERT INTO users(id, email, timezone, storage_quota_bytes, storage_used_bytes, created_at, reminder_enabled, reminder_hour, polar_pro_until, polar_customer_id, polar_subscription_id, polar_event_at) VALUES
+  ('dev-profile', 'profile@example.com', 'Asia/Ho_Chi_Minh', 9007199254740991, 0, 1795224600000, 1, 20, 1798520400000, 'dev-polar-customer-9', 'dev-polar-subscription-9', 1795917600000);
+
+INSERT INTO sessions(token_hash, user_id, expires_at) VALUES
+  ('7262b26c190d16565e5f2e5fdbeffd7b15a0a3a993ec7a5f8c2736c2e29a4c69', 'dev-profile', 4102444800000);
+
+INSERT INTO personas(user_id, raw_text, profile_json, updated_at) VALUES
+  ('dev-profile', 'What do you want to be on camera for?
+Build a personal brand, Create content
+
+What should we call you?
+Dan
+
+What do you do, and what are you working on?
+Software engineer for 8 years, building a reading app for kids.
+
+Who are you talking to?
+Social media viewers, Customers
+
+What do they need from you?
+Developers who want to grow online, and parents of young readers.
+
+A moment you remember
+My first talk at a meetup: I froze for ten seconds, then told the room I was terrified. They laughed, and the rest went fine. Since then, when I’m nervous I say so, and the room is on my side from the first minute. I open most videos that way now, and those are the ones people finish.
+
+A belief you hold
+Engineers who explain their work well get promoted faster than the ones who only write good code.', '{"display_name":"Dan","detected_language":"en","profession":"Software engineer","current_work":"Software engineer for 8 years, building a reading app for kids.","expertise":["Software engineering"],"goals":["Build a personal brand","Create content"],"audience":"Social media viewers, Customers. Developers who want to grow online, and parents of young readers.","stories":["My first talk at a meetup: I froze for ten seconds, then told the room I was terrified. They laughed, and the rest went fine. Since then, when I’m nervous I say so, and the room is on my side from the first minute. I open most videos that way now, and those are the ones people finish."],"opinions":["Engineers who explain their work well get promoted faster than the ones who only write good code."],"interests":[],"communication_style":"","speaking_improvements":[],"audience_picks":["social_media","customers"],"audience_other":"","audience_needs":"Developers who want to grow online, and parents of young readers.","goal_picks":["personal_brand","create_content"],"goal_other":""}', 1795224600000);

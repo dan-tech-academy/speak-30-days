@@ -3,9 +3,10 @@
 import Link from "./ui/link";
 import { useRef, useState, type ChangeEvent, type MouseEvent } from "react";
 import {
-  ABOUT_QUESTIONS, EMPTY_ANSWERS, composeProfileText, firstMissingAnswer, profileTextFits, setupBar, stepPath,
-  type AboutAnswers, type AboutKey,
+  ABOUT_QUESTIONS, EMPTY_ANSWERS, aboutProblem, composeProfileText, firstMissingAnswer, profileTextFits, setupBar, stepPath,
+  type AboutAnswers, type AboutQuestion,
 } from "@/lib/onboarding-flow";
+import { MAX_PROFILE_NAME_LENGTH, MAX_PROFILE_TEXT_LENGTH } from "@/lib/profile-rules";
 import { useJourneyDraft } from "./onboarding-draft";
 import { byWidth, SetupPhoneTop, SetupTop, useWideLayout } from "./onboarding-layout";
 import { shakeStyle } from "./motion";
@@ -21,31 +22,46 @@ const ANSWER_MODES = [
   { value: "paste", label: "Paste from your AI" },
 ] as const;
 
-function question(key: AboutKey): string {
+function question(key: AboutQuestion): string {
   return ABOUT_QUESTIONS.find((item) => item.key === key)?.question ?? "";
 }
 
+/** The text a field edits within About's answers. Until the picks are drawn, the audience is typed as its Other. */
+function textOf(answers: AboutAnswers, key: AboutQuestion): string {
+  if (key === "audience") return answers.audience.other;
+  if (key === "needs") return answers.audience.needs;
+  return answers[key];
+}
+
+function withText(answers: AboutAnswers, key: AboutQuestion, value: string): AboutAnswers {
+  if (key === "audience") return { ...answers, audience: { ...answers.audience, other: value } };
+  if (key === "needs") return { ...answers, audience: { ...answers.audience, needs: value } };
+  return { ...answers, [key]: value };
+}
+
 /**
- * OnbAbout and DeskOnbAbout: three short answers and two optional ones, which the AI turns into the
- * speaker profile while the device check runs. A stored profile fills the answers in again.
+ * OnbAbout and DeskOnbAbout: three short answers and three optional ones. For a first profile the AI turns
+ * them into the speaker profile while the device check runs; once a profile is stored, they are its own
+ * answers, filled in again, and the device check saves only what changed.
  */
-export function OnbAboutScreen({ stored }: { stored: { text: string; answers: AboutAnswers } | null }) {
+export function OnbAboutScreen({ stored }: { stored: AboutAnswers | null }) {
   const wide = useWideLayout();
   const { draft, update, latest } = useJourneyDraft();
-  const fields = useRef<Partial<Record<AboutKey, Field | null>>>({});
-  const answers = draft.about ?? stored?.answers ?? EMPTY_ANSWERS;
+  const fields = useRef<Partial<Record<AboutQuestion, Field | null>>>({});
+  const answers = draft.about ?? stored ?? EMPTY_ANSWERS;
   // The answer a Continue was held back for, shaken once more on each refusal.
-  const [refused, setRefused] = useState<{ key: AboutKey; count: number }>({ key: "name", count: 0 });
-  const shake = (key: AboutKey) => (refused.key === key ? shakeStyle(refused.count) : undefined);
+  const [refused, setRefused] = useState<{ key: AboutQuestion; count: number }>({ key: "name", count: 0 });
+  const shake = (key: AboutQuestion) => (refused.key === key ? shakeStyle(refused.count) : undefined);
 
-  function field(key: AboutKey) {
+  function field(key: AboutQuestion) {
     return {
       id: `about-${key}`,
       name: key,
-      value: answers[key],
+      value: textOf(answers, key),
+      maxLength: key === "name" ? MAX_PROFILE_NAME_LENGTH : MAX_PROFILE_TEXT_LENGTH,
       onChange: (event: ChangeEvent<Field>) => {
-        const current = latest.current.about ?? stored?.answers ?? EMPTY_ANSWERS;
-        update({ about: { ...current, [key]: event.target.value } });
+        const current = latest.current.about ?? stored ?? EMPTY_ANSWERS;
+        update({ about: withText(current, key, event.target.value) });
       },
       ref: (element: Field | null) => {
         fields.current[key] = element;
@@ -54,11 +70,12 @@ export function OnbAboutScreen({ stored }: { stored: { text: string; answers: Ab
   }
 
   function onContinue(event: MouseEvent<HTMLAnchorElement>) {
-    // Missing or too short answers keep the screen, with the cursor in the field to complete; the
-    // hint for it is not drawn.
+    // Missing answers, answers the profile API would refuse, and a first profile's text too short for the
+    // AI keep the screen, with the cursor in the field to complete; the hint for it is not drawn.
     const missing = firstMissingAnswer(answers);
-    const text = composeProfileText(latest.current.goals, answers);
-    const blocked = missing ?? (text !== stored?.text && !profileTextFits(text) ? "work" : null);
+    const refusal = aboutProblem(stored, answers)?.key ?? null;
+    const short = !stored && !profileTextFits(composeProfileText(latest.current.goals, answers)) ? "work" : null;
+    const blocked = missing ?? refusal ?? short;
     if (blocked) {
       event.preventDefault();
       setRefused((last) => ({ key: blocked, count: last.count + 1 }));
@@ -83,7 +100,11 @@ export function OnbAboutScreen({ stored }: { stored: { text: string; answers: Ab
         </div>
         <div className="field" style={shake("audience")}>
           <label className="field-label" htmlFor="about-audience">{question("audience")}</label>
-          <textarea className="input" rows={2} {...field("audience")}></textarea>
+          <input className="input" type="text" {...field("audience")} />
+        </div>
+        <div className="field" style={shake("needs")}>
+          <label className="field-label" htmlFor="about-needs">{question("needs")}</label>
+          <textarea className="input" rows={2} {...field("needs")}></textarea>
         </div>
       </div>
 
@@ -93,9 +114,9 @@ export function OnbAboutScreen({ stored }: { stored: { text: string; answers: Ab
             <label className="field-label" htmlFor="about-story">{question("story")}</label>
             <textarea className="input" rows={3} placeholder="A failure, a turning point, a lesson." {...field("story")}></textarea>
           </div>
-          <div className="field" style={shake("opinion")}>
-            <label className="field-label" htmlFor="about-opinion">{question("opinion")}</label>
-            <textarea className="input" rows={2} placeholder="Something most people in your field get wrong." {...field("opinion")}></textarea>
+          <div className="field" style={shake("belief")}>
+            <label className="field-label" htmlFor="about-belief">{question("belief")}</label>
+            <textarea className="input" rows={2} placeholder="Something most people in your field get wrong." {...field("belief")}></textarea>
           </div>
         </div>
       </Fold>

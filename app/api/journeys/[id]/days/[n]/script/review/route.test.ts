@@ -7,6 +7,7 @@ vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined })
 vi.mock("next/navigation", () => ({ redirect: () => { throw new Error("redirect"); } }));
 vi.mock("@/lib/claude", () => claude);
 
+import { updatePersona } from "@/lib/persona-update";
 import { SqliteD1 } from "@/lib/testing/sqlite-d1";
 import { POST } from "./route";
 
@@ -49,6 +50,17 @@ describe("reviewing a saved script", () => {
       day: expect.objectContaining({ day_number: 9, title: "The demo that broke in front of 40 developers" }),
       persona: expect.objectContaining({ display_name: "Dan" }),
     }), "dev-dan");
+  });
+
+  it("gives the AI the speaker profile without the picks, whose words its audience and goals carry", async () => {
+    await updatePersona(db.binding(), "dev-dan", {
+      audience: { picks: ["social_media"], other: "", needs: "Short videos." },
+      goal: { picks: ["teach"], other: "Tech videos" },
+    }, 1);
+    expect((await review({ base: script() })).status).toBe(200);
+    const [{ persona }] = claude.reviewScript.mock.calls[0] as [{ persona: Record<string, unknown> }];
+    expect(persona).toMatchObject({ display_name: "Dan", audience: "Social media viewers. Short videos.", goals: ["Teach and train", "Tech videos"] });
+    for (const key of ["audience_picks", "audience_other", "audience_needs", "goal_picks", "goal_other"]) expect(persona).not.toHaveProperty(key);
   });
 
   it("passes on a review with no suggestions, for a script that is ready", async () => {

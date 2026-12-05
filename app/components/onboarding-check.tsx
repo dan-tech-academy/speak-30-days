@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import {
-  checkLine, composeProfileText, failureRedirect, journeyRequestBody, missingStep, setupBar, stepPath, type JourneyFlow,
+  aboutChanges, checkLine, composeProfileText, failureRedirect, firstProfileBody, journeyRequestBody, missingStep, setupBar,
+  stepPath, type AboutAnswers, type JourneyFlow,
 } from "@/lib/onboarding-flow";
 import { tokenizeScript } from "@/lib/script-align";
 import type { DeviceProblem } from "./media-device-error";
@@ -43,7 +44,7 @@ const CHECKS_STYLE = { left: "10px", right: "10px", bottom: "10px" };
 
 type ApiResult = { ok: boolean; status: number; data: Record<string, unknown> };
 
-async function send(url: string, method: "POST" | "PUT", body: unknown): Promise<ApiResult> {
+async function send(url: string, method: "POST" | "PUT" | "PATCH", body: unknown): Promise<ApiResult> {
   const response = await fetch(url, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   const data = await response.json().catch(() => ({}));
   return { ok: response.ok, status: response.status, data: data && typeof data === "object" ? data as Record<string, unknown> : {} };
@@ -81,13 +82,13 @@ const FIGURE = <><ellipse cx="50" cy="38" rx="12.5" ry="15"></ellipse><rect x="4
 /**
  * OnbCheck, OnbCheckBlocked, OnbCheckNoDevice, OnbCheckFailed and their large-screen boards: the camera,
  * microphone and voice-following check that runs while the AI writes the journey. From the choices made
- * in the earlier steps it sends the profile answers (first journey) and the journey request, and moves
- * on to Ready once the journey is written. A refused camera or microphone shows the blocked state, and a
- * missing or busy one the no-device state; their "Try again" asks the browser again. A journey that
+ * in the earlier steps it saves the profile answers (first journey) and sends the journey request, and
+ * moves on to Ready once the journey is written. A refused camera or microphone shows the blocked state,
+ * and a missing or busy one the no-device state; their "Try again" asks the browser again. A journey that
  * could not be written shows the failure, whose "Try again" sends the same request again while the
  * device check goes on. A later journey's bar has two steps, and its line starts a new journey.
  */
-export function OnbCheckScreen({ flow, profile }: { flow: JourneyFlow; profile: { text: string; name: string | null } | null }) {
+export function OnbCheckScreen({ flow, profile }: { flow: JourneyFlow; profile: { name: string | null; answers: AboutAnswers } | null }) {
   const wide = useWideLayout();
   const router = useRouter();
   const { draft, loaded, update, clear, latest } = useJourneyDraft();
@@ -108,8 +109,9 @@ export function OnbCheckScreen({ flow, profile }: { flow: JourneyFlow; profile: 
   const started = useRef(false);
   const mounted = useRef(false);
   const inFlight = useRef(false);
-  // The profile text the server holds, so that a retry does not send unchanged answers to the AI again.
-  const savedProfile = useRef(profile?.text ?? null);
+  // The About answers the stored profile holds, null until there is one: About's changes are saved against
+  // them, and a retry sends nothing that is saved already.
+  const savedAnswers = useRef<AboutAnswers | null>(profile?.answers ?? null);
 
   // ------------------------------------------------ The journey being written
 
@@ -144,14 +146,25 @@ export function OnbCheckScreen({ flow, profile }: { flow: JourneyFlow; profile: 
         return;
       }
       if (flow === "first" && current.about) {
-        const text = composeProfileText(current.goals, current.about);
-        if (text !== savedProfile.current) {
+        const stored = savedAnswers.current;
+        if (!stored) {
+          // The first profile: the AI writes it from the answers, and it is stored with the picks. A 409 means
+          // it is stored already (a save whose answer was lost), so the check goes on.
+          const text = composeProfileText(current.goals, current.about);
           const normalized = await send("/api/persona/normalize", "POST", { raw_text: text });
           if (!normalized.ok) return fail(failureRedirect(flow, "profile", normalized.status, errorCode(normalized)));
-          const saved = await send("/api/persona", "PUT", { raw_text: text, persona: normalized.data.persona });
-          if (!saved.ok) return fail(failureRedirect(flow, "profile", saved.status, errorCode(saved)));
-          savedProfile.current = text;
+          const saved = await send("/api/persona", "PUT", firstProfileBody(current.goals, current.about, text, normalized.data.persona));
+          if (!saved.ok && saved.status !== 409) return fail(failureRedirect(flow, "profile", saved.status, errorCode(saved)));
+        } else {
+          // A stored profile is never written by the AI again: About's changes are saved group by group, as
+          // Me's dialog saves them, so whatever was written on Me stays.
+          const changes = aboutChanges(stored, current.about);
+          if (changes) {
+            const saved = await send("/api/persona", "PATCH", changes);
+            if (!saved.ok) return fail(failureRedirect(flow, "profile", saved.status, errorCode(saved)));
+          }
         }
+        savedAnswers.current = current.about;
       }
       // Only the first journey sets the account's time zone (owner, 2026-11-30): a later journey started
       // while travelling must not move the days and reminder of the journeys already running.

@@ -4,47 +4,25 @@
  */
 import { redirect } from "next/navigation";
 import { FREE_AI_RECORDINGS } from "@/lib/billing/plans";
-import { loadJourney, loadMe, loadToday, type JourneyView } from "@/lib/journeys";
-import {
-  firstMissingAnswer, parseProfileText, stepPath, type AboutAnswers, type FlowStep, type JourneyFlow,
-} from "@/lib/onboarding-flow";
-import { appEnv, currentJourney, freeAiUsage, requireCurrentUser, type AppUser } from "@/lib/server";
+import { loadJourney, loadMe, loadSpeakerProfile, loadToday, type JourneyView } from "@/lib/journeys";
+import { aboutAnswers, stepPath, type AboutAnswers, type FlowStep, type JourneyFlow } from "@/lib/onboarding-flow";
+import { profileSummary } from "@/lib/profile-rules";
+import { currentJourney, freeAiUsage, requireCurrentUser, type AppUser } from "@/lib/server";
 
 /** The stored speaker profile, as the setup steps need it. */
 export type StoredProfile = {
-  /** The text the profile was made from; unchanged answers are not sent to the AI again. */
-  text: string;
   /** The name in the profile, for the line read during the device check. */
   name: string | null;
-  /** The About answers to show again: read back from the text, or else taken from the profile. */
+  /**
+   * The About answers the profile holds, as Me shows them: About shows them again, and the device check
+   * sends only the ones that changed.
+   */
   answers: AboutAnswers;
 };
 
-function plainText(value: unknown): string {
-  return typeof value === "string" ? value.trim() : "";
-}
-
 async function loadProfile(userId: string): Promise<StoredProfile | null> {
-  const row = await appEnv().DB.prepare("SELECT raw_text, profile_json FROM personas WHERE user_id = ?")
-    .bind(userId).first<{ raw_text: string; profile_json: string }>();
-  if (!row) return null;
-  let persona: Record<string, unknown> = {};
-  try {
-    const parsed: unknown = JSON.parse(row.profile_json);
-    if (parsed && typeof parsed === "object") persona = parsed as Record<string, unknown>;
-  } catch {
-    // A profile that does not parse still has its text; the answers then come from that text alone.
-  }
-  const firstItem = (value: unknown) => (Array.isArray(value) ? plainText(value[0]) : "");
-  const fromText = parseProfileText(row.raw_text);
-  const answers = firstMissingAnswer(fromText) === null ? fromText : {
-    name: plainText(persona.display_name),
-    work: plainText(persona.current_work) || plainText(persona.profession),
-    audience: plainText(persona.audience),
-    story: firstItem(persona.stories),
-    opinion: firstItem(persona.opinions),
-  };
-  return { text: row.raw_text, name: plainText(persona.display_name) || null, answers };
+  const profile = await loadSpeakerProfile(userId);
+  return profile && { name: profile.name || null, answers: aboutAnswers(profile) };
 }
 
 /**
@@ -90,7 +68,7 @@ export async function openReadyStep(flow: JourneyFlow): Promise<ReadyView> {
       title: week.title,
       days: week.days.map((day) => ({ day_number: day.day_number, title: day.title, open: day.state === "today" })),
     })),
-    profile: me.profile,
+    profile: me.profile && profileSummary(me.profile),
     first_take_free: firstTakeFree,
   };
 }

@@ -1,19 +1,35 @@
 import type { MeView } from "@/lib/journeys";
-import type { PersonaUpdate } from "@/lib/schemas";
 import { isUnlimitedQuota } from "@/lib/billing/plans";
 import { formatBytes, formatLongDate } from "@/lib/format";
-import { MAX_PROFILE_NAME_LENGTH, MAX_PROFILE_TEXT_LENGTH } from "@/lib/profile-rules";
+import {
+  EMPTY_PROFILE, MAX_PROFILE_NAME_LENGTH, MAX_PROFILE_TEXT_LENGTH, PROFILE_PARTS, PROFILE_REFUSALS,
+  type ProfilePart, type ProfileProblem, type SpeakerProfile,
+} from "@/lib/profile-rules";
 
-/** The speaker profile as Me shows it and its dialog edits it; a field the profile lacks is empty. */
-export type MeProfile = { name: string; work: string; audience: string; goal: string };
+/**
+ * The speaker profile as Me shows it and its dialog edits it (lib/profile-rules.ts reads and saves it). The
+ * picks of Audience and Goal are apart from their Other texts, which Me shows as one more chip after them.
+ * A field the profile lacks is empty.
+ */
+export type MeProfile = SpeakerProfile;
 
-/** The fields of the profile dialog, in the order it shows them, with their labels. */
-export const PROFILE_FIELDS: ReadonlyArray<{ key: keyof MeProfile; label: string; max: number }> = [
-  { key: "name", label: "Name", max: MAX_PROFILE_NAME_LENGTH },
-  { key: "work", label: "Work", max: MAX_PROFILE_TEXT_LENGTH },
-  { key: "audience", label: "Audience", max: MAX_PROFILE_TEXT_LENGTH },
-  { key: "goal", label: "Goal", max: MAX_PROFILE_TEXT_LENGTH },
-];
+/**
+ * The label of each part of the profile dialog, in the words of the Words table, and the most characters it
+ * takes; the picks take none. The dialog shows the parts in the order of PROFILE_PARTS, and each is saved in
+ * the group its name starts with (lib/profile-rules.ts `profileChanges`).
+ */
+export const PROFILE_FIELDS: Record<ProfilePart, { label: string; max: number | null }> = {
+  display_name: { label: "Name", max: MAX_PROFILE_NAME_LENGTH },
+  profession: { label: "Work", max: MAX_PROFILE_TEXT_LENGTH },
+  audience: { label: "Audience", max: null },
+  "audience.other": { label: "Your own audience", max: MAX_PROFILE_TEXT_LENGTH },
+  "audience.needs": { label: "What do they need from you?", max: MAX_PROFILE_TEXT_LENGTH },
+  goal: { label: "Goal", max: null },
+  "goal.other": { label: "Your own goal", max: MAX_PROFILE_TEXT_LENGTH },
+  story: { label: "A moment you remember", max: MAX_PROFILE_TEXT_LENGTH },
+  belief: { label: "A belief you hold", max: MAX_PROFILE_TEXT_LENGTH },
+  improve: { label: "What you want to improve", max: MAX_PROFILE_TEXT_LENGTH },
+};
 
 /** What the Me screen prints, formatted on the server in the account's time zone. */
 export type MeScreenView = {
@@ -60,7 +76,7 @@ export function meScreenView(me: MeView): MeScreenView {
   const { membership, storage } = me;
   return {
     email: me.email,
-    profile: { name: me.name ?? "", ...(me.profile ?? { work: "", audience: "", goal: "" }) },
+    profile: me.profile ?? EMPTY_PROFILE,
     profileMissing: me.profile === null,
     reminder: { on: me.reminder.enabled, hour: me.reminder.hour },
     membership: membership.is_pro && membership.pro_until !== null
@@ -75,40 +91,36 @@ export function meScreenView(me: MeView): MeScreenView {
   };
 }
 
-/** The values the profile dialog saves: each field trimmed, as the server stores it. */
-export function trimProfile(profile: MeProfile): MeProfile {
-  return {
-    name: profile.name.trim(),
-    work: profile.work.trim(),
-    audience: profile.audience.trim(),
-    goal: profile.goal.trim(),
-  };
-}
-
-/**
- * The fields the person cleared, in the dialog's order: those Save would send empty, which the server
- * refuses. A field that was already empty and stays so is not sent, so it is not one of them.
- */
-export function clearedProfileFields(saved: MeProfile, edited: MeProfile): Array<keyof MeProfile> {
-  const next = trimProfile(edited);
-  return PROFILE_FIELDS.map(({ key }) => key).filter((key) => next[key] === "" && saved[key] !== "");
-}
-
 /** The line under a cleared field, as MeEditProfileError words it: "Work is empty. Fill it in, then save." */
 export function emptyFieldMessage(label: string): string {
   return `${label} is empty. Fill it in, then save.`;
 }
 
+/** The lines under Audience and under Goal when the group has no pick and no Other. */
+const NO_PICK_LINES: Record<"audience" | "goal", string> = {
+  audience: "Pick at least one audience, or write your own.",
+  goal: "Pick at least one goal, or write your own.",
+};
+
 /**
- * The body of PATCH /api/persona for the fields the dialog changed, or null when it changed none. The
- * Goal line becomes the profile's only goal; an unchanged line keeps the stored goals as they are.
+ * The line under a part of the dialog that a save refuses (lib/profile-rules.ts `profileProblems`, or the
+ * profile API's answer): an emptied Name or Work, a group with no pick and no Other, and a text over its
+ * limit, which only a profile written before the limit can hold: "Shorten this to 500 characters, then save."
  */
-export function profileChanges(saved: MeProfile, edited: MeProfile): PersonaUpdate | null {
-  const next = trimProfile(edited);
-  const changes: PersonaUpdate = {};
-  if (next.name !== saved.name) changes.display_name = next.name;
-  if (next.work !== saved.work) changes.profession = next.work;
-  if (next.audience !== saved.audience) changes.audience = next.audience;
-  if (next.goal !== saved.goal) changes.goals = [next.goal];
-  return Object.keys(changes).length > 0 ? changes : null;
+export function problemMessage(problem: ProfileProblem): string {
+  const field = PROFILE_FIELDS[problem.field];
+  if (problem.reason === "empty") return emptyFieldMessage(field.label);
+  if (problem.reason === "no_pick") return NO_PICK_LINES[problem.field.startsWith("goal") ? "goal" : "audience"];
+  return `Shorten this to ${field.max ?? MAX_PROFILE_TEXT_LENGTH} characters, then save.`;
+}
+
+/**
+ * The refused part a 400 from PATCH /api/persona names, with its reason, or null when the answer names none
+ * (a body malformed in a way no line describes).
+ */
+export function refusedProblem(body: unknown): ProfileProblem | null {
+  const answer = body && typeof body === "object" ? body as Record<string, unknown> : {};
+  const field = PROFILE_PARTS.find((part) => part === answer.field);
+  const reason = PROFILE_REFUSALS.find((known) => known === answer.reason);
+  return field && reason ? { field, reason } : null;
 }

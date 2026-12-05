@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { SqliteD1 } from "./testing/sqlite-d1";
-import { parseProfileText } from "./onboarding-flow";
-import { updatePersona } from "./persona-update";
+import { profileKeys, updatePersona } from "./persona-update";
 
 let db: SqliteD1;
 
@@ -18,65 +17,65 @@ function stored(userId: string): StoredPersona | null {
   return row ? { raw_text: row.raw_text, profile: JSON.parse(row.profile_json) as Record<string, unknown>, updated_at: row.updated_at } : null;
 }
 
-describe("updatePersona", () => {
-  it("changes only the fields it is given and keeps the rest of the profile", async () => {
-    const before = stored("dev-dan");
-    expect(before?.profile.display_name).toBe("Dan");
+describe("profileKeys", () => {
+  it("names only the keys of the groups given, with the keys derived from them", () => {
+    expect(profileKeys({ profession: "Staff engineer" })).toEqual({ profession: "Staff engineer", current_work: "Staff engineer" });
+    expect(profileKeys({ goal: { picks: [], other: "Tech videos" } })).toEqual({ goal_picks: [], goal_other: "Tech videos", goals: ["Tech videos"] });
+    expect(profileKeys({ display_name: "Daniel", improve: "" })).toEqual({ display_name: "Daniel", speaking_improvements: [] });
+  });
+});
 
-    expect(await updatePersona(db.binding(), "dev-dan", { display_name: "Daniel", goals: ["Product demos"] }, 1_800_000_000_000)).toBe(true);
+describe("updatePersona", () => {
+  it("saves the work as the profession and the current work, and leaves the audience, the goals, the lists and the profile text as they were", async () => {
+    const before = stored("dev-dan");
+    expect(before?.profile.audience).toBe("Developers who build in public");
+
+    expect(await updatePersona(db.binding(), "dev-dan", { profession: "Staff engineer" }, 1_800_000_000_000)).toBe(true);
 
     const after = stored("dev-dan");
-    expect(after?.profile).toEqual({ ...before?.profile, display_name: "Daniel", goals: ["Product demos"] });
+    expect(after?.profile).toEqual({ ...before?.profile, profession: "Staff engineer", current_work: "Staff engineer" });
+    expect(after?.raw_text).toBe(before?.raw_text);
     expect(after?.updated_at).toBe(1_800_000_000_000);
   });
 
-  it("writes the edited answers into the profile text, so a later setup's About shows them", async () => {
+  it("writes the audience picks in the order they are shown, their Other, the needs, and the audience the AI reads", async () => {
     const before = stored("dev-dan");
-    await updatePersona(db.binding(), "dev-dan", { display_name: "Daniel", goals: ["Product demos"] }, 1);
-    const after = stored("dev-dan");
-    expect(after?.raw_text).toBe(before?.raw_text.replace("What should we call you?\nDan\n", "What should we call you?\nDaniel\n"));
-    expect(parseProfileText(after?.raw_text ?? "")).toEqual({ ...parseProfileText(before?.raw_text ?? ""), name: "Daniel" });
+    await updatePersona(db.binding(), "dev-dan", { audience: { picks: ["customers", "social_media"], other: "Parents", needs: "Short, honest videos." } }, 1);
+    expect(stored("dev-dan")?.profile).toEqual({
+      ...before?.profile,
+      audience_picks: ["social_media", "customers"],
+      audience_other: "Parents",
+      audience_needs: "Short, honest videos.",
+      audience: "Social media viewers, Customers, Parents. Short, honest videos.",
+    });
   });
 
-  it("writes the work and the audience as text, the work as the current work too, and the goals as a list", async () => {
-    await updatePersona(db.binding(), "dev-dan", { profession: "Staff engineer", audience: "Junior developers" }, 1);
-    await updatePersona(db.binding(), "dev-dan", { goals: ["Talks", "Videos, mostly"] }, 2);
-    const after = stored("dev-dan");
-    expect(after?.profile.profession).toBe("Staff engineer");
-    expect(after?.profile.current_work).toBe("Staff engineer");
-    expect(after?.profile.audience).toBe("Junior developers");
-    expect(after?.profile.goals).toEqual(["Talks", "Videos, mostly"]);
-    expect(parseProfileText(after?.raw_text ?? "")).toMatchObject({ name: "Dan", work: "Staff engineer", audience: "Junior developers" });
+  it("writes the goal picks in the order they are shown, their Other, and the goals the AI reads", async () => {
+    const before = stored("dev-dan");
+    await updatePersona(db.binding(), "dev-dan", { goal: { picks: ["teach", "personal_brand"], other: "Tech videos" } }, 1);
+    expect(stored("dev-dan")?.profile).toEqual({
+      ...before?.profile,
+      goal_picks: ["personal_brand", "teach"],
+      goal_other: "Tech videos",
+      goals: ["Build a personal brand", "Teach and train", "Tech videos"],
+    });
   });
 
-  it("keeps the goals line and the other answers of the text as written", async () => {
-    const text = [
-      "What do you want to be on camera for?\nBuild a personal brand, Teach what I know",
-      "What should we call you?\nDan",
-      "What do you do, and what are you working on?\nSoftware engineer.",
-      "Who are you talking to, and what do they need?\nDevelopers.",
-      "A moment you remember\nThe demo broke.\nI told the story instead.",
-    ].join("\n\n");
-    db.sqlite.prepare("UPDATE personas SET raw_text = ? WHERE user_id = ?").run(text, "dev-dan");
-    await updatePersona(db.binding(), "dev-dan", { audience: "Founders" }, 1);
-    expect(stored("dev-dan")?.raw_text).toBe(text.replace("Developers.", "Founders"));
+  it("saves the story, the belief and what to improve as lists, an item per line without the blank ones", async () => {
+    await updatePersona(db.binding(), "dev-dan", { story: "The demo broke.\n\n  I told the story instead.  ", belief: "", improve: "Fillers\r\nPace" }, 1);
+    expect(stored("dev-dan")?.profile).toMatchObject({
+      stories: ["The demo broke.", "I told the story instead."],
+      opinions: [],
+      speaking_improvements: ["Fillers", "Pace"],
+    });
   });
 
-  it("leaves a profile text that is not in setup's question-and-answer shape as it is", async () => {
-    db.sqlite.prepare("UPDATE personas SET raw_text = ? WHERE user_id = ?").run("I am Dan, a software engineer who talks to developers.", "dev-dan");
-    await updatePersona(db.binding(), "dev-dan", { display_name: "Daniel" }, 1);
-    expect(stored("dev-dan")?.raw_text).toBe("I am Dan, a software engineer who talks to developers.");
-    expect(stored("dev-dan")?.profile.display_name).toBe("Daniel");
-  });
-
-  it("keeps both of two saves made at once", async () => {
+  it("keeps both of two saves of different groups made at once", async () => {
     await Promise.all([
       updatePersona(db.binding(), "dev-dan", { display_name: "Daniel" }, 1),
-      updatePersona(db.binding(), "dev-dan", { audience: "Founders" }, 2),
+      updatePersona(db.binding(), "dev-dan", { goal: { picks: ["pitch"], other: "" } }, 2),
     ]);
-    const after = stored("dev-dan");
-    expect(after?.profile).toMatchObject({ display_name: "Daniel", audience: "Founders" });
-    expect(parseProfileText(after?.raw_text ?? "")).toMatchObject({ name: "Daniel", audience: "Founders" });
+    expect(stored("dev-dan")?.profile).toMatchObject({ display_name: "Daniel", goal_picks: ["pitch"], goals: ["Pitch to customers and investors"] });
   });
 
   it("leaves other people's profiles alone", async () => {

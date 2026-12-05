@@ -6,8 +6,10 @@ export type JourneyDays = (typeof JOURNEY_DAYS)[number];
 export const TAKE_SECONDS = [60, 90, 120] as const;
 export type TakeSeconds = (typeof TAKE_SECONDS)[number];
 
-/** The goals offered when a journey starts, in the order they are shown. */
-export const JOURNEY_GOAL_KEYS = ["personal_brand", "create_content", "spoken_english", "speak_up_in_meetings"] as const;
+/** The goals offered when a journey starts and on Me's speaker profile, in the order they are shown. */
+export const JOURNEY_GOAL_KEYS = [
+  "personal_brand", "create_content", "spoken_english", "speak_up_in_meetings", "pitch", "teach", "job_interviews",
+] as const;
 export type JourneyGoal = (typeof JOURNEY_GOAL_KEYS)[number];
 
 /** The words shown for each goal, which the AI also reads. */
@@ -16,6 +18,9 @@ export const JOURNEY_GOALS: Record<JourneyGoal, string> = {
   create_content: "Create content",
   spoken_english: "Practice spoken English",
   speak_up_in_meetings: "Speak up in meetings",
+  pitch: "Pitch to customers and investors",
+  teach: "Teach and train",
+  job_interviews: "Job interviews",
 };
 
 export const MAX_JOURNEY_NAME_LENGTH = 80;

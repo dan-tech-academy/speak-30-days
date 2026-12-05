@@ -18,6 +18,9 @@ import { createJourney } from "./journey-create";
 
 let db: SqliteD1;
 
+// The keys of the speaker profile that hold the picks and their texts.
+const PICK_KEYS = ["audience_picks", "audience_other", "audience_needs", "goal_picks", "goal_other"];
+
 function outline(request: JourneyRequest) {
   const weeks = Math.floor(request.days / 7);
   return {
@@ -63,6 +66,17 @@ describe("starting a journey", () => {
     expect(db.sqlite.prepare("SELECT week_number, week_title, title, goal FROM plan_days WHERE plan_id = ? AND day_number = 60").get(id))
       .toEqual({ week_number: 8, week_title: "Week title 8", title: "Topic 60", goal: "Skill 60." });
     expect(db.sqlite.prepare("SELECT reminder_enabled, reminder_hour FROM users WHERE id = 'dev-dan'").get()).toEqual({ reminder_enabled: 0, reminder_hour: 7 });
+  });
+
+  it("gives the AI the speaker profile without the picks, whose words its audience and goals carry", async () => {
+    const profile = await signIn("dev-session-profile");
+    expect(await createJourney(profile, options)).toMatchObject({ ok: true });
+    const [persona] = generateJourney.mock.calls[0] as [Record<string, unknown>];
+    expect(persona).toMatchObject({
+      audience: "Social media viewers, Customers. Developers who want to grow online, and parents of young readers.",
+      goals: ["Build a personal brand", "Create content"],
+    });
+    for (const key of PICK_KEYS) expect(persona).not.toHaveProperty(key);
   });
 
   it("refuses a second running journey on Free before asking the AI", async () => {
