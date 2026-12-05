@@ -109,9 +109,9 @@ export function OnbCheckScreen({ flow, profile }: { flow: JourneyFlow; profile: 
   const started = useRef(false);
   const mounted = useRef(false);
   const inFlight = useRef(false);
-  // The About answers the stored profile holds, null until there is one: About's changes are saved against
-  // them, and a retry sends nothing that is saved already.
-  const savedAnswers = useRef<AboutAnswers | null>(profile?.answers ?? null);
+  // The About answers of the profile stored when the check opened, null before there is one: About's changes
+  // are saved against them.
+  const storedAnswers = useRef<AboutAnswers | null>(profile?.answers ?? null);
 
   // ------------------------------------------------ The journey being written
 
@@ -146,7 +146,7 @@ export function OnbCheckScreen({ flow, profile }: { flow: JourneyFlow; profile: 
         return;
       }
       if (flow === "first" && current.about) {
-        const stored = savedAnswers.current;
+        const stored = storedAnswers.current;
         if (!stored) {
           // The first profile: the AI writes it from the answers, and it is stored with the picks. A 409 means
           // it is stored already (a save whose answer was lost), so the check goes on.
@@ -164,7 +164,9 @@ export function OnbCheckScreen({ flow, profile }: { flow: JourneyFlow; profile: 
             if (!saved.ok) return fail(failureRedirect(flow, "profile", saved.status, errorCode(saved)));
           }
         }
-        savedAnswers.current = current.about;
+        // Saved: the draft lets the answers go, so a retry, a reload or Back reads the stored profile, and the
+        // answers as typed are never sent again over the profile the AI wrote from them.
+        update({ about: null });
       }
       // Only the first journey sets the account's time zone (owner, 2026-11-30): a later journey started
       // while travelling must not move the days and reminder of the journeys already running.
