@@ -1,11 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { JOURNEY_GOAL_KEYS, JOURNEY_GOALS, type JourneyGoal } from "@/lib/journey-rules";
+import { JOURNEY_GOALS, type JourneyGoal } from "@/lib/journey-rules";
 import { ActivePill } from "./ui/active-pill";
 
+/**
+ * The goals the landing page has a sample day for, in the order of its tabs. Setup and Me offer more goals;
+ * the landing page keeps these four (owner, 2026-12-05).
+ */
+const LANDING_GOALS = ["personal_brand", "create_content", "spoken_english", "speak_up_in_meetings"] as const satisfies readonly JourneyGoal[];
+type LandingGoal = (typeof LANDING_GOALS)[number];
+
 /** The sample day each goal shows on the landing page: its title and the start of its script. */
-const SAMPLES: Record<JourneyGoal, { title: string; script: string }> = {
+const SAMPLES: Record<LandingGoal, { title: string; script: string }> = {
   personal_brand: {
     title: "The tool I'm building, in 90 seconds",
     script: "I'm Dan, a software engineer. For eight months I have built one tool after work: it turns a messy pull request into a two-minute walkthrough. Not for my team. For anyone learning to read code…",
@@ -26,14 +33,14 @@ const SAMPLES: Record<JourneyGoal, { title: string; script: string }> = {
 
 /** "Pick your goal.": one tab per goal and the sample script of the chosen one. */
 export function LandingGoals() {
-  const [goal, setGoal] = useState<JourneyGoal>(JOURNEY_GOAL_KEYS[0]);
+  const [goal, setGoal] = useState<LandingGoal>(LANDING_GOALS[0]);
   const sample = SAMPLES[goal];
   return (
     <>
       <div className="w-tabs" role="group" aria-label="Goal">
         {/* One ink pill slides to the goal chosen, as the large screen's journey pills do. */}
         <ActivePill name="landing-goals" activeSelector=":scope > .is-on" watch={goal} />
-        {JOURNEY_GOAL_KEYS.map((key) => (
+        {LANDING_GOALS.map((key) => (
           <button
             key={key}
             className={key === goal ? "w-tab is-on" : "w-tab"}

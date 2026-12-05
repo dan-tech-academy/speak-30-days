@@ -5,5 +5,5 @@ export const dynamic = "force-dynamic";
 
 export default async function OnboardingAboutPage() {
   const { profile } = await openSetupStep("first", "about");
-  return <OnbAboutScreen stored={profile ? { text: profile.text, answers: profile.answers } : null} />;
+  return <OnbAboutScreen stored={profile?.answers ?? null} />;
 }

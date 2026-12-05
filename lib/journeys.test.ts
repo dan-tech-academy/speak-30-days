@@ -15,8 +15,10 @@ vi.mock("next/navigation", () => ({ redirect: (path: string) => { throw new Erro
 import { SqliteD1 } from "./testing/sqlite-d1";
 import { getUserFromRequest, type AppUser } from "./server";
 import {
-  listJourneys, loadComplete, loadDay, loadJourney, loadMe, loadPro, loadProgress, loadShareCard, loadTake, loadTakes, loadToday,
+  listJourneys, loadComplete, loadDay, loadJourney, loadMe, loadPro, loadProgress, loadShareCard, loadSpeakerProfile, loadTake,
+  loadTakes, loadToday,
 } from "./journeys";
+import { profileKeys } from "./persona-update";
 import { formatBytes, formatCountdown, formatDateTime, formatDuration, formatLongDate, formatShortDate, withLabel } from "./format";
 import { PRO_QUOTA_BYTES } from "./billing/plans";
 
@@ -32,7 +34,7 @@ async function signIn(token: string): Promise<AppUser> {
 beforeAll(async () => {
   db = new SqliteD1().migrate({ seed: true });
   workerEnv.DB = db.binding();
-  for (const name of ["dan", "dan-after", "done", "free", "empty", "fresh"]) users[name] = await signIn(`dev-session-${name}`);
+  for (const name of ["dan", "dan-after", "done", "free", "empty", "fresh", "profile"]) users[name] = await signIn(`dev-session-${name}`);
 });
 
 const journeyId = (account: string, key = "explain") => `dev-${account}-${key}`;
@@ -325,11 +327,51 @@ describe("A finished journey", () => {
   });
 });
 
+describe("The speaker profile", () => {
+  it("reads Dan's older profile without losing a word: his audience text is the needs, his goals his journeys' picks and Other", async () => {
+    expect(await loadSpeakerProfile(users.dan.id)).toEqual({
+      name: "Dan",
+      work: "Software engineer for 8 years, training to become a tech influencer.",
+      audience: { picks: [], other: "", needs: "Developers who build in public" },
+      goal: { picks: ["personal_brand", "speak_up_in_meetings"], other: "Personal brand, tech videos" },
+      story: "At his first meetup talk the demo broke in front of forty developers, and he told the story of the tool instead.",
+      belief: "People remember what you say when the demo fails, not how smoothly it ran.",
+      improve: "Fillers before numbers\nLong pauses mid-paragraph",
+    });
+  });
+
+  it("loads profile@example.com with the MeProfile board's sample", async () => {
+    const me = await loadMe(users.profile);
+    expect([me.email, me.membership.is_pro]).toEqual(["profile@example.com", true]);
+    expect(me.profile).toEqual({
+      name: "Dan",
+      work: "Software engineer for 8 years, building a reading app for kids.",
+      audience: { picks: ["social_media", "customers"], other: "", needs: "Developers who want to grow online, and parents of young readers." },
+      goal: { picks: ["personal_brand", "create_content"], other: "" },
+      story: "My first talk at a meetup: I froze for ten seconds, then told the room I was terrified. They laughed, and the rest went fine. "
+        + "Since then, when I\u2019m nervous I say so, and the room is on my side from the first minute. I open most videos that way now, "
+        + "and those are the ones people finish.",
+      belief: "Engineers who explain their work well get promoted faster than the ones who only write good code.",
+      improve: "",
+    });
+  });
+
+  it("stores the seeded picks with the audience and goals a save derives from them", async () => {
+    const row = db.sqlite.prepare("SELECT profile_json FROM personas WHERE user_id = ?").get(users.profile.id) as { profile_json: string };
+    const profile = await loadSpeakerProfile(users.profile.id);
+    expect(JSON.parse(row.profile_json)).toMatchObject(profileKeys({ audience: profile!.audience, goal: profile!.goal }));
+  });
+
+  it("has none for someone whose setup has not written one", async () => {
+    expect(await loadSpeakerProfile("dev-nobody")).toBeNull();
+  });
+});
+
 describe("Me and Pro", () => {
   it("shows the profile, reminder, membership and storage of Me", async () => {
     const me = await loadMe(users.dan);
-    expect([me.name, me.email]).toEqual(["Dan", "dan@example.com"]);
-    expect(me.profile).toEqual({ work: "Software engineer", audience: "Developers who build in public", goal: "Personal brand, tech videos" });
+    expect(me.email).toBe("dan@example.com");
+    expect(me.profile).toEqual(await loadSpeakerProfile(users.dan.id));
     expect(me.reminder).toEqual({ enabled: true, hour: 20 });
     expect(me.membership).toMatchObject({ is_pro: true, source: "polar", polar_customer: true });
     expect(formatLongDate(me.membership.pro_until!, me.timezone)).toBe("Dec 29, 2026");

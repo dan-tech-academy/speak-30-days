@@ -13,8 +13,8 @@ import { CheckIcon } from "./ui/icons";
 const QUESTION = "What do you want to be on camera for?";
 
 /**
- * OnbGoal and DeskOnbGoal, and NewGoal for a later journey (its large screen follows DeskNewSetup's
- * bar): what the person wants to be on camera for, one or more goals.
+ * OnbGoalMore and DeskOnbGoalMore, and NewGoal for a later journey (its large screen follows DeskNewSetup's
+ * bar): what the person wants to be on camera for, one or more of the seven goals.
  */
 export function OnbGoalScreen({ flow }: { flow: JourneyFlow }) {
   const wide = useWideLayout();

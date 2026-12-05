@@ -7,6 +7,7 @@ vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined })
 vi.mock("next/navigation", () => ({ redirect: () => { throw new Error("redirect"); } }));
 vi.mock("@/lib/claude", () => ({ generateScript }));
 
+import { updatePersona } from "@/lib/persona-update";
 import { SqliteD1 } from "@/lib/testing/sqlite-d1";
 import { PATCH, POST } from "./route";
 
@@ -56,6 +57,28 @@ describe("rewriting a day's script", () => {
     expect(await answer.json()).toEqual({ script: "A new script, written again." });
     expect(day(8)).toEqual({ script: "A new script, written again.", script_started_at: null });
     expect(takeScripts(8)).toEqual([old, old]);
+  });
+
+  it("gives the AI the speaker profile without the picks, whose words its audience and goals carry", async () => {
+    await updatePersona(db.binding(), "dev-dan", {
+      audience: { picks: ["social_media"], other: "", needs: "Short videos." },
+      goal: { picks: ["teach"], other: "Tech videos" },
+    }, 1);
+    expect((await rewrite(8, { base: day(8).script })).status).toBe(200);
+    const [persona] = generateScript.mock.calls[0] as [Record<string, unknown>];
+    expect(persona).toMatchObject({ display_name: "Dan", audience: "Social media viewers. Short videos.", goals: ["Teach and train", "Tech videos"] });
+    for (const key of ["audience_picks", "audience_other", "audience_needs", "goal_picks", "goal_other"]) expect(persona).not.toHaveProperty(key);
+  });
+
+  it("writes the script in the journey's speaking style, a line of its input beside the focus", async () => {
+    db.sqlite.prepare("UPDATE plans SET speaking_style = ?, speaking_style_other = '' WHERE id = ?").run('["storytelling","humorous"]', JOURNEY);
+    expect((await rewrite(8, { base: day(8).script })).status).toBe(200);
+    const [persona, language, journey, scriptDay, previous] = generateScript.mock.calls[0];
+    expect(journey).toMatchObject({ speaking_style: ["humorous", "storytelling"], speaking_style_other: "" });
+    const { scriptSpec } = await vi.importActual<typeof import("@/lib/claude")>("@/lib/claude");
+    expect(scriptSpec(persona, language, journey, scriptDay, previous).user).toContain(
+      "Focus: Explaining code on camera without sounding like a tutorial.\nSpeaking style: Humorous, Storytelling\nTake length: 90 seconds",
+    );
   });
 
   it("refuses a rewrite of a script that changed since the page showed it, and returns the newer one", async () => {

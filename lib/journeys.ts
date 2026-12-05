@@ -18,6 +18,7 @@ import { feedbackAccess } from "./billing/ai-access";
 import { PLANS, yearlySavingsPercent } from "./billing/plans";
 import { polarCheckoutConfig, sepayConfig } from "./billing/config";
 import { requestCountry, vietQrAvailable } from "./country";
+import { readProfile, type SpeakerProfile } from "./profile-rules";
 
 /** The journey every journey screen names in its bar. */
 export type JourneyHeader = {
@@ -735,12 +736,10 @@ export async function loadShareCard(user: AppUser, planId: string): Promise<Shar
 // ---------------------------------------------------------------- Me
 
 export type MeView = {
-  /** "Dan"; its first letter is the avatar. */
-  name: string | null;
   email: string;
   timezone: string;
-  /** "Work", "Audience" and "Goal" from the speaker profile; null before onboarding. */
-  profile: { work: string; audience: string; goal: string } | null;
+  /** The speaker profile, as `loadSpeakerProfile` reads it; null before onboarding. */
+  profile: SpeakerProfile | null;
   /** "Email at 8:00 PM" and its switch. */
   reminder: { enabled: boolean; hour: number };
   /** "Pro until Dec 29, 2026" with "Manage" (the Polar portal needs a Polar customer). */
@@ -754,28 +753,41 @@ export type MeView = {
   storage: { used_bytes: number; quota_bytes: number };
 };
 
-export async function loadMe(user: AppUser): Promise<MeView> {
-  const row = await appEnv().DB.prepare("SELECT profile_json FROM personas WHERE user_id = ?")
-    .bind(user.id).first<{ profile_json: string }>();
-  let profile: MeView["profile"] = null;
-  let name: string | null = null;
-  if (row) {
-    try {
-      const persona = JSON.parse(row.profile_json) as { display_name?: unknown; profession?: unknown; audience?: unknown; goals?: unknown };
-      const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
-      name = text(persona.display_name) || null;
-      profile = {
-        work: text(persona.profession),
-        audience: text(persona.audience),
-        goal: Array.isArray(persona.goals) ? persona.goals.map(text).filter(Boolean).join(", ") : "",
-      };
-    } catch {
-      profile = null;
-    }
+/** A JSON list stored as text, or no items when it is not one. */
+function storedList(value: unknown): unknown[] {
+  if (typeof value !== "string") return [];
+  try {
+    const parsed: unknown = JSON.parse(value);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
   }
+}
+
+/**
+ * The person's speaker profile as Me, setup's About step and Ready show it (`readProfile`), or null before
+ * setup writes one. The goals of their journeys stand in for the goal picks of a profile written before
+ * those. A stored profile that does not parse reads as empty, and the log names the account.
+ */
+export async function loadSpeakerProfile(userId: string): Promise<SpeakerProfile | null> {
+  const row = await appEnv().DB.prepare(
+    `SELECT profile_json, (SELECT json_group_array(goals) FROM plans WHERE user_id = personas.user_id) AS journey_goals
+     FROM personas WHERE user_id = ?`,
+  ).bind(userId).first<{ profile_json: string; journey_goals: string }>();
+  if (!row) return null;
+  let stored: unknown = null;
+  try {
+    stored = JSON.parse(row.profile_json);
+  } catch (error) {
+    console.error(`The speaker profile of ${userId} does not parse`, error);
+  }
+  return readProfile(stored, storedList(row.journey_goals).flatMap(storedList));
+}
+
+export async function loadMe(user: AppUser): Promise<MeView> {
+  const profile = await loadSpeakerProfile(user.id);
   const at = now().getTime();
   return {
-    name,
     email: user.email,
     timezone: user.timezone,
     profile,

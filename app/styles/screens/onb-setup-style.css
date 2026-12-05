@@ -1,0 +1,7 @@
+/* Rules of the OnbSetupStyle.dc.html artboard. */
+/* App only: this board shares selectors with a board of the other size, and both markups load on the same page, so its rules are scoped to its own root (.s30.phone or .s30:not(.phone)). */
+.s30.phone .setup-pick{position:relative}
+.s30.phone .setup-select{appearance:none;-webkit-appearance:none;padding-right:44px}
+.s30.phone .setup-pick > .ic{position:absolute;right:16px;top:50%;margin-top:-8px;color:var(--ink-3);pointer-events:none}
+.s30.phone .setup-time{width:auto;min-height:44px;padding:10px 40px 10px 14px;font-weight:600}
+.s30.phone .setup-time + .ic{right:14px}

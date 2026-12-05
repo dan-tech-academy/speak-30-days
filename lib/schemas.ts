@@ -1,14 +1,22 @@
 import { z } from "zod";
-import { JOURNEY_DAYS, JOURNEY_GOAL_KEYS, MAX_FOCUS_LENGTH, MAX_JOURNEY_NAME_LENGTH, TAKE_SECONDS, weekLengths } from "./journey-rules";
-import { MAX_PROFILE_NAME_LENGTH, MAX_PROFILE_TEXT_LENGTH } from "./profile-rules";
+import {
+  JOURNEY_DAYS, JOURNEY_GOAL_KEYS, MAX_FOCUS_LENGTH, MAX_JOURNEY_NAME_LENGTH, MAX_SPEAKING_STYLE_OTHER_LENGTH, SPEAKING_STYLE_KEYS, TAKE_SECONDS,
+  speakingStyleOther, speakingStylePicks, weekLengths,
+} from "./journey-rules";
+import { MAX_PERSONA_CHARS } from "./persona";
+import {
+  AUDIENCE_KEYS, PROFILE_PARTS, PROFILE_REFUSALS, profileProblems, type ProfileProblem, type ProfileUpdate,
+} from "./profile-rules";
 import { MAX_SCRIPT_LENGTH, MAX_SCRIPT_REQUEST_LENGTH, MAX_SCRIPT_SUGGESTIONS, joinParagraphs, normalizeScript } from "./script-rules";
-
-export { MAX_PROFILE_NAME_LENGTH, MAX_PROFILE_TEXT_LENGTH };
 
 export const MAX_RECORDING_BYTES = 100 * 1024 * 1024;
 /** The longest journey has 90 days. */
 export const MAX_JOURNEY_DAYS = 90;
 
+/**
+ * The speaker profile the AI writes from a person's text (persona normalization). It sets no maximum on any
+ * field, since a maximum here would make normalization fail; PUT /api/persona bounds the profile it stores.
+ */
 export const personaSchema = z.object({
   display_name: z.string(),
   detected_language: z.string(),
@@ -26,20 +34,66 @@ export const personaSchema = z.object({
 
 const trimmedText = (max: number) => z.string().trim().min(1).max(max);
 
-const MAX_PROFILE_GOALS = 10;
+/** Picks among `keys`: known keys, none twice. */
+function picksOf<const K extends readonly [string, ...string[]]>(keys: K) {
+  return z.array(z.enum(keys)).refine((picks) => new Set(picks).size === picks.length, "Picks must not repeat");
+}
+
+const audienceGroup = z.object({ picks: picksOf(AUDIENCE_KEYS), other: z.string().trim(), needs: z.string().trim() }).strict();
+const goalGroup = z.object({ picks: picksOf(JOURNEY_GOAL_KEYS), other: z.string().trim() }).strict();
 
 /**
- * Body of PATCH /api/persona: one or more of the speaker profile fields that Me shows (the name, the
- * work, the audience and the goals), each replacing the stored value. The profile's other fields keep
- * theirs. Every value is required to be non-empty, as the setup questions that first ask for them are.
+ * Adds what a save refuses in a well-formed body (`profileProblems`) as issues, in the order of the profile
+ * dialog: each issue's path is the refused part, under `at`, and its message the reason, which
+ * `profileRefusal` reads back.
+ */
+function refuseProblems(update: ProfileUpdate, context: z.RefinementCtx, at: string[] = []) {
+  for (const problem of profileProblems(update)) {
+    context.addIssue({ code: "custom", path: [...at, ...problem.field.split(".")], message: problem.reason });
+  }
+}
+
+/**
+ * Body of PATCH /api/persona: one or more groups of the speaker profile (`ProfileUpdate`), each replacing
+ * what it names while the rest of the profile is kept. Texts are trimmed. The name and the work must not
+ * be empty, the audience and the goal need a pick or Other, and every text keeps to its limit.
  */
 export const personaUpdateSchema = z.object({
-  display_name: trimmedText(MAX_PROFILE_NAME_LENGTH),
-  profession: trimmedText(MAX_PROFILE_TEXT_LENGTH),
-  audience: trimmedText(MAX_PROFILE_TEXT_LENGTH),
-  goals: z.array(trimmedText(MAX_PROFILE_TEXT_LENGTH)).min(1).max(MAX_PROFILE_GOALS),
-}).partial().strict().refine((fields) => Object.keys(fields).length > 0, "Name at least one field to change");
-export type PersonaUpdate = z.infer<typeof personaUpdateSchema>;
+  display_name: z.string().trim(),
+  profession: z.string().trim(),
+  audience: audienceGroup,
+  goal: goalGroup,
+  story: z.string().trim(),
+  belief: z.string().trim(),
+  improve: z.string().trim(),
+}).partial().strict()
+  .refine((groups) => Object.keys(groups).length > 0, "Name at least one group to change")
+  .superRefine((update, context) => refuseProblems(update, context));
+
+/**
+ * Body of PUT /api/persona, which writes a person's first speaker profile at the end of their first setup:
+ * the text the AI read (`raw_text`), the profile it wrote from it (`persona`) and About's audience with the
+ * Goal step's picks (`about`), checked as PATCH checks those groups.
+ */
+export const personaCreateSchema = z.object({
+  raw_text: z.string().max(MAX_PERSONA_CHARS),
+  persona: personaSchema,
+  about: z.object({ audience: audienceGroup, goal: goalGroup }).strict(),
+}).strict().superRefine((body, context) => refuseProblems(body.about, context, ["about"]));
+
+/**
+ * The first part a profile save refused, as the profile API answers it: the part (a part of `about` is named
+ * as PATCH names it) and the reason. Null when no issue is such a refusal, as for a body that is not an
+ * object, names an unknown group or pick, holds a value of the wrong type or names nothing to change.
+ */
+export function profileRefusal(error: z.ZodError): ProfileProblem | null {
+  for (const issue of error.issues) {
+    const reason = PROFILE_REFUSALS.find((known) => known === issue.message);
+    const field = PROFILE_PARTS.find((part) => part === issue.path.join(".").replace(/^about\./, ""));
+    if (reason && field) return { field, reason };
+  }
+  return null;
+}
 
 /**
  * What the AI returns for a new journey: its name, a title for each week and a title and skill for each
@@ -118,7 +172,11 @@ export const feedbackSchema = z.object({
   moments: z.array(z.string()),
 });
 
-/** Body of POST /api/journeys. The time zone is the one the browser detected; it is optional. */
+/**
+ * Body of POST /api/journeys. The time zone is the one the browser detected; it is optional. The speaking style
+ * is optional too, and none by default: the styles picked, known and none twice, kept in the order shown, and
+ * Other, put on one line (`speakingStyleOther`) and then held to its limit.
+ */
 export const journeyCreateSchema = z.object({
   goals: z.array(z.enum(JOURNEY_GOAL_KEYS)).min(1).max(JOURNEY_GOAL_KEYS.length)
     .refine((goals) => new Set(goals).size === goals.length, "Goals must not repeat"),
@@ -126,6 +184,8 @@ export const journeyCreateSchema = z.object({
   take_seconds: z.literal(TAKE_SECONDS),
   language: z.string().trim().min(2).max(35).default("en"),
   focus: z.string().trim().max(MAX_FOCUS_LENGTH).default(""),
+  speaking_style: picksOf(SPEAKING_STYLE_KEYS).overwrite(speakingStylePicks).default([]),
+  speaking_style_other: z.string().overwrite(speakingStyleOther).max(MAX_SPEAKING_STYLE_OTHER_LENGTH).default(""),
   reminder_enabled: z.boolean().optional(),
   reminder_hour: z.number().int().min(0).max(23).optional(),
   timezone: z.string().trim().min(1).max(80).optional(),

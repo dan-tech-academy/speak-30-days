@@ -216,6 +216,16 @@
 .s30 .option.is-on { background: var(--accent-soft); }
 .s30 .option .box { display: grid; place-items: center; width: 24px; height: 24px; flex: 0 0 auto; border: 0; border-radius: 50%; background: var(--track); color: transparent; }
 .s30 .option.is-on .box { background: var(--accent); color: #FFFFFF; }
+/* Picks: several answers at once. Each is a tonal pill, and the pills wrap over as many lines as they need.
+   A pick that is on is tinted and shows its check, as a selected .option does: put <svg class="ic is-s"> with the
+   check path first in each. A pill looks 36px tall; its touch area is 44px. On a white tile the pills are tonal. */
+.s30 .picks { display: flex; flex-wrap: wrap; gap: 8px; }
+.s30 .pick { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 8px 14px; border: 0; border-radius: 999px; background: var(--surface); color: var(--ink); font: 600 14px/1.25 var(--f-text); text-align: left; cursor: pointer; }
+.s30 .pick::after { content: ""; position: absolute; inset: -4px 0; }
+.s30 .card .pick:not(.is-on), .s30 .fold .pick:not(.is-on) { background: var(--track); }
+.s30 .pick > .ic { display: none; margin-left: -4px; color: var(--accent-text); stroke-width: 2.4; }
+.s30 .pick.is-on { background: var(--accent-soft); }
+.s30 .pick.is-on > .ic { display: block; }
 .s30 .seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; padding: 3px; border: 0; border-radius: 13px; background: var(--track); }
 .s30 .seg > * { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 10px; border: 0; border-radius: 10px; background: transparent; color: var(--ink-2); font: 600 14px/1.2 var(--f-text); text-decoration: none; cursor: pointer; }
 /* The segment looks 40px tall; its touch area fills the whole 46px track */

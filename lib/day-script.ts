@@ -1,4 +1,6 @@
-import { generateScript } from "./claude";
+import { generateScript, type ScriptJourney } from "./claude";
+import { storedSpeakingStyle } from "./journey-rules";
+import { profileForAi } from "./profile-rules";
 import { getDayAvailability } from "./progress";
 import { scriptBaseRequestSchema } from "./schemas";
 import { SCRIPT_CLAIM_HEARTBEAT_MS, SCRIPT_CLAIM_STALE_MS, decideScriptRequest } from "./script-claim";
@@ -18,6 +20,17 @@ const WAIT_STEP_MS = 2_000;
 const WAIT_LIMIT_MS = 150_000;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** What the AI reads of a journey when it writes, reviews or edits one of its scripts, its speaking style included. */
+export function scriptJourney(journey: JourneyRecord): ScriptJourney {
+  return {
+    name: journey.name,
+    focus: journey.focus,
+    speaking_style: storedSpeakingStyle(journey.speaking_style),
+    speaking_style_other: journey.speaking_style_other,
+    take_seconds: journey.take_seconds,
+  };
+}
 
 /**
  * Copies a day's current script into its takes that hold none of their own yet. Every write that replaces a
@@ -117,9 +130,9 @@ export async function writeDayScript(request: Request, user: AppUser, journey: J
   try {
     const previousTitles = days.results.filter((row) => row.day_number < dayNumber).map((row) => row.title);
     const result = await generateScript(
-      JSON.parse(personaRow.profile_json),
+      profileForAi(JSON.parse(personaRow.profile_json)),
       journey.language,
-      { name: journey.name, focus: journey.focus, take_seconds: journey.take_seconds },
+      scriptJourney(journey),
       { day_number: day.day_number, week_title: day.week_title, title: day.title, goal: day.goal },
       previousTitles,
       user.id,

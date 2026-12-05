@@ -1,13 +1,17 @@
 /**
  * Rules of the sign-in screen and of journey setup (Goal, About you, Journey, the device check and
- * Ready). Pure functions, shared by the client screens, the profile update on the server and their
- * tests; nothing here touches the network, storage or the server.
+ * Ready). Pure functions, shared by the client screens, the server's setup steps and their tests;
+ * nothing here touches the network, storage or the server.
  */
 import {
-  JOURNEY_DAYS, JOURNEY_GOAL_KEYS, JOURNEY_GOALS, MAX_FOCUS_LENGTH, TAKE_SECONDS,
-  type JourneyDays, type JourneyGoal, type TakeSeconds,
+  JOURNEY_DAYS, JOURNEY_GOAL_KEYS, JOURNEY_GOALS, MAX_FOCUS_LENGTH, MAX_SPEAKING_STYLE_OTHER_LENGTH, TAKE_SECONDS, speakingStylePicks,
+  type JourneyDays, type JourneyGoal, type SpeakingStyle, type TakeSeconds,
 } from "./journey-rules";
 import { MAX_PERSONA_CHARS, MIN_PERSONA_CHARS } from "./persona";
+import {
+  AUDIENCE_KEYS, EMPTY_PROFILE, audienceWords, knownKeys, profileChanges, profileProblems,
+  type AudienceAnswer, type ProfilePart, type ProfileRefusal, type ProfileUpdate, type SpeakerProfile,
+} from "./profile-rules";
 
 // ---------------------------------------------------------------- Flows and steps
 
@@ -80,97 +84,108 @@ export function checkLine(flow: JourneyFlow, name: string): string {
 
 // ---------------------------------------------------------------- About you
 
-export type AboutAnswers = { name: string; work: string; audience: string; story: string; opinion: string };
-export type AboutKey = keyof AboutAnswers;
+/**
+ * The answers of "Tell the AI about you.": the name, the work, who the person talks to (the audiences
+ * picked, Other and what they need), a moment they remember and a belief they hold. They are fields of
+ * the speaker profile, so About shows a stored profile's answers as Me does, and saves their changes the
+ * way Me's dialog does.
+ */
+export type AboutAnswers = Pick<SpeakerProfile, "name" | "work" | "audience" | "story" | "belief">;
 
-export const EMPTY_ANSWERS: AboutAnswers = { name: "", work: "", audience: "", story: "", opinion: "" };
+export const EMPTY_ANSWERS: AboutAnswers = { name: "", work: "", audience: { picks: [], other: "", needs: "" }, story: "", belief: "" };
 
-/** The questions of "Tell the AI about you.", in the words and order of the screen. */
-export const ABOUT_QUESTIONS: ReadonlyArray<{ key: AboutKey; question: string; required: boolean }> = [
+/** The questions of About; the audience's is answered by the picks and Other, its needs by their own field. */
+export type AboutQuestion = "name" | "work" | "audience" | "needs" | "story" | "belief";
+
+/**
+ * The questions of "Tell the AI about you.", in the words and order of the screen. The profile text the
+ * AI reads is written with them, so they stay in English.
+ */
+export const ABOUT_QUESTIONS: ReadonlyArray<{ key: AboutQuestion; question: string; required: boolean }> = [
   { key: "name", question: "What should we call you?", required: true },
   { key: "work", question: "What do you do, and what are you working on?", required: true },
-  { key: "audience", question: "Who are you talking to, and what do they need?", required: true },
+  { key: "audience", question: "Who are you talking to?", required: true },
+  { key: "needs", question: "What do they need from you?", required: false },
   { key: "story", question: "A moment you remember", required: false },
-  { key: "opinion", question: "A belief you hold", required: false },
+  { key: "belief", question: "A belief you hold", required: false },
 ];
 
 /** The Goal screen's question; the goals picked there tell the AI what the person is on camera for. */
 export const GOAL_QUESTION = "What do you want to be on camera for?";
 
-/**
- * The text the AI turns into the speaker profile: each answered question followed by its answer,
- * blocks separated by a blank line, starting with the goals picked on the Goal screen.
- */
-export function composeProfileText(goals: readonly JourneyGoal[], answers: AboutAnswers): string {
-  return profileText(goals.map((goal) => JOURNEY_GOALS[goal]).join(", "), answers);
+/** About's answer to one question as a text: the audience is the words of its picks and Other. */
+function answerText(answers: AboutAnswers, key: AboutQuestion): string {
+  if (key === "audience") return audienceWords(answers.audience).join(", ");
+  if (key === "needs") return answers.audience.needs.trim();
+  return answers[key].trim();
 }
 
-/** The text of `composeProfileText` from the goals line as it is written in the text. */
-function profileText(goalsLine: string, answers: AboutAnswers): string {
+/** About's answers within a speaker profile, as About shows them. */
+export function aboutAnswers(profile: SpeakerProfile): AboutAnswers {
+  return { name: profile.name, work: profile.work, audience: profile.audience, story: profile.story, belief: profile.belief };
+}
+
+/**
+ * The text the AI turns into the first speaker profile: each answered question followed by its answer,
+ * blocks separated by a blank line, starting with the goals picked on the Goal screen. The audience is
+ * written as the words of its picks and Other, and what they need as an answer of its own.
+ */
+export function composeProfileText(goals: readonly JourneyGoal[], answers: AboutAnswers): string {
   const blocks: string[] = [];
+  const goalsLine = goals.map((goal) => JOURNEY_GOALS[goal]).join(", ");
   if (goalsLine) blocks.push(`${GOAL_QUESTION}\n${goalsLine}`);
   for (const { key, question } of ABOUT_QUESTIONS) {
-    const answer = answers[key].trim();
+    const answer = answerText(answers, key);
     if (answer) blocks.push(`${question}\n${answer}`);
   }
   return blocks.join("\n\n");
 }
 
-/**
- * The answers inside a stored profile text written by `composeProfileText` (or in the same
- * question-and-answer shape). Unknown blocks, such as the goals, are skipped; an answer may span
- * several lines. A text in any other shape gives empty answers.
- */
-export function parseProfileText(text: string): AboutAnswers {
-  return readProfileText(text).answers;
-}
-
-/** The goals line and the answers of a profile text in the shape `composeProfileText` writes. */
-function readProfileText(text: string): { goalsLine: string; answers: AboutAnswers } {
-  const answers: AboutAnswers = { ...EMPTY_ANSWERS };
-  let goalsLine = "";
-  const byQuestion = new Map<string, AboutKey | "goals">([
-    [GOAL_QUESTION, "goals"],
-    ...ABOUT_QUESTIONS.map(({ question, key }) => [question, key] as [string, AboutKey]),
-  ]);
-  const lines = text.replace(/\r\n?/g, "\n").split("\n");
-  let current: AboutKey | "goals" | null = null;
-  let collected: string[] = [];
-  const flush = () => {
-    const value = collected.join("\n").trim();
-    if (current === "goals") goalsLine = value;
-    else if (current) answers[current] = value;
-    collected = [];
-  };
-  lines.forEach((line, index) => {
-    const startsBlock = index === 0 || lines[index - 1].trim() === "";
-    if (startsBlock && byQuestion.has(line.trim())) {
-      flush();
-      current = byQuestion.get(line.trim()) ?? null;
-      return;
-    }
-    collected.push(line);
-  });
-  flush();
-  return { goalsLine, answers };
+/** The first required answer that is still empty, in screen order; the audience needs a pick or Other. */
+export function firstMissingAnswer(answers: AboutAnswers): AboutQuestion | null {
+  return ABOUT_QUESTIONS.find(({ key, required }) => required && !answerText(answers, key))?.key ?? null;
 }
 
 /**
- * The stored profile text with some answers changed, for an edit made after setup (the profile dialog
- * on Me): setup's About step reads its answers from this text, so it then shows the edited ones. The
- * goals line and the other answers stay as written. A text that lacks a required answer is returned as
- * it is, because About then reads the stored profile instead; so is a text the changes leave the same.
+ * What setup sends for About's answers once a speaker profile is stored: the groups whose answers differ
+ * from the stored ones, as PATCH /api/persona takes them and by the rule of Me's dialog, or null when none
+ * does. The AI never writes a stored profile again, so whatever was written on Me stays as it is.
  */
-export function withProfileAnswers(text: string, changes: Partial<AboutAnswers>): string {
-  const { goalsLine, answers } = readProfileText(text);
-  const next = { ...answers, ...changes };
-  if (firstMissingAnswer(answers) !== null || ABOUT_QUESTIONS.every(({ key }) => next[key] === answers[key])) return text;
-  return profileText(goalsLine, next);
+export function aboutChanges(stored: AboutAnswers, answers: AboutAnswers): ProfileUpdate | null {
+  return profileChanges({ ...EMPTY_PROFILE, ...stored }, { ...EMPTY_PROFILE, ...answers });
 }
 
-/** The first required answer that is still empty, in screen order. */
-export function firstMissingAnswer(answers: AboutAnswers): AboutKey | null {
-  return ABOUT_QUESTIONS.find(({ key, required }) => required && !answers[key].trim())?.key ?? null;
+/** The About question each part of a profile save answers; About sends no goal and nothing to improve. */
+const QUESTION_OF: Partial<Record<ProfilePart, AboutQuestion>> = {
+  display_name: "name",
+  profession: "work",
+  audience: "audience",
+  "audience.other": "audience",
+  "audience.needs": "needs",
+  story: "story",
+  belief: "belief",
+};
+
+/**
+ * The first answer the profile API would refuse in what setup sends for these answers, in screen order,
+ * with the reason. With a stored profile only the groups that changed are sent, so an older answer longer
+ * than a save allows counts only once it is edited; the first profile is stored with its audience as written.
+ */
+export function aboutProblem(stored: AboutAnswers | null, answers: AboutAnswers): { key: AboutQuestion; reason: ProfileRefusal } | null {
+  const sent = stored ? aboutChanges(stored, answers) : { audience: answers.audience };
+  for (const problem of sent ? profileProblems(sent) : []) {
+    const key = QUESTION_OF[problem.field];
+    if (key) return { key, reason: problem.reason };
+  }
+  return null;
+}
+
+/**
+ * The body of PUT /api/persona for a first profile: the text the AI read, the profile it wrote from it, and
+ * About's audience with the Goal step's picks. Goal's Other is written on Me only, so it is empty here.
+ */
+export function firstProfileBody(goals: readonly JourneyGoal[], answers: AboutAnswers, rawText: string, persona: unknown) {
+  return { raw_text: rawText, persona, about: { audience: answers.audience, goal: { picks: [...goals], other: "" } } };
 }
 
 /** Whether the profile text has the length the profile API accepts. */
@@ -209,17 +224,26 @@ export type JourneyChoices = {
   take_seconds: TakeSeconds;
   language: string;
   focus: string;
+  /** The speaking styles picked; the journey has none when this is empty and Other is too. */
+  speaking_style: SpeakingStyle[];
+  /** The speaking style in the person's own words (Other). */
+  speaking_style_other: string;
   reminder_enabled: boolean;
   reminder_hour: number;
 };
 
-/** The setup screen before anything is changed: 30 days, 90-second takes, English, the account's reminder. */
+/**
+ * The setup screen before anything is changed: 30 days, 90-second takes, English, no speaking style, the
+ * account's reminder.
+ */
 export function defaultChoices(reminder: { enabled: boolean; hour: number }): JourneyChoices {
   return {
     days: 30,
     take_seconds: 90,
     language: "en",
     focus: "",
+    speaking_style: [],
+    speaking_style_other: "",
     reminder_enabled: reminder.enabled,
     reminder_hour: isHour(reminder.hour) ? reminder.hour : 20,
   };
@@ -251,17 +275,41 @@ function asRecord(value: unknown): Record<string, unknown> | null {
   return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
 }
 
-/** A draft read back from storage; anything malformed is dropped rather than trusted. */
+/** The audience of About read back from a draft: the picks it knows, in the order shown, Other and the needs. */
+function draftAudience(value: unknown): AudienceAnswer | null {
+  const record = asRecord(value);
+  if (!record || !Array.isArray(record.picks) || typeof record.other !== "string" || typeof record.needs !== "string") return null;
+  return { picks: knownKeys(AUDIENCE_KEYS, record.picks), other: record.other, needs: record.needs };
+}
+
+/**
+ * About's answers read back from a draft. A draft kept in a tab from before the audience picks has the
+ * audience as one text, which reads as what they need, with no pick, and calls the belief `opinion`.
+ */
+function draftAbout(value: unknown): AboutAnswers | null {
+  const record = asRecord(value);
+  if (!record) return null;
+  const { name, work, story } = record;
+  const belief = record.belief ?? record.opinion;
+  if (typeof name !== "string" || typeof work !== "string" || typeof story !== "string" || typeof belief !== "string") return null;
+  const audience = typeof record.audience === "string"
+    ? { picks: [], other: "", needs: record.audience }
+    : draftAudience(record.audience);
+  return audience && { name, work, audience, story, belief };
+}
+
+/**
+ * A draft read back from storage; anything malformed is dropped rather than trusted. The speaking style is
+ * optional: choices kept in a tab from before it read as having none, and so does a style of the wrong type,
+ * while the other choices are kept. The styles it knows are kept once each, in the order shown.
+ */
 export function parseDraft(value: unknown): JourneyDraft {
   const record = asRecord(value);
   if (!record) return EMPTY_DRAFT;
   const goals = Array.isArray(record.goals)
     ? JOURNEY_GOAL_KEYS.filter((goal) => (record.goals as unknown[]).includes(goal))
     : [];
-  const aboutRecord = asRecord(record.about);
-  const about = aboutRecord && ABOUT_QUESTIONS.every(({ key }) => typeof aboutRecord[key] === "string")
-    ? Object.fromEntries(ABOUT_QUESTIONS.map(({ key }) => [key, aboutRecord[key] as string])) as AboutAnswers
-    : null;
+  const about = draftAbout(record.about);
   const choicesRecord = asRecord(record.choices);
   const choices: JourneyChoices | null = choicesRecord
     && (JOURNEY_DAYS as readonly unknown[]).includes(choicesRecord.days)
@@ -275,6 +323,10 @@ export function parseDraft(value: unknown): JourneyDraft {
       take_seconds: choicesRecord.take_seconds as TakeSeconds,
       language: choicesRecord.language as string,
       focus: (choicesRecord.focus as string).slice(0, MAX_FOCUS_LENGTH),
+      speaking_style: speakingStylePicks(choicesRecord.speaking_style),
+      speaking_style_other: typeof choicesRecord.speaking_style_other === "string"
+        ? choicesRecord.speaking_style_other.slice(0, MAX_SPEAKING_STYLE_OTHER_LENGTH)
+        : "",
       reminder_enabled: choicesRecord.reminder_enabled as boolean,
       reminder_hour: choicesRecord.reminder_hour as number,
     }
@@ -285,16 +337,20 @@ export function parseDraft(value: unknown): JourneyDraft {
 
 /**
  * The step that still lacks an answer before the journey can be written: a goal, on the first journey
- * the About answers unless a speaker profile is already stored, and the setup choices.
+ * the About answers unless a speaker profile is already stored (answers the draft does carry must be
+ * complete, since the device check saves them), and the setup choices.
  */
 export function missingStep(flow: JourneyFlow, draft: JourneyDraft, hasProfile: boolean): "goal" | "about" | "setup" | null {
   if (!draft.goals.length) return "goal";
-  if (flow === "first" && !hasProfile && (!draft.about || firstMissingAnswer(draft.about))) return "about";
+  if (flow === "first" && (draft.about ? firstMissingAnswer(draft.about) !== null : !hasProfile)) return "about";
   if (!draft.choices) return "setup";
   return null;
 }
 
-/** The body of POST /api/journeys for this draft; `timezone` is the browser's, when it has a valid one. */
+/**
+ * The body of POST /api/journeys for this draft; `timezone` is the browser's, when it has a valid one. The
+ * speaking styles go once each, in the order shown, as the route takes them.
+ */
 export function journeyRequestBody(draft: JourneyDraft, choices: JourneyChoices, timezone: string | null) {
   return {
     goals: draft.goals,
@@ -302,6 +358,8 @@ export function journeyRequestBody(draft: JourneyDraft, choices: JourneyChoices,
     take_seconds: choices.take_seconds,
     language: choices.language,
     focus: choices.focus.trim(),
+    speaking_style: speakingStylePicks(choices.speaking_style),
+    speaking_style_other: choices.speaking_style_other.trim(),
     reminder_enabled: choices.reminder_enabled,
     reminder_hour: choices.reminder_hour,
     ...(timezone ? { timezone } : {}),

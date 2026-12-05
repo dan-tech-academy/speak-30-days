@@ -1,8 +1,9 @@
 import type { z } from "zod";
 import type { ScriptEditInput } from "./claude";
 import { now } from "./clock";
-import { keepTakeScripts } from "./day-script";
+import { keepTakeScripts, scriptJourney } from "./day-script";
 import { isPro } from "./entitlements";
+import { profileForAi } from "./profile-rules";
 import { SCRIPT_CLAIM_STALE_MS } from "./script-claim";
 import { anthropicKey, appEnv, json, reserveAiCall, type AppUser, type JourneyRecord } from "./server";
 
@@ -94,9 +95,9 @@ export async function answerScriptAi<B extends { base: string }>(
   if (!(await reserveAiCall(user))) return json({ error: "ai_rate_limited" }, 429);
   try {
     return json(await ask({
-      persona: JSON.parse(personaRow.profile_json),
+      persona: profileForAi(JSON.parse(personaRow.profile_json)),
       language: journey.language,
-      journey: { name: journey.name, focus: journey.focus, take_seconds: journey.take_seconds },
+      journey: scriptJourney(journey),
       day: { day_number: day.day_number, week_title: day.week_title, title: day.title, goal: day.goal },
       script: body.data.base,
     }, body.data));

@@ -31,7 +31,8 @@ export async function GET(request: Request) {
 
 /**
  * The one-journey onboarding's "create my plan": a 30-day journey with 90-second takes in the chosen
- * language (English by default). New screens use POST /api/journeys, which also takes goals and focus.
+ * language (English by default), without a speaking style. New screens use POST /api/journeys, which also
+ * takes goals, focus and the speaking style.
  */
 export async function POST(request: Request) {
   const user = await getUserFromRequest(request);
@@ -45,6 +46,8 @@ export async function POST(request: Request) {
     take_seconds: 90,
     language,
     focus: "",
+    speaking_style: [],
+    speaking_style_other: "",
     timezone: typeof body?.timezone === "string" ? body.timezone : undefined,
   });
   if (!result.ok) return json({ error: result.error }, result.status);

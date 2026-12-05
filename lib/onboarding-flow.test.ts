@@ -1,18 +1,19 @@
 import { describe, expect, it } from "vitest";
 import {
-  ABOUT_QUESTIONS, CODE_LENGTH, CODE_TRIES, EMPTY_ANSWERS, EMPTY_DRAFT, RESEND_SECONDS, SCRIPT_LANGUAGES, checkLine,
-  composeProfileText, defaultChoices, enterDigits, failureRedirect, firstMissingAnswer, journeyRequestBody, lastCodeWorks,
-  missingStep, parseDraft, parseProfileText, pathAfterSignIn, profileTextFits, refusedCode, refusedEmail, retryAfterSeconds,
-  safeNextPath, sendsAtOnce, setupBar, stepPath, waitText, type AboutAnswers, type JourneyDraft,
+  ABOUT_QUESTIONS, CODE_LENGTH, CODE_TRIES, EMPTY_ANSWERS, EMPTY_DRAFT, RESEND_SECONDS, SCRIPT_LANGUAGES, aboutAnswers, aboutChanges,
+  aboutProblem, checkLine, composeProfileText, defaultChoices, enterDigits, failureRedirect, firstMissingAnswer, firstProfileBody,
+  journeyRequestBody, lastCodeWorks, missingStep, parseDraft, pathAfterSignIn, profileTextFits, refusedCode, refusedEmail,
+  retryAfterSeconds, safeNextPath, sendsAtOnce, setupBar, stepPath, waitText, type AboutAnswers, type JourneyDraft,
 } from "./onboarding-flow";
-import { journeyCreateSchema } from "./schemas";
+import { readProfile } from "./profile-rules";
+import { journeyCreateSchema, personaCreateSchema } from "./schemas";
 
 const dan: AboutAnswers = {
   name: "Dan",
   work: "Software engineer for 8 years, training to become a tech influencer.",
-  audience: "Developers who want to learn faster and build in public.",
+  audience: { picks: ["social_media", "customers"], other: "", needs: "Developers who want to learn faster and build in public." },
   story: "",
-  opinion: "",
+  belief: "",
 };
 
 describe("stepPath", () => {
@@ -64,41 +65,26 @@ describe("checkLine", () => {
   });
 });
 
-describe("composeProfileText and parseProfileText", () => {
+describe("composeProfileText", () => {
   it("writes the goals, then each answered question with its answer", () => {
     expect(composeProfileText(["personal_brand", "create_content"], dan)).toBe(
       "What do you want to be on camera for?\nBuild a personal brand, Create content\n\n"
       + "What should we call you?\nDan\n\n"
       + "What do you do, and what are you working on?\nSoftware engineer for 8 years, training to become a tech influencer.\n\n"
-      + "Who are you talking to, and what do they need?\nDevelopers who want to learn faster and build in public.",
+      + "Who are you talking to?\nSocial media viewers, Customers\n\n"
+      + "What do they need from you?\nDevelopers who want to learn faster and build in public.",
     );
   });
 
+  it("writes the audience as the words of its picks in the order shown, then Other", () => {
+    const text = composeProfileText([], { ...dan, audience: { picks: ["customers", "social_media"], other: " Parents ", needs: " " } });
+    expect(text).toContain("Who are you talking to?\nSocial media viewers, Customers, Parents");
+    expect(text).not.toContain("What do they need from you?");
+  });
+
   it("leaves out empty answers and the goal block when no goal is picked", () => {
-    const text = composeProfileText([], { ...EMPTY_ANSWERS, name: "  Dan  ", opinion: "Ship small." });
+    const text = composeProfileText([], { ...EMPTY_ANSWERS, name: "  Dan  ", belief: "Ship small." });
     expect(text).toBe("What should we call you?\nDan\n\nA belief you hold\nShip small.");
-  });
-
-  it("reads the answers back, skipping the goals", () => {
-    const answers = { ...dan, story: "The demo broke.\n\nI told the story instead.", opinion: "Ship small." };
-    expect(parseProfileText(composeProfileText(["speak_up_in_meetings"], answers))).toEqual(answers);
-  });
-
-  it("reads the seeded profile text, which has no goal block", () => {
-    const seeded = "What should we call you?\nDan\n\nWhat do you do, and what are you working on?\n"
-      + "Software engineer for 8 years, training to become a tech influencer.\n\n"
-      + "Who are you talking to, and what do they need?\nDevelopers who want to learn faster and build in public.";
-    expect(parseProfileText(seeded)).toEqual(dan);
-  });
-
-  it("gives empty answers for text in another shape", () => {
-    expect(parseProfileText("I am Dan, an engineer.\nI post about code.")).toEqual(EMPTY_ANSWERS);
-    expect(parseProfileText("")).toEqual(EMPTY_ANSWERS);
-  });
-
-  it("only treats a question as a heading at the start of a block", () => {
-    const text = "What should we call you?\nDan\nWhat should we call you?";
-    expect(parseProfileText(text).name).toBe("Dan\nWhat should we call you?");
   });
 });
 
@@ -107,26 +93,126 @@ describe("firstMissingAnswer and profileTextFits", () => {
     expect(firstMissingAnswer(dan)).toBeNull();
     expect(firstMissingAnswer({ ...dan, work: "   " })).toBe("work");
     expect(firstMissingAnswer(EMPTY_ANSWERS)).toBe("name");
-    expect(ABOUT_QUESTIONS.filter((question) => !question.required).map(({ key }) => key)).toEqual(["story", "opinion"]);
+    expect(ABOUT_QUESTIONS.filter((question) => !question.required).map(({ key }) => key)).toEqual(["needs", "story", "belief"]);
+  });
+
+  it("takes a pick or Other as the audience, and not the needs alone", () => {
+    expect(firstMissingAnswer({ ...dan, audience: { picks: [], other: " ", needs: "Developers" } })).toBe("audience");
+    expect(firstMissingAnswer({ ...dan, audience: { picks: [], other: "Parents", needs: "" } })).toBeNull();
+    expect(firstMissingAnswer({ ...dan, audience: { picks: ["peers"], other: "", needs: "" } })).toBeNull();
   });
 
   it("accepts a profile text between 200 and 30,000 characters", () => {
     expect(profileTextFits(composeProfileText(["personal_brand"], dan))).toBe(true);
-    expect(profileTextFits(composeProfileText([], { ...EMPTY_ANSWERS, name: "D", work: "dev", audience: "devs" }))).toBe(false);
+    expect(profileTextFits(composeProfileText([], { ...EMPTY_ANSWERS, name: "D", work: "dev", audience: { picks: [], other: "devs", needs: "" } }))).toBe(false);
     expect(profileTextFits("x".repeat(30_001))).toBe(false);
   });
 });
 
+describe("About's answers once a profile is stored", () => {
+  const stored: AboutAnswers = { ...dan, story: "The demo broke.\nI told the story instead.", belief: "Ship small." };
+
+  it("shows the answers of the profile as Me shows it", () => {
+    const profile = readProfile({
+      display_name: "Dan", current_work: dan.work, audience_picks: ["customers", "social_media"], audience_other: "",
+      audience_needs: dan.audience.needs, goal_picks: ["pitch"], stories: ["The demo broke.", "I told the story instead."],
+      opinions: ["Ship small."], speaking_improvements: ["Fillers"],
+    });
+    expect(aboutAnswers(profile)).toEqual(stored);
+  });
+
+  it("sends only the groups whose answers changed, as Me's dialog does, and nothing when none did", () => {
+    const work = "Staff engineer, building a reading app for kids.";
+    expect(aboutChanges(stored, { ...stored, work })).toEqual({ profession: work });
+    expect(aboutChanges(stored, { ...stored, name: " Daniel ", belief: "Ship small.\nShip often." })).toEqual({
+      display_name: "Daniel", belief: "Ship small.\nShip often.",
+    });
+    expect(aboutChanges(stored, { ...stored, audience: { ...stored.audience, other: "Parents" } })).toEqual({
+      audience: { ...stored.audience, other: "Parents" },
+    });
+    expect(aboutChanges(stored, { ...stored, work: ` ${stored.work} `, story: "The demo broke.\n\nI told the story instead." })).toBeNull();
+  });
+
+  it("does not send an older answer nobody changed, even one longer than a save allows", () => {
+    const older: AboutAnswers = { ...stored, audience: { picks: [], other: "", needs: "x".repeat(600) } };
+    expect(aboutChanges(older, { ...older, name: "Daniel" })).toEqual({ display_name: "Daniel" });
+    expect(aboutProblem(older, { ...older, name: "Daniel" })).toBeNull();
+  });
+});
+
+describe("aboutProblem", () => {
+  it("names the answer a save would refuse, and why, in screen order", () => {
+    expect(aboutProblem(dan, { ...dan, work: " " })).toEqual({ key: "work", reason: "empty" });
+    expect(aboutProblem(dan, { ...dan, name: "x".repeat(81), story: "x".repeat(501) })).toEqual({ key: "name", reason: "too_long" });
+    expect(aboutProblem(dan, { ...dan, audience: { picks: [], other: "", needs: "Developers" } })).toEqual({ key: "audience", reason: "no_pick" });
+    expect(aboutProblem(dan, { ...dan, audience: { ...dan.audience, other: "x".repeat(501) } })).toEqual({ key: "audience", reason: "too_long" });
+    expect(aboutProblem(dan, { ...dan, belief: "x".repeat(501) })).toEqual({ key: "belief", reason: "too_long" });
+    expect(aboutProblem(dan, dan)).toBeNull();
+  });
+
+  it("checks a first profile's audience, which is stored as written", () => {
+    expect(aboutProblem(null, dan)).toBeNull();
+    expect(aboutProblem(null, { ...dan, audience: { picks: [], other: "", needs: "" } })).toEqual({ key: "audience", reason: "no_pick" });
+    expect(aboutProblem(null, { ...dan, audience: { ...dan.audience, needs: "x".repeat(501) } })).toEqual({ key: "needs", reason: "too_long" });
+  });
+});
+
+describe("firstProfileBody", () => {
+  it("is a body the profile API takes, with About's audience and the Goal step's picks", () => {
+    const persona = {
+      display_name: "Dan", detected_language: "en", profession: "Software engineer", current_work: dan.work, expertise: [],
+      goals: [], audience: "", stories: [], opinions: [], interests: [], communication_style: "", speaking_improvements: [],
+    };
+    const text = composeProfileText(["personal_brand", "pitch"], dan);
+    const body = firstProfileBody(["personal_brand", "pitch"], dan, text, persona);
+    expect(body.about).toEqual({ audience: dan.audience, goal: { picks: ["personal_brand", "pitch"], other: "" } });
+    expect(personaCreateSchema.safeParse(body).success).toBe(true);
+  });
+});
+
 describe("parseDraft", () => {
+  const olderChoices = { days: 60, take_seconds: 120, language: "ja", focus: "Pitch my side project.", reminder_enabled: false, reminder_hour: 7 };
   const stored = {
     goals: ["create_content", "personal_brand", "nonsense"],
     about: dan,
-    choices: { days: 60, take_seconds: 120, language: "ja", focus: "Pitch my side project.", reminder_enabled: false, reminder_hour: 7 },
+    choices: { ...olderChoices, speaking_style: ["friendly", "storytelling"], speaking_style_other: "Like a podcast host" },
     request_id: "6f9c0c3e-8f5a-4c3b-9a7e-2d1f4b6a8c90",
   };
 
   it("keeps a well-formed draft, goals in screen order", () => {
     expect(parseDraft(stored)).toEqual({ ...stored, goals: ["personal_brand", "create_content"] });
+  });
+
+  it("reads choices kept before the speaking style as having none, and keeps the rest", () => {
+    expect(parseDraft({ ...stored, choices: olderChoices }).choices).toEqual({ ...olderChoices, speaking_style: [], speaking_style_other: "" });
+  });
+
+  it("keeps the speaking styles it knows once each, in the order shown, and Other up to its limit", () => {
+    const choices = { ...stored.choices, speaking_style: ["storytelling", "loud", "friendly", "storytelling"], speaking_style_other: "x".repeat(600) };
+    expect(parseDraft({ ...stored, choices }).choices).toEqual({ ...stored.choices, speaking_style: ["friendly", "storytelling"], speaking_style_other: "x".repeat(500) });
+  });
+
+  it("reads a speaking style of the wrong type as none, and keeps the other choices", () => {
+    expect(parseDraft({ ...stored, choices: { ...stored.choices, speaking_style: "friendly", speaking_style_other: 7 } }).choices)
+      .toEqual({ ...olderChoices, speaking_style: [], speaking_style_other: "" });
+  });
+
+  it("keeps the audiences it knows once each, in the order shown", () => {
+    const audience = { picks: ["customers", "fans", "social_media", "customers"], other: "Parents", needs: "" };
+    expect(parseDraft({ ...stored, about: { ...dan, audience } }).about?.audience).toEqual({
+      picks: ["social_media", "customers"], other: "Parents", needs: "",
+    });
+  });
+
+  it("reads About from a draft kept before the audience picks: its audience text is what they need, with no pick", () => {
+    const older = { name: "Dan", work: dan.work, audience: "Developers who build in public.", story: "The demo broke.", opinion: "Ship small." };
+    expect(parseDraft({ ...stored, about: older }).about).toEqual({
+      name: "Dan",
+      work: dan.work,
+      audience: { picks: [], other: "", needs: "Developers who build in public." },
+      story: "The demo broke.",
+      belief: "Ship small.",
+    });
   });
 
   it("drops what is malformed instead of trusting it", () => {
@@ -135,6 +221,9 @@ describe("parseDraft", () => {
     expect(parseDraft([stored])).toEqual(EMPTY_DRAFT);
     expect(parseDraft({ ...stored, goals: "personal_brand" }).goals).toEqual([]);
     expect(parseDraft({ ...stored, about: { name: "Dan" } }).about).toBeNull();
+    expect(parseDraft({ ...stored, about: { ...dan, audience: 7 } }).about).toBeNull();
+    expect(parseDraft({ ...stored, about: { ...dan, audience: { picks: "customers", other: "", needs: "" } } }).about).toBeNull();
+    expect(parseDraft({ ...stored, about: { ...dan, audience: { picks: [], other: "" } } }).about).toBeNull();
     expect(parseDraft({ ...stored, choices: { ...stored.choices, days: 45 } }).choices).toBeNull();
     expect(parseDraft({ ...stored, choices: { ...stored.choices, language: "xx" } }).choices).toBeNull();
     expect(parseDraft({ ...stored, choices: { ...stored.choices, reminder_hour: 24 } }).choices).toBeNull();
@@ -153,9 +242,14 @@ describe("missingStep", () => {
 
   it("asks a first journey for the About answers unless a profile is stored", () => {
     expect(missingStep("first", { ...ready, about: null }, false)).toBe("about");
-    expect(missingStep("first", { ...ready, about: { ...dan, audience: "" } }, false)).toBe("about");
+    expect(missingStep("first", { ...ready, about: { ...dan, audience: { picks: [], other: "", needs: "Developers" } } }, false)).toBe("about");
     expect(missingStep("first", { ...ready, about: null }, true)).toBeNull();
     expect(missingStep("new", { ...ready, about: null }, false)).toBeNull();
+  });
+
+  it("asks again for About answers the draft carries incomplete, which the device check would save", () => {
+    expect(missingStep("first", { ...ready, about: { ...dan, name: " " } }, true)).toBe("about");
+    expect(missingStep("first", ready, true)).toBeNull();
   });
 
   it("asks for the setup choices last", () => {
@@ -172,6 +266,7 @@ describe("journeyRequestBody", () => {
     const body = journeyRequestBody(draft, choices, "Asia/Ho_Chi_Minh");
     expect(body).toEqual({
       goals: ["personal_brand"], days: 30, take_seconds: 90, language: "en", focus: "Explaining code on camera.",
+      speaking_style: [], speaking_style_other: "",
       reminder_enabled: true, reminder_hour: 20, timezone: "Asia/Ho_Chi_Minh", request_id: "6f9c0c3e-8f5a-4c3b-9a7e-2d1f4b6a8c90",
     });
     expect(journeyCreateSchema.safeParse(body).success).toBe(true);
@@ -179,9 +274,21 @@ describe("journeyRequestBody", () => {
     expect("timezone" in journeyRequestBody(draft, choices, null)).toBe(false);
   });
 
-  it("starts from 30 days, 90 seconds and English, with the account's reminder", () => {
+  it("sends the speaking styles once each, in the order shown, and Other trimmed", () => {
+    const draft: JourneyDraft = { goals: ["teach"], about: null, choices: null, request_id: null };
+    const choices = {
+      ...defaultChoices({ enabled: true, hour: 20 }),
+      speaking_style: ["storytelling" as const, "calm" as const, "storytelling" as const],
+      speaking_style_other: "  Like a podcast host  ",
+    };
+    const body = journeyRequestBody(draft, choices, null);
+    expect([body.speaking_style, body.speaking_style_other]).toEqual([["calm", "storytelling"], "Like a podcast host"]);
+    expect(journeyCreateSchema.parse(body)).toMatchObject({ speaking_style: ["calm", "storytelling"], speaking_style_other: "Like a podcast host" });
+  });
+
+  it("starts from 30 days, 90 seconds, English and no speaking style, with the account's reminder", () => {
     expect(defaultChoices({ enabled: false, hour: 7 })).toEqual({
-      days: 30, take_seconds: 90, language: "en", focus: "", reminder_enabled: false, reminder_hour: 7,
+      days: 30, take_seconds: 90, language: "en", focus: "", speaking_style: [], speaking_style_other: "", reminder_enabled: false, reminder_hour: 7,
     });
     expect(defaultChoices({ enabled: true, hour: 31 }).reminder_hour).toBe(20);
   });

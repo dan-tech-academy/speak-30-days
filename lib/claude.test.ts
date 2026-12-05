@@ -7,9 +7,12 @@ vi.mock("@anthropic-ai/sdk", () => ({ default: class { beta = { messages: { stre
 import {
   feedbackSpec, generateScript, journeySpec, personaSpec, reviewScript, reviewScriptSpec, reviseScriptSpec, scriptSpec, type ScriptEditInput,
 } from "./claude";
-import { SCRIPT_REVIEW_SYSTEM, SCRIPT_REVISE_SYSTEM } from "./prompts";
+import { DAY_SCRIPT_SYSTEM, JOURNEY_OUTLINE_SYSTEM, SCRIPT_REVIEW_SYSTEM, SCRIPT_REVISE_SYSTEM } from "./prompts";
 import { scriptLengthHint } from "./speaking-rate";
 import type { SpeechMetrics, Word } from "./speech-metrics";
+
+/** A journey without a speaking style, as every journey set up before the style has. */
+const noStyle = { speaking_style: [], speaking_style_other: "" };
 
 const metrics: SpeechMetrics = {
   duration_ms: 0,
@@ -102,6 +105,7 @@ describe("journey wire schema", () => {
     const spec = journeySpec({ display_name: "Dan" }, {
       goals: ["personal_brand", "speak_up_in_meetings"],
       focus: "Explaining code on camera without sounding like a tutorial.",
+      ...noStyle,
       language: "en",
       days: 60,
       take_seconds: 120,
@@ -117,7 +121,7 @@ describe("journey wire schema", () => {
   });
 
   it("checks the outline against the journey's length", () => {
-    const spec = journeySpec({}, { goals: [], focus: "", language: "en", days: 30, take_seconds: 90 });
+    const spec = journeySpec({}, { goals: [], focus: "", ...noStyle, language: "en", days: 30, take_seconds: 90 });
     const outline = {
       name: "Explain code on camera",
       weeks: [{ title: "Introduce yourself" }, { title: "Tell a story" }, { title: "Take a stand" }, { title: "Persuade and look back" }],
@@ -126,14 +130,24 @@ describe("journey wire schema", () => {
     expect(spec.schema.safeParse(outline).success).toBe(true);
     expect(spec.schema.safeParse({ ...outline, weeks: outline.weeks.slice(0, 3) }).success).toBe(false);
     expect(spec.user).toContain("Goals: none");
-    expect(spec.user).toContain("Focus: none");
+    expect(spec.user).toContain("Focus: none\nSpeaking style: none\nOutput language: en");
+  });
+
+  it("gives the speaking style beside the focus: the English words of the picks in the order shown, then Other", () => {
+    const spec = journeySpec({}, {
+      goals: ["pitch"], focus: "Short pitches.", speaking_style: ["storytelling", "friendly"], speaking_style_other: "Like a late-night host",
+      language: "vi", days: 30, take_seconds: 90,
+    });
+    expect(spec.user).toContain("Focus: Short pitches.\nSpeaking style: Friendly, Storytelling, Like a late-night host\nOutput language: vi");
+    const otherOnly = journeySpec({}, { goals: [], focus: "", speaking_style: [], speaking_style_other: " Calm ", language: "en", days: 30, take_seconds: 90 });
+    expect(otherOnly.user).toContain("Focus: none\nSpeaking style: Calm\nOutput language: en");
   });
 });
 
 const editInput: ScriptEditInput = {
   persona: { display_name: "Dan" },
   language: "vi",
-  journey: { name: "Explain code on camera", focus: "", take_seconds: 120 },
+  journey: { name: "Explain code on camera", focus: "", ...noStyle, take_seconds: 120 },
   day: { day_number: 9, week_title: "Tell a story", title: "The demo that broke", goal: "Build the tension in the first 15 seconds." },
   script: "Hai năm trước, bản demo của tôi hỏng trước bốn mươi lập trình viên.",
 };
@@ -152,7 +166,7 @@ describe("wire schemas the API accepts", () => {
   it("keeps every spec's limits out of its JSON schema", () => {
     const specs = [
       personaSpec("I build developer tools."),
-      journeySpec({}, { goals: [], focus: "", language: "en", days: 30, take_seconds: 90 }),
+      journeySpec({}, { goals: [], focus: "", ...noStyle, language: "en", days: 30, take_seconds: 90 }),
       scriptSpec({}, "en", editInput.journey, editInput.day, []),
       feedbackSpec({ day: editInput.day, takeSeconds: 90, script: "s", transcript: "s", words: [], metrics }),
       reviewScriptSpec(editInput),
@@ -163,11 +177,17 @@ describe("wire schemas the API accepts", () => {
 });
 
 describe("a day's script", () => {
-  const journey = { name: "Explain code on camera", focus: "", take_seconds: 90 };
+  const journey = { name: "Explain code on camera", focus: "", ...noStyle, take_seconds: 90 };
   // The target for 90 seconds of English is around 210 words.
   const sentences = (count: number) => Array.from({ length: count }, () => "I hit run on it.").join(" ");
   const fitting = [sentences(10), sentences(20), sentences(12)];
   const spec = scriptSpec({}, "en", journey, editInput.day, []);
+
+  it("is written from the journey's speaking style, beside its focus, or none", () => {
+    expect(spec.user).toContain("Focus: none\nSpeaking style: none\nTake length: 90 seconds");
+    const styled = scriptSpec({}, "en", { ...journey, speaking_style: ["direct", "calm"], speaking_style_other: "" }, editInput.day, []);
+    expect(styled.user).toContain("Focus: none\nSpeaking style: Calm and clear, Direct and concise\nTake length: 90 seconds");
+  });
 
   it("comes as paragraphs and is kept as one text, a blank line between two", () => {
     expect(spec.input_schema).toMatchObject({ properties: { paragraphs: { type: "array", items: { type: "string" } } }, required: ["paragraphs"] });
@@ -241,7 +261,7 @@ describe("script review and edit specs", () => {
     expect(spec.user).toContain(`<current_script>\n${editInput.script}\n</current_script>`);
     const properties = (spec.input_schema as { properties: Record<string, { description?: string }> }).properties;
     expect(properties.suggestions.description).toBe("0 to 3 items, most useful first; none when the script is ready to record");
-    expect(journeySpec({}, { goals: [], focus: "", language: "en", days: 30, take_seconds: 90 }).max_tokens).toBeUndefined();
+    expect(journeySpec({}, { goals: [], focus: "", ...noStyle, language: "en", days: 30, take_seconds: 90 }).max_tokens).toBeUndefined();
   });
 
   it("edits with its own prompt, the request last", () => {
@@ -249,6 +269,41 @@ describe("script review and edit specs", () => {
     expect([spec.name, spec.system, spec.max_tokens]).toEqual(["revise_script", SCRIPT_REVISE_SYSTEM, 16000]);
     expect(spec.user).toContain(`Target length: ${scriptLengthHint("vi", 120)}`);
     expect(spec.user.endsWith("</current_script>\n\n<request>\nSound more like me\n</request>")).toBe(true);
+  });
+
+  it("reviews and edits in the journey's speaking style, beside its focus, or none", () => {
+    const styled: ScriptEditInput = {
+      ...editInput,
+      journey: { ...editInput.journey, speaking_style: ["humorous", "inspiring"], speaking_style_other: "Like a podcast host" },
+    };
+    const line = "Focus: none\nSpeaking style: Inspiring, Humorous, Like a podcast host\nTake length: 120 seconds";
+    expect(reviewScriptSpec(styled).user).toContain(line);
+    expect(reviseScriptSpec(styled, "Shorter").user).toContain(line);
+    expect(reviewScriptSpec(editInput).user).toContain("Focus: none\nSpeaking style: none\nTake length: 120 seconds");
+    expect(reviseScriptSpec(editInput, "Shorter").user).toContain("Focus: none\nSpeaking style: none\nTake length: 120 seconds");
+  });
+
+  it("keeps the speaking style on one line, whatever line breaks its Other holds", () => {
+    const spec = reviseScriptSpec({ ...editInput, journey: { ...editInput.journey, speaking_style_other: "Warm,\nlike a podcast\r\n\r\n host " } }, "Shorter");
+    expect(spec.user).toContain("Speaking style: Warm, like a podcast host\nTake length: 120 seconds");
+  });
+});
+
+describe("the speaking style in the system prompts", () => {
+  it("asks for the journey's speaking style when one is given, otherwise the persona's communication style", () => {
+    for (const system of [JOURNEY_OUTLINE_SYSTEM, DAY_SCRIPT_SYSTEM, SCRIPT_REVIEW_SYSTEM, SCRIPT_REVISE_SYSTEM]) {
+      expect(system).toMatch(/speaking style when one is given, otherwise (in )?the persona's communication style/);
+    }
+    for (const system of [JOURNEY_OUTLINE_SYSTEM, SCRIPT_REVIEW_SYSTEM, SCRIPT_REVISE_SYSTEM]) {
+      expect(system).toMatch(/^Input: .*speaking style( they picked)? \(may be none\)/m);
+    }
+    expect(DAY_SCRIPT_SYSTEM).not.toContain("Match the persona's communication style");
+  });
+
+  it("keeps the journey's speaking style for \"Sound more like me\", in the person's own words and phrasing", () => {
+    expect(SCRIPT_REVISE_SYSTEM).toContain(
+      "\"Sound more like me\": closer to the persona's own words, phrasing and audience, in the journey's speaking style when one is given, otherwise in the persona's communication style.",
+    );
   });
 
   it("refuses a proposal over the script limit and a review with a fourth suggestion", () => {

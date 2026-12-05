@@ -7,12 +7,20 @@ vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => undefined })
 vi.mock("next/navigation", () => ({ redirect: () => { throw new Error("redirect"); } }));
 vi.mock("@/lib/claude", () => claude);
 
+import type { ScriptEditInput } from "@/lib/claude";
+import { updatePersona } from "@/lib/persona-update";
 import { SqliteD1 } from "@/lib/testing/sqlite-d1";
 import { POST } from "./route";
 
 const JOURNEY = "dev-dan-explain";
 const REVIEW = { summary: "Your opening lands; the middle runs long.", suggestions: ["Cut the sentence about the conference schedule."] };
 let db: SqliteD1;
+
+/** What the review call sends Claude for this input, written by the real spec while the call itself is mocked. */
+async function reviewText(input: ScriptEditInput): Promise<string> {
+  const { reviewScriptSpec } = await vi.importActual<typeof import("@/lib/claude")>("@/lib/claude");
+  return reviewScriptSpec(input).user;
+}
 
 function review(body: unknown, { session = "dev-session-dan", journey = JOURNEY, dayNumber = 9 } = {}) {
   const request = new Request(`http://localhost/api/journeys/${journey}/days/${dayNumber}/script/review`, {
@@ -45,10 +53,42 @@ describe("reviewing a saved script", () => {
     expect(claude.reviewScript).toHaveBeenCalledWith(expect.objectContaining({
       script: script(),
       language: "en",
-      journey: { name: "Explain code on camera", focus: expect.any(String), take_seconds: 90 },
+      journey: { name: "Explain code on camera", focus: expect.any(String), speaking_style: [], speaking_style_other: "", take_seconds: 90 },
       day: expect.objectContaining({ day_number: 9, title: "The demo that broke in front of 40 developers" }),
       persona: expect.objectContaining({ display_name: "Dan" }),
     }), "dev-dan");
+  });
+
+  it("reviews in the journey's speaking style, a line of its input beside the focus", async () => {
+    db.sqlite.prepare("UPDATE plans SET speaking_style = ?, speaking_style_other = ? WHERE id = ?").run('["direct","calm"]', "Like a podcast host", JOURNEY);
+    expect((await review({ base: script() })).status).toBe(200);
+    const [input] = claude.reviewScript.mock.calls[0] as [ScriptEditInput];
+    expect(input.journey).toMatchObject({ speaking_style: ["calm", "direct"], speaking_style_other: "Like a podcast host" });
+    expect(await reviewText(input)).toContain(
+      "Focus: Explaining code on camera without sounding like a tutorial.\nSpeaking style: Calm and clear, Direct and concise, Like a podcast host\nTake length: 90 seconds",
+    );
+  });
+
+  it("reviews a journey set up before the speaking style, or one whose style does not read, as having none", async () => {
+    expect((await review({ base: script() })).status).toBe(200);
+    db.sqlite.prepare("UPDATE plans SET speaking_style = 'calm' WHERE id = ?").run(JOURNEY);
+    expect((await review({ base: script() })).status).toBe(200);
+    expect(claude.reviewScript).toHaveBeenCalledTimes(2);
+    for (const [input] of claude.reviewScript.mock.calls as Array<[ScriptEditInput]>) {
+      expect(input.journey).toMatchObject({ speaking_style: [], speaking_style_other: "" });
+      expect(await reviewText(input)).toContain("\nSpeaking style: none\n");
+    }
+  });
+
+  it("gives the AI the speaker profile without the picks, whose words its audience and goals carry", async () => {
+    await updatePersona(db.binding(), "dev-dan", {
+      audience: { picks: ["social_media"], other: "", needs: "Short videos." },
+      goal: { picks: ["teach"], other: "Tech videos" },
+    }, 1);
+    expect((await review({ base: script() })).status).toBe(200);
+    const [{ persona }] = claude.reviewScript.mock.calls[0] as [{ persona: Record<string, unknown> }];
+    expect(persona).toMatchObject({ display_name: "Dan", audience: "Social media viewers. Short videos.", goals: ["Teach and train", "Tech videos"] });
+    for (const key of ["audience_picks", "audience_other", "audience_needs", "goal_picks", "goal_other"]) expect(persona).not.toHaveProperty(key);
   });
 
   it("passes on a review with no suggestions, for a script that is ready", async () => {
