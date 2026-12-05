@@ -99,7 +99,7 @@ A required field the person empties keeps today's line: "Work is empty. Fill it 
 | 2 | [Profile data and API](./phase-02-profile-data-and-api.md) | Done (`68c3c8e`) | PR 1 |
 | 3 | [Profile screens: Me, its dialog, About and Goal](./phase-03-profile-screens.md) | Done (`20633d5`, `babd075`, `0c33b32`) | PR 1 |
 | 4 | [Speaking style per journey](./phase-04-speaking-style-per-journey.md) | Done (`7ada543`, `4ea620c`) | PR 1 |
-| 5 | [Verify and release the profile](./phase-05-verify-release-profile.md) | In progress ([#13](https://github.com/dan-tech-academy/speak-30-days/pull/13) open, waiting for the go-ahead) | PR 1 |
+| 5 | [Verify and release the profile](./phase-05-verify-release-profile.md) | In progress ([#13](https://github.com/dan-tech-academy/speak-30-days/pull/13), go-ahead given, bookmark taken before the merge) | PR 1 |
 | 6 | [Language foundation and the setting on Me](./phase-06-language-foundation.md) | Pending | PR 2 |
 | 7 | [Vietnamese for every screen](./phase-07-vietnamese-for-every-screen.md) | Pending | PR 2 |
 | 8 | [Mail and AI in the person's language](./phase-08-mail-and-ai-language.md) | Pending | PR 2 |

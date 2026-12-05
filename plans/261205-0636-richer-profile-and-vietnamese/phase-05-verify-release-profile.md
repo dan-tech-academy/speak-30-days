@@ -38,7 +38,7 @@ PR 1 (profile, picks, speaking style) is tested, reviewed, documented and merged
 - [x] Review findings fixed
 - [x] README updated
 - [x] PR opened
-- [ ] Owner's go-ahead, bookmark recorded
+- [x] Owner's go-ahead, bookmark recorded
 - [ ] Merged and checked live
 
 ## Verification
@@ -52,7 +52,10 @@ PR 1 (profile, picks, speaking style) is tested, reviewed, documented and merged
 
 ## Outcome
 
-In progress on 2026-12-06: PR [#13](https://github.com/dan-tech-academy/speak-30-days/pull/13) is open from `feat/richer-speaker-profile` and waits for the owner's go-ahead. Before the merge, record a D1 Time Travel bookmark of the production database and note it here.
+PR [#13](https://github.com/dan-tech-academy/speak-30-days/pull/13) from `feat/richer-speaker-profile`. The owner gave the go-ahead on 2026-12-06 ("Ghi bookmark rồi merge").
+
+- D1 Time Travel bookmark `00000440-00000000-00005138-78e726b6d319091bd8985c41b3e2322b` (2026-12-05 16:13:41 UTC), taken right before the merge. Restore it only if the migration step fails before the deploy step, never after the new code has served traffic.
+- Rollback, code only: `npx wrangler rollback 529649f4-9605-485d-b4a6-4eb4db5b67a0 --name speak-30-days`, the version live before this release. The reminder worker is unchanged by this branch.
 
 - Checks (`plans/reports/tester-261206-pr1-checks.md`): `npx vitest run` gives 849 passed, 3 skipped and 0 failed; `npx tsc --noEmit` is clean; `npm run build` succeeds. `npx cf workers types` was not run, because the branch changes no binding (`cloudflare.config.ts` is as on `main`). The repository runs no checks on pull requests: `deploy.yml` runs the tests on the push to `main`.
 - Walk-through: every state in step 2 at 390×844, 390×664 and 1440×900. A first journey from `dev-session-empty`, with the AI's normalization faked in the page, stores the profile once, and a reload of the device check sends no PATCH. The phone sheet with the iOS keyboard was not checked (phase 3).
