@@ -1,8 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { advanceCursor, tokenizeSpoken } from "@/lib/script-align";
-import { isCharacterRate } from "@/lib/speech-metrics";
+import { followResults } from "@/lib/script-align";
 
 type SpeechRecognitionAlternativeLike = { transcript: string };
 type SpeechRecognitionResultLike = {
@@ -219,7 +218,6 @@ export function useVoiceFollow({ active, audioContext, language, seedCursor, scr
           recognition.interimResults = true;
           recognition.maxAlternatives = 1;
           recognition.lang = locale;
-          let finalTranscript = "";
           let restartTimes: number[] = [];
 
           const switchToFallback = () => {
@@ -252,21 +250,7 @@ export function useVoiceFollow({ active, audioContext, language, seedCursor, scr
           };
           recognition.onresult = (event) => {
             if (!recordingRef.current || !shouldRecognizeRef.current) return;
-            finalTranscript = "";
-            let interimTranscript = "";
-            for (let index = 0; index < event.results.length; index += 1) {
-              const result = event.results[index];
-              const transcript = result[0]?.transcript ?? "";
-              if (result.isFinal) finalTranscript += `${transcript} `;
-              else interimTranscript += `${transcript} `;
-            }
-            const finalSpoken = tokenizeSpoken(finalTranscript, language);
-            let nextCursor = advanceCursor(scriptNorms, cursorRef.current, finalSpoken, language);
-            if (interimTranscript.trim()) {
-              const combinedSpoken = tokenizeSpoken(`${finalTranscript} ${interimTranscript}`, language);
-              const interimWindow = isCharacterRate(language) ? 16 : 8;
-              nextCursor = advanceCursor(scriptNorms, nextCursor, combinedSpoken, language, interimWindow);
-            }
+            const nextCursor = followResults(scriptNorms, cursorRef.current, event.results, language);
             cursorRef.current = nextCursor;
             setCursor(nextCursor);
             lastResultAtRef.current = performance.now();
