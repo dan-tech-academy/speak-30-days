@@ -90,7 +90,7 @@ function listText(value: unknown): string {
 }
 
 /** The keys of `known` that `value` holds, once each and in the order of `known`; anything but an array holds none. */
-function knownKeys<K extends string>(known: readonly K[], value: unknown): K[] {
+export function knownKeys<K extends string>(known: readonly K[], value: unknown): K[] {
   return Array.isArray(value) ? known.filter((key) => value.includes(key)) : [];
 }
 
@@ -145,7 +145,7 @@ export function readProfile(stored: unknown, journeyGoals: readonly unknown[] = 
 /** The words of the audiences picked, in the order they are shown, then Other. */
 export function audienceWords(audience: Pick<AudienceAnswer, "picks" | "other">): string[] {
   const other = audience.other.trim();
-  return [...AUDIENCE_KEYS.filter((key) => audience.picks.includes(key)).map((key) => AUDIENCES[key]), ...(other ? [other] : [])];
+  return [...knownKeys(AUDIENCE_KEYS, audience.picks).map((key) => AUDIENCES[key]), ...(other ? [other] : [])];
 }
 
 /**
@@ -165,7 +165,7 @@ export function derivedAudience(audience: AudienceAnswer): string {
 /** The profile's `goals`, which the AI reads: the words of the goals picked, in the order they are shown, then Other. */
 export function derivedGoals(goal: GoalAnswer): string[] {
   const other = goal.other.trim();
-  return [...JOURNEY_GOAL_KEYS.filter((key) => goal.picks.includes(key)).map((key) => JOURNEY_GOALS[key]), ...(other ? [other] : [])];
+  return [...knownKeys(JOURNEY_GOAL_KEYS, goal.picks).map((key) => JOURNEY_GOALS[key]), ...(other ? [other] : [])];
 }
 
 /** The keys that hold the picks and their texts. The AI reads them through `audience` and `goals`, in English. */

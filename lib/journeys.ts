@@ -736,8 +736,6 @@ export async function loadShareCard(user: AppUser, planId: string): Promise<Shar
 // ---------------------------------------------------------------- Me
 
 export type MeView = {
-  /** "Dan"; its first letter is the avatar. */
-  name: string | null;
   email: string;
   timezone: string;
   /** The speaker profile, as `loadSpeakerProfile` reads it; null before onboarding. */
@@ -790,7 +788,6 @@ export async function loadMe(user: AppUser): Promise<MeView> {
   const profile = await loadSpeakerProfile(user.id);
   const at = now().getTime();
   return {
-    name: profile?.name || null,
     email: user.email,
     timezone: user.timezone,
     profile,

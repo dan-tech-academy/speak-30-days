@@ -1,5 +1,5 @@
 import { JOURNEY_GOAL_KEYS } from "./journey-rules";
-import { AUDIENCE_KEYS, derivedAudience, derivedGoals, profileLines, type ProfileUpdate } from "./profile-rules";
+import { AUDIENCE_KEYS, derivedAudience, derivedGoals, knownKeys, profileLines, type ProfileUpdate } from "./profile-rules";
 
 /** A value of the stored speaker profile (personas.profile_json) that a save writes. */
 type StoredValue = string | string[];
@@ -20,13 +20,13 @@ export function profileKeys(update: ProfileUpdate): Record<string, StoredValue> 
     keys.current_work = update.profession;
   }
   if (audience) {
-    keys.audience_picks = AUDIENCE_KEYS.filter((key) => audience.picks.includes(key));
+    keys.audience_picks = knownKeys(AUDIENCE_KEYS, audience.picks);
     keys.audience_other = audience.other;
     keys.audience_needs = audience.needs;
     keys.audience = derivedAudience(audience);
   }
   if (goal) {
-    keys.goal_picks = JOURNEY_GOAL_KEYS.filter((key) => goal.picks.includes(key));
+    keys.goal_picks = knownKeys(JOURNEY_GOAL_KEYS, goal.picks);
     keys.goal_other = goal.other;
     keys.goals = derivedGoals(goal);
   }

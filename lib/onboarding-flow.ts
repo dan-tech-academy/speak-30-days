@@ -9,7 +9,7 @@ import {
 } from "./journey-rules";
 import { MAX_PERSONA_CHARS, MIN_PERSONA_CHARS } from "./persona";
 import {
-  AUDIENCE_KEYS, EMPTY_PROFILE, audienceWords, profileChanges, profileProblems,
+  AUDIENCE_KEYS, EMPTY_PROFILE, audienceWords, knownKeys, profileChanges, profileProblems,
   type AudienceAnswer, type ProfilePart, type ProfileRefusal, type ProfileUpdate, type SpeakerProfile,
 } from "./profile-rules";
 
@@ -279,8 +279,7 @@ function asRecord(value: unknown): Record<string, unknown> | null {
 function draftAudience(value: unknown): AudienceAnswer | null {
   const record = asRecord(value);
   if (!record || !Array.isArray(record.picks) || typeof record.other !== "string" || typeof record.needs !== "string") return null;
-  const picks: unknown[] = record.picks;
-  return { picks: AUDIENCE_KEYS.filter((key) => picks.includes(key)), other: record.other, needs: record.needs };
+  return { picks: knownKeys(AUDIENCE_KEYS, record.picks), other: record.other, needs: record.needs };
 }
 
 /**

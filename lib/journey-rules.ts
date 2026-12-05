@@ -69,7 +69,7 @@ export function speakingStyleOther(text: string): string {
 /** The words of a journey's speaking style, which the AI reads: the styles picked, in the order they are shown, then Other. */
 export function speakingStyleWords(picks: readonly SpeakingStyle[], other: string): string[] {
   const own = speakingStyleOther(other);
-  return [...SPEAKING_STYLE_KEYS.filter((key) => picks.includes(key)).map((key) => SPEAKING_STYLES[key]), ...(own ? [own] : [])];
+  return [...speakingStylePicks(picks).map((key) => SPEAKING_STYLES[key]), ...(own ? [own] : [])];
 }
 
 const WEEK_LENGTH = 7;

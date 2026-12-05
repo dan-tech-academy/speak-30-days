@@ -28,7 +28,6 @@ const PROFILE: MeProfile = {
 // Dan's account as the seed stores it, with the profile above: Pro by card until Dec 29, 2026, 312 MB stored
 // with no limit, reminder at 8 PM.
 const DAN: MeView = {
-  name: "Dan",
   email: "dan@example.com",
   timezone: "Asia/Ho_Chi_Minh",
   profile: PROFILE,
@@ -62,11 +61,11 @@ describe("meScreenView", () => {
   });
 
   it("leaves the profile empty before one exists", () => {
-    expect(meScreenView({ ...DAN, name: null, profile: null }).profile).toEqual({
+    expect(meScreenView({ ...DAN, profile: null }).profile).toEqual({
       name: "", work: "", audience: { picks: [], other: "", needs: "" }, goal: { picks: [], other: "" }, story: "", belief: "", improve: "",
     });
-    expect(meScreenView({ ...DAN, name: null, profile: null }).profile).toEqual(EMPTY_PROFILE);
-    expect(meScreenView({ ...DAN, name: null, profile: null }).profileMissing).toBe(true);
+    expect(meScreenView({ ...DAN, profile: null }).profile).toEqual(EMPTY_PROFILE);
+    expect(meScreenView({ ...DAN, profile: null }).profileMissing).toBe(true);
     expect(meScreenView(DAN).profileMissing).toBe(false);
   });
 

@@ -161,10 +161,7 @@ export function MeProfileDialog({
   /** Edits the profile and takes away the line at the place edited; the next Save checks it again. */
   function edit(place: Place, change: (current: MeProfile) => MeProfile) {
     setValues(change);
-    setProblems((current) => {
-      const rest = current.filter((problem) => placeOf(problem.field) !== place);
-      return rest.length === current.length ? current : rest;
-    });
+    setProblems((current) => current.filter((problem) => placeOf(problem.field) !== place));
   }
 
   const problemAt = (place: Place) => problems.find((problem) => placeOf(problem.field) === place);

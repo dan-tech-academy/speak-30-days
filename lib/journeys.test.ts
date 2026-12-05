@@ -342,7 +342,7 @@ describe("The speaker profile", () => {
 
   it("loads profile@example.com with the MeProfile board's sample", async () => {
     const me = await loadMe(users.profile);
-    expect([me.name, me.email, me.membership.is_pro]).toEqual(["Dan", "profile@example.com", true]);
+    expect([me.email, me.membership.is_pro]).toEqual(["profile@example.com", true]);
     expect(me.profile).toEqual({
       name: "Dan",
       work: "Software engineer for 8 years, building a reading app for kids.",
@@ -370,7 +370,7 @@ describe("The speaker profile", () => {
 describe("Me and Pro", () => {
   it("shows the profile, reminder, membership and storage of Me", async () => {
     const me = await loadMe(users.dan);
-    expect([me.name, me.email]).toEqual(["Dan", "dan@example.com"]);
+    expect(me.email).toBe("dan@example.com");
     expect(me.profile).toEqual(await loadSpeakerProfile(users.dan.id));
     expect(me.reminder).toEqual({ enabled: true, hour: 20 });
     expect(me.membership).toMatchObject({ is_pro: true, source: "polar", polar_customer: true });
