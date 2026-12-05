@@ -1,4 +1,4 @@
-import { inReminderWindow, localHour, reminderDecision, type ReminderJourney } from "./reminders";
+import { inReminderWindow, localHour, reminderDecision, reminderStopped, type ReminderJourney } from "./reminders";
 import { buildReminderEmail } from "./reminder-email";
 import { mailAddress } from "./mail-address";
 import { dateInTimezone } from "./progress";
@@ -44,7 +44,7 @@ export async function runReminders(env: ReminderRunnerEnv, now: Date) {
      ORDER BY u.id`,
   ).all<ReminderUser>();
   const counts = { considered: 0, sent: 0, failed: 0 };
-  const dueUsers: ReminderUser[] = [];
+  const inWindow: ReminderUser[] = [];
 
   for (const user of users.results) {
     counts.considered += 1;
@@ -59,9 +59,14 @@ export async function runReminders(env: ReminderRunnerEnv, now: Date) {
     }
     if (!inReminderWindow(hour, user.reminder_hour)) continue;
     if (user.reminder_last_sent_date === dateInTimezone(now, user.timezone)) continue;
-    dueUsers.push(user);
+    inWindow.push(user);
   }
 
+  const quietSince = await loadQuietSince(env.DB, inWindow.map((user) => user.id));
+  const dueUsers = inWindow.filter((user) => {
+    const since = quietSince.get(user.id);
+    return since !== undefined && !reminderStopped(since, dateInTimezone(now, user.timezone));
+  });
   const journeysByUser = await loadRunningJourneys(env.DB, dueUsers.map((user) => user.id));
 
   dueUsers.sort((a, b) => (a.reminder_last_sent_date ?? "").localeCompare(b.reminder_last_sent_date ?? ""));
@@ -145,6 +150,21 @@ export async function runReminders(env: ReminderRunnerEnv, now: Date) {
 
   console.log("[reminders]", counts);
   return counts;
+}
+
+/** The first date of each person's days in a row without a recorded one, as `reminderStopped` takes it. */
+async function loadQuietSince(db: D1Database, userIds: string[]): Promise<Map<string, string>> {
+  if (userIds.length === 0) return new Map();
+  const rows = await db.prepare(
+    `SELECT u.id, MAX(
+       COALESCE(u.reminder_set_date, ''),
+       COALESCE((SELECT MAX(p.start_date) FROM plans p WHERE p.user_id = u.id AND p.status = 'active'), ''),
+       COALESCE((SELECT date(MAX(d.completed_local_date), '+1 day')
+                 FROM plans p JOIN plan_days d ON d.plan_id = p.id WHERE p.user_id = u.id), '')
+     ) AS quiet_since
+     FROM users u WHERE u.id IN (SELECT value FROM json_each(?))`,
+  ).bind(JSON.stringify(userIds)).all<{ id: string; quiet_since: string }>();
+  return new Map(rows.results.map((row) => [row.id, row.quiet_since]));
 }
 
 /** Running journeys of the given people, oldest first, with all their days, in two queries. */
