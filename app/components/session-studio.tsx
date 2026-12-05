@@ -85,8 +85,9 @@ function classes(base: string, extra?: string): string {
 
 /**
  * The part of the script the teleprompter shows: as many lines as the artboard draws (five on a phone,
- * three on a large screen), inside the prompter's padding, so a scrolled line is cut at the text's
- * edge and never runs into the padding. The recorder scrolls this block.
+ * three on a large screen) and one space between paragraphs, so a break never hides the line after the one
+ * being read. It sits inside the prompter's padding, so a scrolled line is cut at the text's edge and never
+ * runs into the padding. The recorder scrolls this block.
  */
 function PrompterWindow({ lines, lineHeight, scrollRef, children }: {
   lines: number;
@@ -96,7 +97,7 @@ function PrompterWindow({ lines, lineHeight, scrollRef, children }: {
   children: ReactNode;
 }) {
   return (
-    <div ref={scrollRef} className="m-fade-edge" style={{ position: "relative", maxHeight: `calc(${lines} * ${lineHeight})`, overflow: "hidden" }}>
+    <div ref={scrollRef} className="m-fade-edge" style={{ position: "relative", maxHeight: `calc(${lines} * ${lineHeight} + var(--paragraph-gap))`, overflow: "hidden" }}>
       {children}
     </div>
   );
