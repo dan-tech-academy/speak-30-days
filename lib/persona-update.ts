@@ -47,8 +47,12 @@ export async function updatePersona(db: D1Database, userId: string, update: Prof
   if (entries.length === 0) throw new TypeError("updatePersona needs at least one group to change");
   // The paths are the fixed keys of profileKeys; only the values are bound, each as JSON.
   const assignments = entries.map(([key]) => `'$.${key}', json(?)`).join(", ");
+  // A stored profile that is not a JSON object reads as an empty one, and a save starts from an empty one too:
+  // json_set fails on text that is not JSON, and leaves any other value as it was. CASE tries json_type only
+  // on valid JSON, where it cannot fail.
+  const base = "CASE WHEN json_valid(profile_json) = 0 THEN '{}' WHEN json_type(profile_json) = 'object' THEN profile_json ELSE '{}' END";
   const result = await db.prepare(
-    `UPDATE personas SET profile_json = json_set(profile_json, ${assignments}), updated_at = ? WHERE user_id = ?`,
+    `UPDATE personas SET profile_json = json_set(${base}, ${assignments}), updated_at = ? WHERE user_id = ?`,
   ).bind(...entries.map(([, value]) => JSON.stringify(value)), at, userId).run();
   return result.meta.changes > 0;
 }

@@ -90,6 +90,14 @@ describe("updatePersona", () => {
     expect(stored("dev-empty")).toBeNull();
   });
 
+  it("starts a stored profile that is not a JSON object again from the groups saved", async () => {
+    for (const unreadable of ["{not json", "null", "[]", "\"text\""]) {
+      db.sqlite.prepare("UPDATE personas SET profile_json = ? WHERE user_id = ?").run(unreadable, "dev-dan");
+      expect(await updatePersona(db.binding(), "dev-dan", { display_name: "Daniel" }, 1)).toBe(true);
+      expect(stored("dev-dan")?.profile).toEqual({ display_name: "Daniel" });
+    }
+  });
+
   it("refuses a call with nothing to change", async () => {
     await expect(updatePersona(db.binding(), "dev-dan", {}, 1)).rejects.toThrow(TypeError);
   });
