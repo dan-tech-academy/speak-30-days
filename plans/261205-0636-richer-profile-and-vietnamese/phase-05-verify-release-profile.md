@@ -1,7 +1,7 @@
 ---
 phase: 5
 title: "Verify and release the profile"
-status: pending
+status: in-progress
 priority: P1
 effort: "2h"
 dependencies: [2, 3, 4]
@@ -33,11 +33,12 @@ PR 1 (profile, picks, speaking style) is tested, reviewed, documented and merged
 
 ## Todo
 
-- [ ] Tests, types and build pass
-- [ ] Walk-through at both sizes
-- [ ] Review findings fixed
-- [ ] README updated
-- [ ] PR opened, owner's go-ahead, bookmark recorded
+- [x] Tests, types and build pass
+- [x] Walk-through at both sizes
+- [x] Review findings fixed
+- [x] README updated
+- [x] PR opened
+- [ ] Owner's go-ahead, bookmark recorded
 - [ ] Merged and checked live
 
 ## Verification
@@ -48,3 +49,16 @@ PR 1 (profile, picks, speaking style) is tested, reviewed, documented and merged
 ## Risks
 
 - A production profile in a shape no test covered. Signal: Me fails to load. Response: `loadMe` falls back to empty fields for any value it cannot read, and the log names the account; roll back code-only.
+
+## Outcome
+
+In progress on 2026-12-06: PR [#13](https://github.com/dan-tech-academy/speak-30-days/pull/13) is open from `feat/richer-speaker-profile` and waits for the owner's go-ahead. Before the merge, record a D1 Time Travel bookmark of the production database and note it here.
+
+- Checks (`plans/reports/tester-261206-pr1-checks.md`): `npx vitest run` gives 849 passed, 3 skipped and 0 failed; `npx tsc --noEmit` is clean; `npm run build` succeeds. `npx cf workers types` was not run, because the branch changes no binding (`cloudflare.config.ts` is as on `main`). The repository runs no checks on pull requests: `deploy.yml` runs the tests on the push to `main`.
+- Walk-through: every state in step 2 at 390×844, 390×664 and 1440×900. A first journey from `dev-session-empty`, with the AI's normalization faked in the page, stores the profile once, and a reload of the device check sends no PATCH. The phone sheet with the iOS keyboard was not checked (phase 3).
+- Code review (`plans/reports/code-reviewer-261205-2333-richer-profile-pr1.md`), each finding fixed:
+  - `23e03fb`: once the first profile is stored, the draft drops About's answers, so the device check no longer saves them as typed over the profile the AI wrote. With the answers put back in the draft, a reload sends the PATCH again, which confirms the cause.
+  - `baaca89`: a save over a stored profile that is not a JSON object starts from an empty object. Its test fails on the old SQL.
+  - `612623b`: the README's release and rollback notes cover old tabs, saves made during a rollback, and profiles after rolling forward.
+- The simplification pass (`plans/reports/code-simplifier-261205-2321-branch-simplify.md`) is `28cad3a`.
+- Known and left as is, listed in the PR: with two tabs, a field About also asks, changed on Me between About and the device check, is put back by the check's save. Already on `main`: line breaks in `focus` and a journey's name reach the person's own prompts; Cancel during a profile save closes a sheet opened meanwhile; a setup draft outlives a change of account in the tab.

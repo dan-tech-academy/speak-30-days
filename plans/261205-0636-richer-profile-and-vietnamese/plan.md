@@ -1,7 +1,7 @@
 ---
 title: "A richer speaker profile, a speaking style per journey, and the app in Vietnamese"
 description: "Me's profile takes long answers, picks for audience and goal, a story, a belief and what to improve; each journey gets a speaking style; the whole app, its mail and its AI follow an English or Vietnamese setting."
-status: pending
+status: in-progress
 priority: P1
 effort: 53h
 branch: feat/richer-speaker-profile (phases 1 to 5), then feat/vietnamese-ui (phases 6 to 9); feat/delete-account (phase 10)
@@ -96,10 +96,10 @@ A required field the person empties keeps today's line: "Work is empty. Fill it 
 | Phase | Name | Status | Ships in |
 |---|---|---|---|
 | 1 | [Boards to approve](./phase-01-boards-to-approve.md) | Done (approved at canvas version `1796456854-ca5a`) | the canvas |
-| 2 | [Profile data and API](./phase-02-profile-data-and-api.md) | Pending | PR 1 |
-| 3 | [Profile screens: Me, its dialog, About and Goal](./phase-03-profile-screens.md) | Pending | PR 1 |
-| 4 | [Speaking style per journey](./phase-04-speaking-style-per-journey.md) | Pending | PR 1 |
-| 5 | [Verify and release the profile](./phase-05-verify-release-profile.md) | Pending | PR 1 |
+| 2 | [Profile data and API](./phase-02-profile-data-and-api.md) | Done (`68c3c8e`) | PR 1 |
+| 3 | [Profile screens: Me, its dialog, About and Goal](./phase-03-profile-screens.md) | Done (`20633d5`, `babd075`, `0c33b32`) | PR 1 |
+| 4 | [Speaking style per journey](./phase-04-speaking-style-per-journey.md) | Done (`7ada543`, `4ea620c`) | PR 1 |
+| 5 | [Verify and release the profile](./phase-05-verify-release-profile.md) | In progress ([#13](https://github.com/dan-tech-academy/speak-30-days/pull/13) open, waiting for the go-ahead) | PR 1 |
 | 6 | [Language foundation and the setting on Me](./phase-06-language-foundation.md) | Pending | PR 2 |
 | 7 | [Vietnamese for every screen](./phase-07-vietnamese-for-every-screen.md) | Pending | PR 2 |
 | 8 | [Mail and AI in the person's language](./phase-08-mail-and-ai-language.md) | Pending | PR 2 |

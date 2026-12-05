@@ -1,7 +1,7 @@
 ---
 phase: 3
 title: "Profile screens: Me, its dialog, About and Goal"
-status: pending
+status: completed
 priority: P1
 effort: "8h"
 dependencies: [1, 2]
@@ -62,11 +62,12 @@ Me, its profile dialog, setup's About step and the Goal steps match the approved
 
 ## Todo
 
-- [ ] Kit copied, screen files created, replaced files deleted, grep check clean
-- [ ] `Picks` and `GrowText`
-- [ ] Me rows and dialog, phone and desk
-- [ ] About and Goal
-- [ ] Compared with the boards at every size, and the keyboard checked
+- [x] Kit copied, screen files created, replaced files deleted, grep check clean
+- [x] `Picks` and `GrowText`
+- [x] Me rows and dialog, phone and desk
+- [x] About and Goal
+- [x] Compared with the boards at every size
+- [ ] Keyboard checked in the iOS Simulator
 
 ## Verification
 
@@ -83,3 +84,25 @@ Me, its profile dialog, setup's About step and the Goal steps match the approved
 - A long dialog on a short phone. Response: the body scrolls and the buttons stay pinned, as the boards draw it; checked at 390 by 664 too.
 - Mobile keyboards cover the pinned buttons. Response: the check in the iOS Simulator above, where a virtual keyboard appears; a phone-sized desktop window has none.
 - A deleted screen file held a rule another screen used. Response: the check before deleting, and the walk-through of every Me state.
+
+## Outcome
+
+Done on 2026-12-05 on `feat/richer-speaker-profile`: the board styles in `20633d5`, Me, its dialog, About and Goal in `babd075`, and a fix found in the walk-through in `0c33b32`. Reports: `plans/reports/fullstack-developer-261205-1919-phase-03-board-styles.md` and `plans/reports/fullstack-developer-261205-2008-phase-03-profile-screens.md`.
+
+Departures from the boards (details in the second report):
+- Every text row of Me clamps at three lines with Show more, not only Story, since the clamp rule sits on `.me-story`.
+- One Show more button changes its words and `aria-expanded`, where the board has two.
+- The dialog's text boxes start at one row and grow; `.pf-body.is-end` is not used, since the body really scrolls.
+- A failed sign-out shows its line under the email row, which no board draws.
+- Pressing Other on puts the cursor in its field; turning it off empties its words, and turning it on again brings them back.
+
+Walk-through in the running app with the seeded accounts, at 390 by 844, 390 by 664 and 1440 by 900:
+- `dev-session-profile`: Me matches `MeProfile` and `DeskMeProfile` without Language and the Danger zone. The dialog matches its boards. Emptied Work and no audience pick show both lines. Past 400 characters the count shows, and 500 is the limit. A save with Students and an Other audience shows them as chips on Me. At 390 by 664 the body scrolls and Save and Cancel stay pinned.
+- `dev-session-dan` (older profile): Me shows the old audience text and maps the goals to picks and Other. A save that changes only the belief sends only the belief and keeps every other field.
+- `dev-session-free`: the Free state, and the time sheet with four columns; Escape returns focus to the time.
+- `dev-session-empty` (an older profile and no journey): About holds Continue until an audience is picked. With a pick, the device check sends only the audience group, with no AI call, and keeps Work, the story and the belief. The journey request then answers 503 locally, since there is no Anthropic key.
+- The desk About and Goal match `DeskOnbAboutPicks` and `DeskOnbGoalMore`.
+
+Found and fixed: typing at the end of a long answer let the count slip under the bottom of the dialog's body. `GrowText` now keeps the count in view while the caret is at the end (`0c33b32`).
+
+Not checked: the iOS Simulator keyboard (the last Todo).

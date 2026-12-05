@@ -1,7 +1,7 @@
 ---
 phase: 2
 title: "Profile data and API"
-status: pending
+status: completed
 priority: P1
 effort: "7h"
 dependencies: [1]
@@ -113,14 +113,14 @@ One helper gives the AI the stored profile without the five pick keys, since the
 
 ## Todo
 
-- [ ] Keys, labels and limits
-- [ ] The reader and the derived keys
-- [ ] Schemas and tests
-- [ ] `updatePersona`, PUT and PATCH, and tests
-- [ ] `loadMe`, About's loader, Ready and the Me view model
-- [ ] About's answers, both draft shapes, the device check's save rule
-- [ ] The profile for the AI
-- [ ] Seeded account in the new shape
+- [x] Keys, labels and limits
+- [x] The reader and the derived keys
+- [x] Schemas and tests
+- [x] `updatePersona`, PUT and PATCH, and tests
+- [x] `loadMe`, About's loader, Ready and the Me view model
+- [x] About's answers, both draft shapes, the device check's save rule
+- [x] The profile for the AI
+- [x] Seeded account in the new shape
 
 ## Verification
 
@@ -133,3 +133,18 @@ One helper gives the AI the stored profile without the five pick keys, since the
 - The derived `audience` and `goals` drift from what the AI used to see. Response: the helper writes plain English, which the existing prompts already read; a test pins its output.
 - Two saves at once. Response: each group is one `json_set` statement, which D1 runs atomically; two saves of different groups both land, and two saves of one group end with the later one.
 - A tab opened before the deploy sends the old PATCH body or the old PUT. Response: it gets a refusal (400 or 409) instead of replacing data, and a reload fixes it; the README's release notes say so (phase 5).
+
+## Outcome
+
+Done on 2026-12-05 in commit `68c3c8e` on `feat/richer-speaker-profile`: `npx vitest run` passes 820 tests (3 skipped) and `npx tsc --noEmit` is clean. Report: `plans/reports/fullstack-developer-261205-1919-phase-02-profile-data-api.md`.
+
+Choices the spec left open:
+- The save rule, the checks and the reader live in `lib/profile-rules.ts`, so Me's dialog, the device check and the API share them.
+- A refusal names its part with a dotted field (`audience.other`, `audience.needs`, `goal.other`) and its reason. A malformed body answers `invalid_persona` with no field.
+- A name over 80 characters gets "Shorten this to 80 characters, then save."
+- An older goal matches a label without regard to case.
+- PUT requires `raw_text`. The 409 is atomic (`ON CONFLICT DO NOTHING` and the changes count).
+- About's answer `opinion` is now `belief`; an old draft's `opinion` is read as the belief.
+- `missingStep` sends a draft whose About answers are incomplete back to About, even with a stored profile, since the device check would save them.
+- A `profile_json` that does not parse reads as an empty profile and is logged; before, Me treated it as no profile.
+- An older profile's About holds Continue until an audience is picked or written, since its audience text is read as the needs.

@@ -1,7 +1,7 @@
 ---
 phase: 4
 title: "Speaking style per journey"
-status: pending
+status: completed
 priority: P1
 effort: "4h"
 dependencies: [1, 2, 3]
@@ -47,11 +47,11 @@ Setup's Journey step offers the speaking style picks with Other. The journey sto
 
 ## Todo
 
-- [ ] Migration applied locally
-- [ ] Draft, schema, creation
-- [ ] Style read for every AI call of the journey
-- [ ] Prompts and their tests
-- [ ] Setup card, phone and desk
+- [x] Migration applied locally
+- [x] Draft, schema, creation
+- [x] Style read for every AI call of the journey
+- [x] Prompts and their tests
+- [x] Setup card, phone and desk
 
 ## Verification
 
@@ -64,3 +64,11 @@ Setup's Journey step offers the speaking style picks with Other. The journey sto
 - An older client posts a body without the style. Response: both fields default to empty.
 - A line break in Other adds a line such as `Take length:` to the prompt. Response: the schema turns line breaks into spaces.
 - Rollback: the old code never reads the two columns, so rolling back is code only.
+
+## Outcome
+
+Done on 2026-12-05 on `feat/richer-speaker-profile`: the migration, draft, schema, creation and prompts in `7ada543`, and the Journey step's card in `4ea620c`. Report: `plans/reports/fullstack-developer-261205-2008-phase-04-speaking-style-backend.md`. Migration `0015` is applied to the local database.
+
+- The route tests set a style on a seeded journey and check that the outline, script, review and revise inputs carry the `Speaking style:` line through `findJourney` and `JOURNEY_COLUMNS`. With the two columns removed from `JOURNEY_COLUMNS`, those tests fail.
+- The setup card matches `OnbSetupStyle` and `DeskOnbSetupStyle`, and the draft keeps the picks and Other from step to step.
+- Not run: the request against the fake Claude. Without an Anthropic key the local journey request answers 503 before it writes anything, so the stored style was checked by the tests only.
