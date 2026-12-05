@@ -38,12 +38,19 @@ type GrowTextProps = Omit<ComponentPropsWithRef<"textarea">, "className" | "id" 
  */
 export function GrowText({ id, value, maxLength, rows = 1, ref, "aria-describedby": describedBy, ...props }: GrowTextProps) {
   const box = useRef<HTMLTextAreaElement | null>(null);
+  const countLine = useRef<HTMLParagraphElement | null>(null);
   const count = textCount(value.length, maxLength);
   const countId = `${id}-count`;
 
   // Fitted before the browser paints, so the box never shows its text cut off.
   useLayoutEffect(() => {
-    if (box.current) fitToText(box.current);
+    const element = box.current;
+    if (!element) return;
+    fitToText(element);
+    // The browser keeps the caret in view as the box grows; typing at the end keeps the count under it in view too.
+    if (document.activeElement === element && element.selectionEnd === element.value.length) {
+      countLine.current?.scrollIntoView({ block: "nearest" });
+    }
   }, [value]);
 
   // A new width wraps the text anew, a box that comes into view has a size to fit at last, and the page's font
@@ -93,7 +100,7 @@ export function GrowText({ id, value, maxLength, rows = 1, ref, "aria-describedb
         value={value}
         aria-describedby={described}
       ></textarea>
-      {count && <p id={countId} className="caption pf-count">{count}</p>}
+      {count && <p ref={countLine} id={countId} className="caption pf-count">{count}</p>}
     </>
   );
 }
