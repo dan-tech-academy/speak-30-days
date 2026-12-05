@@ -25,7 +25,11 @@ type ReminderUser = {
   reminder_token: string | null;
 };
 
-const DEFAULT_SENDER = "30speaks.app <noreply@30speaks.app>";
+/**
+ * Reminders have a sending domain of their own. Cloudflare stops all mail from a domain to an address that
+ * marked its mail as spam, so on the sign-in domain one such reminder would also stop the person's codes.
+ */
+const DEFAULT_SENDER = "30speaks.app <noreply@remind.30speaks.app>";
 
 export async function runReminders(env: ReminderRunnerEnv, now: Date) {
   const limit = reminderLimit(env.REMINDERS_PER_RUN);
