@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { JOURNEY_DAYS, JOURNEY_GOAL_KEYS, MAX_FOCUS_LENGTH, MAX_JOURNEY_NAME_LENGTH, TAKE_SECONDS, weekLengths } from "./journey-rules";
 import { MAX_PROFILE_NAME_LENGTH, MAX_PROFILE_TEXT_LENGTH } from "./profile-rules";
-import { MAX_SCRIPT_LENGTH, MAX_SCRIPT_REQUEST_LENGTH, MAX_SCRIPT_SUGGESTIONS, normalizeScript } from "./script-rules";
+import { MAX_SCRIPT_LENGTH, MAX_SCRIPT_REQUEST_LENGTH, MAX_SCRIPT_SUGGESTIONS, joinParagraphs, normalizeScript } from "./script-rules";
 
 export { MAX_PROFILE_NAME_LENGTH, MAX_PROFILE_TEXT_LENGTH };
 
@@ -62,7 +62,10 @@ export function journeyOutlineSchema(days: number) {
 }
 export type JourneyOutline = z.infer<ReturnType<typeof journeyOutlineSchema>>;
 
-export const scriptSchema = z.object({ script: z.string().min(1) });
+/** What the AI returns for a day's script: its paragraphs in reading order, kept as one text with a blank line between two. */
+export const scriptSchema = z.object({ paragraphs: z.array(z.string()) })
+  .transform(({ paragraphs }) => ({ script: joinParagraphs(paragraphs) }))
+  .pipe(z.object({ script: z.string().min(1) }));
 
 /**
  * The script a request was made from, echoed as the server sent it and compared byte for byte, never

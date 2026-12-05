@@ -5,7 +5,7 @@ vi.mock("./server", () => ({ anthropicKey: () => sdk.key, appEnv: () => ({}) }))
 vi.mock("@anthropic-ai/sdk", () => ({ default: class { beta = { messages: { stream: sdk.stream } }; } }));
 
 import {
-  feedbackSpec, journeySpec, personaSpec, reviewScript, reviewScriptSpec, reviseScriptSpec, scriptSpec, type ScriptEditInput,
+  feedbackSpec, generateScript, journeySpec, personaSpec, reviewScript, reviewScriptSpec, reviseScriptSpec, scriptSpec, type ScriptEditInput,
 } from "./claude";
 import { SCRIPT_REVIEW_SYSTEM, SCRIPT_REVISE_SYSTEM } from "./prompts";
 import { scriptLengthHint } from "./speaking-rate";
@@ -159,6 +159,74 @@ describe("wire schemas the API accepts", () => {
       reviseScriptSpec(editInput, "Shorter"),
     ];
     for (const spec of specs) expect(unsupportedConstraints(spec.input_schema), spec.name).toEqual([]);
+  });
+});
+
+describe("a day's script", () => {
+  const journey = { name: "Explain code on camera", focus: "", take_seconds: 90 };
+  // The target for 90 seconds of English is around 210 words.
+  const sentences = (count: number) => Array.from({ length: count }, () => "I hit run on it.").join(" ");
+  const fitting = [sentences(10), sentences(20), sentences(12)];
+  const spec = scriptSpec({}, "en", journey, editInput.day, []);
+
+  it("comes as paragraphs and is kept as one text, a blank line between two", () => {
+    expect(spec.input_schema).toMatchObject({ properties: { paragraphs: { type: "array", items: { type: "string" } } }, required: ["paragraphs"] });
+    expect(spec.schema.parse({ paragraphs: [" The hook. ", "A beat.\nIts turn.", "", "The closing line."] }))
+      .toEqual({ script: "The hook.\n\nA beat.\n\nIts turn.\n\nThe closing line." });
+    for (const empty of [{ paragraphs: [] }, { paragraphs: [" ", "\n"] }, { script: "One block." }]) {
+      expect(spec.schema.safeParse(empty).success).toBe(false);
+    }
+  });
+
+  it("is sent back for one block, for its length and for both at once", () => {
+    const review = (paragraphs: string[]) => spec.review!(spec.schema.parse({ paragraphs }));
+    expect(review(fitting)).toBeNull();
+    const block = review([fitting.join(" ")])!;
+    expect(block.issue).toMatch(/^The script must be split into at least 3 paragraphs/);
+    expect(block.issue).not.toContain("words");
+    const short = review(["One.", "Two.", "Three."])!;
+    expect(short.issue).toMatch(/^The script has 3 words/);
+    const both = review(["One. Two. Three."])!;
+    expect(both.issue).toBe(`${block.issue} ${short.issue}`);
+    expect(both.distance).toBe(block.distance + short.distance);
+  });
+
+  /** Answers the calls with these paragraphs, in order, and returns the text each call was sent. */
+  const write = async (...answers: string[][]) => {
+    sdk.key = "sk-ant-test";
+    sdk.stream.mockReset();
+    for (const paragraphs of answers) {
+      sdk.stream.mockReturnValueOnce({
+        finalMessage: async () => ({
+          model: "test-model", stop_reason: "end_turn", usage: { input_tokens: 900, output_tokens: 400 },
+          content: [{ type: "text", text: JSON.stringify({ paragraphs }) }],
+        }),
+      });
+    }
+    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    try {
+      const result = await generateScript({}, "en", journey, editInput.day, [], "6f1c2a9e-1d4b-4c55-9a3e-2b7d8f0c4e11");
+      return { ...result, sent: sdk.stream.mock.calls.map(([request]) => request.messages[0].content as string) };
+    } finally {
+      log.mockRestore();
+      warn.mockRestore();
+      sdk.key = null;
+    }
+  };
+
+  it("is asked for again when it comes as one block", async () => {
+    const { script, sent } = await write([fitting.join(" ")], fitting);
+    expect(script).toBe(fitting.join("\n\n"));
+    expect(sent).toHaveLength(2);
+    expect(sent[0]).not.toContain("Fix this issue");
+    expect(sent[1]).toContain("Fix this issue with your previous output: The script must be split into at least 3 paragraphs");
+  });
+
+  it("keeps the split one of two tries, even when the block is the right length", async () => {
+    const tooShort = [sentences(4), sentences(8), sentences(4)];
+    expect((await write(tooShort, [fitting.join(" ")])).script).toBe(tooShort.join("\n\n"));
+    expect((await write([fitting.join(" ")], tooShort)).script).toBe(tooShort.join("\n\n"));
   });
 });
 
