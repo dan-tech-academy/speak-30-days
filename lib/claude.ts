@@ -6,7 +6,7 @@ import { countSpokenUnits, estimateSeconds, reviewScriptLength, scriptLengthHint
 import {
   feedbackSchema, journeyOutlineSchema, personaSchema, scriptReviewSchema, scriptReviseSchema, scriptSchema,
 } from "./schemas";
-import { MAX_SCRIPT_LENGTH, MAX_SCRIPT_REQUEST_LENGTH, MAX_SCRIPT_SUGGESTIONS } from "./script-rules";
+import { MAX_SCRIPT_LENGTH, MAX_SCRIPT_REQUEST_LENGTH, MAX_SCRIPT_SUGGESTIONS, reviewScriptParagraphs } from "./script-rules";
 import { markContext, timelineMarks, type SpeechMetrics, type Word } from "./speech-metrics";
 import { JOURNEY_GOALS, weekRanges, type JourneyGoal } from "./journey-rules";
 import { formatDuration } from "./format";
@@ -124,7 +124,14 @@ export const scriptSpec = (
 ): StructuredSpec<typeof scriptSchema> => ({
   name: "save_script",
   schema: scriptSchema,
-  input_schema: { type: "object", properties: { script: { type: "string" } }, required: ["script"], additionalProperties: false },
+  input_schema: {
+    type: "object",
+    properties: {
+      paragraphs: { type: "array", description: "the whole script in reading order, one paragraph per item", items: { type: "string" } },
+    },
+    required: ["paragraphs"],
+    additionalProperties: false,
+  },
   system: DAY_SCRIPT_SYSTEM,
   user: [
     JSON.stringify(persona),
@@ -140,7 +147,12 @@ export const scriptSpec = (
     `Length: ${scriptLengthHint(language, journey.take_seconds)}`,
     `Previous days: ${previousTitles.join("; ")}`,
   ].join("\n"),
-  review: (data) => reviewScriptLength(data.script, language, journey.take_seconds),
+  review: ({ script }) => {
+    const misses = [reviewScriptParagraphs(script), reviewScriptLength(script, language, journey.take_seconds)].filter((miss) => miss !== null);
+    return misses.length
+      ? { issue: misses.map((miss) => miss.issue).join(" "), distance: misses.reduce((sum, miss) => sum + miss.distance, 0) }
+      : null;
+  },
 });
 
 /** A day's saved script and what it was written from, for a review or an edit. */

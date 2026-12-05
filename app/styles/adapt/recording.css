@@ -14,3 +14,8 @@
 .s30 :is(ins.ps-new, del.ps-gone) {
   text-decoration: none;
 }
+
+/* The boards run the teleprompter's few lines together; the app keeps the script's paragraphs, so the speaker
+   finds the next beat by the space before it. The window (PrompterWindow) is one such space taller. */
+.s30 .prompter { --paragraph-gap: .5em; }
+.s30 .prompter p + p { margin-top: var(--paragraph-gap); }

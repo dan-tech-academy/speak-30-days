@@ -1,13 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { tokenizeScript, type ScriptToken } from "@/lib/script-align";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { tokenizeScript } from "@/lib/script-align";
 import { MAX_PREVIEW_BYTES } from "@/lib/take-preview";
 import { useConfirm } from "./confirm-dialog";
 import { findDeviceProblem, type DeviceProblem } from "./media-device-error";
 import { useVoiceFollow } from "./use-voice-follow";
 import { SessionAlert } from "./session-parts";
+import { pacedOffset, renderPrompter, restingOffset, wordsPerParagraph } from "./session-prompter";
 import {
   SessionDeskStudio,
   SessionDeskStudioDeviceProblem,
@@ -122,6 +123,10 @@ export function Recorder({
   const elapsedMsRef = useRef(0);
   const lastFrameAtRef = useRef(0);
   const scrollOffsetRef = useRef(0);
+  // How many words of the script the speaker has read: the words heard, or the count at the scroll speed.
+  const wordsReadRef = useRef(0);
+  // The width and text size the offset was found for.
+  const layoutRef = useRef("");
   const blobUrlRef = useRef("");
   const navigatingRef = useRef(false);
   // The upload slot of a save that failed after the server opened it, so trying again reuses it.
@@ -169,16 +174,20 @@ export function Recorder({
     [scriptTokens],
   );
 
-  // The scroll loop reads these through refs: pausing, the mode, and the share of the script a minute
-  // that the scroll speed covers.
+  // The scroll loop reads these through refs: pausing, the mode, the words a minute at the scroll speed,
+  // and the words of each paragraph.
   const pausedScrollRef = useRef(pausedScroll);
   const scrollModeRef = useRef(settings.scrollMode);
-  const scriptPerMinuteRef = useRef(0);
+  const wordsPerMinuteRef = useRef(0);
+  const paragraphWordsRef = useRef<number[]>([]);
   useEffect(() => {
     pausedScrollRef.current = pausedScroll;
     scrollModeRef.current = settings.scrollMode;
-    scriptPerMinuteRef.current = scriptUnitsPerMinute(settings.wordsPerMinute, language) / Math.max(1, scriptTokens.length);
-  }, [pausedScroll, settings.scrollMode, settings.wordsPerMinute, language, scriptTokens.length]);
+    wordsPerMinuteRef.current = scriptUnitsPerMinute(settings.wordsPerMinute, language);
+  }, [pausedScroll, settings.scrollMode, settings.wordsPerMinute, language]);
+  useEffect(() => {
+    paragraphWordsRef.current = wordsPerParagraph(script, scriptTokens);
+  }, [script, scriptTokens]);
 
   const seedVoiceCursor = useCallback(() => {
     const prompter = prompterRef.current;
@@ -314,6 +323,7 @@ export function Recorder({
 
   function resetTeleprompter() {
     scrollOffsetRef.current = 0;
+    wordsReadRef.current = 0;
     voiceFollow.reset();
     if (prompterRef.current) prompterRef.current.scrollTop = 0;
   }
@@ -566,28 +576,37 @@ export function Recorder({
     if (phaseRef.current === "recording" && !pausedScrollRef.current && element) {
       const maxScroll = Math.max(0, element.scrollHeight - element.clientHeight);
       const elapsed = previousFrameAt === 0 ? 0 : Math.max(0, time - previousFrameAt);
+      // Every place is measured from the top of the text, so it holds while the text scrolls.
+      const textTop = element.getBoundingClientRect().top - element.scrollTop;
+      const paragraphs = Array.from(element.children, (paragraph, index) => {
+        const { top, height } = paragraph.getBoundingClientRect();
+        return { top: top - textTop, height, words: paragraphWordsRef.current[index] ?? 0 };
+      });
+      // Another text size or a turned screen puts other words at the same offset, so the place being read is found again.
+      const layout = `${element.clientWidth} ${getComputedStyle(element).fontSize}`;
+      if (layoutRef.current !== layout) {
+        layoutRef.current = layout;
+        scrollOffsetRef.current = pacedOffset(paragraphs, wordsReadRef.current, element.clientHeight);
+      }
       const currentOffset = Math.min(maxScroll, scrollOffsetRef.current);
-      const increment = elapsed / 60_000 * scriptPerMinuteRef.current * maxScroll;
-      let nextOffset = currentOffset;
-      if (scrollModeRef.current === "time") {
-        nextOffset = Math.min(maxScroll, currentOffset + increment);
-      } else if (voiceFollow.fallbackRef.current || time - voiceFollow.lastResultAtRef.current > 2500) {
-        if (voiceFollow.speakingRef.current) nextOffset = Math.min(maxScroll, nextOffset + increment);
+      const byClock = scrollModeRef.current === "time";
+      let target = currentOffset;
+      if (byClock || voiceFollow.fallbackRef.current || time - voiceFollow.lastResultAtRef.current > 2500) {
+        if (byClock || voiceFollow.speakingRef.current) {
+          wordsReadRef.current += elapsed / 60_000 * wordsPerMinuteRef.current;
+          target = pacedOffset(paragraphs, wordsReadRef.current, element.clientHeight);
+        }
       } else if (voiceFollow.recognitionActiveRef.current && voiceFollow.cursorRef.current > 0) {
-        const token = tokenSpansRef.current[voiceFollow.cursorRef.current - 1];
-        if (token) {
-          const tokenOffset = token.getBoundingClientRect().top - element.getBoundingClientRect().top + element.scrollTop;
-          // The text comes to rest on whole lines, as the artboards draw it, with the line being read
-          // about a third of the way down.
-          const lineHeight = Number.parseFloat(getComputedStyle(element).lineHeight) || 0;
-          const restingOffset = lineHeight > 0
-            ? (Math.round(tokenOffset / lineHeight) - Math.round(0.3 * element.clientHeight / lineHeight)) * lineHeight
-            : tokenOffset - 0.3 * element.clientHeight;
-          const voiceTarget = Math.min(maxScroll, Math.max(0, restingOffset));
-          if (voiceTarget > nextOffset) nextOffset += (voiceTarget - nextOffset) * Math.min(1, elapsed / 250);
+        wordsReadRef.current = voiceFollow.cursorRef.current;
+        const word = tokenSpansRef.current[voiceFollow.cursorRef.current - 1];
+        if (word) {
+          const lineHeight = Number.parseFloat(getComputedStyle(element).lineHeight) || element.clientHeight / 3;
+          target = restingOffset(paragraphs, word.getBoundingClientRect().top - textTop, lineHeight, element.clientHeight);
         }
       }
-      scrollOffsetRef.current = Math.max(currentOffset, Math.min(maxScroll, nextOffset));
+      // In one layout the text only moves forward, easing to its place.
+      const ahead = Math.max(0, Math.min(maxScroll, target) - currentOffset);
+      scrollOffsetRef.current = currentOffset + ahead * Math.min(1, elapsed / 250);
       element.scrollTop = scrollOffsetRef.current;
     }
     frameRef.current = requestAnimationFrame(scrollTeleprompter);
@@ -704,43 +723,4 @@ export function Recorder({
     );
   }
   return wide ? <SessionDeskStudio {...studio(true, deskControls)} /> : phone(true);
-}
-
-/**
- * The script inside the teleprompter. While the voice is followed, the part already said is dimmed
- * (`.said`) and the current word marked (`.now`), as the artboards draw them; otherwise the text is plain.
- */
-function renderPrompter(
-  script: string,
-  tokens: ScriptToken[],
-  cursor: number | null,
-  refs: ((element: HTMLSpanElement | null) => void)[] | null,
-): ReactNode {
-  const word = (index: number, className?: string) => (
-    <span key={`w${index}`} ref={refs?.[index]} className={className}>{tokens[index].text}</span>
-  );
-  const gapBefore = (index: number) => script.slice(index === 0 ? 0 : tokens[index - 1].end, tokens[index].start);
-  const range = (from: number, to: number) => {
-    const nodes: ReactNode[] = [];
-    for (let index = from; index < to; index += 1) {
-      if (index > from) nodes.push(gapBefore(index));
-      nodes.push(word(index));
-    }
-    return nodes;
-  };
-  if (!tokens.length) return script;
-  const tail = script.slice(tokens[tokens.length - 1].end);
-  if (cursor === null) return <>{gapBefore(0)}{range(0, tokens.length)}{tail}</>;
-  const now = Math.max(0, Math.min(cursor, tokens.length));
-  const said = now > 0 ? <span className="said">{gapBefore(0)}{range(0, now)}</span> : gapBefore(0);
-  if (now >= tokens.length) return <>{said}{tail}</>;
-  return (
-    <>
-      {said}
-      {now > 0 && gapBefore(now)}
-      {word(now, "now")}
-      {now + 1 < tokens.length && <>{gapBefore(now + 1)}{range(now + 1, tokens.length)}</>}
-      {tail}
-    </>
-  );
 }

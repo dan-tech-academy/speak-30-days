@@ -86,7 +86,8 @@ function tokensMatch(left: string, right: string, characterRate: boolean) {
     || (!characterRate && leftLength >= 4 && rightLength >= 4 && differsByAtMostOne(left, right));
 }
 
-function lcsAlignment(tail: string[], script: string[], characterRate: boolean) {
+/** Where the words of the tail stand in the script, in the same order: as many of them as can be matched. */
+function lcsAlignment(tail: string[], script: string[], characterRate: boolean): number[] {
   const table = Array.from({ length: tail.length + 1 }, () => new Uint16Array(script.length + 1));
   for (let i = tail.length - 1; i >= 0; i -= 1) {
     for (let j = script.length - 1; j >= 0; j -= 1) {
@@ -98,10 +99,10 @@ function lcsAlignment(tail: string[], script: string[], characterRate: boolean) 
 
   let i = 0;
   let j = 0;
-  let lastMatchedScriptIndex = -1;
+  const matched: number[] = [];
   while (i < tail.length && j < script.length) {
     if (tokensMatch(tail[i], script[j], characterRate)) {
-      lastMatchedScriptIndex = j;
+      matched.push(j);
       i += 1;
       j += 1;
     } else if (table[i][j + 1] >= table[i + 1][j]) {
@@ -110,20 +111,20 @@ function lcsAlignment(tail: string[], script: string[], characterRate: boolean) 
       i += 1;
     }
   }
-  return { score: table[0][0], lastMatchedScriptIndex };
+  return matched;
 }
 
-export function advanceCursor(
-  script: string[],
-  cursor: number,
-  spoken: string[],
-  language = "",
-  window?: number,
-): number {
+/**
+ * Where the speaker stands in the script, given the words heard so far: the place where the newest of them fit best.
+ * The cursor never goes back, so a wrong move ahead would last for the rest of the take. Half of the newest words must
+ * fit there, and no fewer than anywhere behind the cursor, or the speaker is only saying those words again. The more
+ * of the script a move passes over unheard, the better they must fit: to skip a sentence, nearly all of them.
+ */
+export function advanceCursor(script: string[], cursor: number, spoken: string[], language = ""): number {
   const current = Math.max(0, Math.min(script.length, Math.floor(cursor)));
   if (!script.length || current >= script.length) return current;
   const characterRate = language ? isCharacterRate(language) : script.every((token) => Array.from(token).length === 1);
-  const windowSize = window ?? (characterRate ? 60 : 30);
+  const reach = characterRate ? 120 : 60;
   const tailSize = characterRate ? 8 : 6;
   const threshold = characterRate ? 3 : 2;
   const scriptTokenSet = new Set(script);
@@ -133,16 +134,42 @@ export function advanceCursor(
     .slice(-tailSize);
   if (tail.length < threshold) return current;
 
-  let bestScore = 0;
+  let bestBehind = 0;
+  let bestAhead = 0;
   let bestCursor = current;
-  const lastEnd = Math.min(script.length, current + windowSize);
-  for (let end = current + 1; end <= lastEnd; end += 1) {
+  const lastEnd = Math.min(script.length, current + reach);
+  for (let end = 1; end <= lastEnd; end += 1) {
+    // A window that does not end with one of the words heard fits no better than the one before it.
+    if (!tail.some((token) => tokensMatch(token, script[end - 1], characterRate))) continue;
     const start = Math.max(0, end - tailSize - 2);
-    const alignment = lcsAlignment(tail, script.slice(start, end), characterRate);
-    if (alignment.score > bestScore) {
-      bestScore = alignment.score;
-      bestCursor = start + alignment.lastMatchedScriptIndex + 1;
+    const matched = lcsAlignment(tail, script.slice(start, end), characterRate).map((index) => start + index);
+    if (end <= current) {
+      bestBehind = Math.max(bestBehind, matched.length);
+      continue;
+    }
+    const reached = matched[matched.length - 1] + 1;
+    const unheard = Math.max(0, reached - current - matched.filter((index) => index >= current).length);
+    // Four words passed over unheard outweigh one that fits, up to where nearly all of the tail has to fit.
+    const score = matched.length - Math.min(tailSize / 2 - 1, Math.floor(unheard / 4));
+    if (score > bestAhead) {
+      bestAhead = score;
+      bestCursor = reached;
     }
   }
-  return bestScore >= threshold ? Math.max(current, bestCursor) : current;
+  const needed = Math.max(threshold, Math.ceil(tail.length / 2), bestBehind);
+  return bestAhead >= needed ? Math.max(current, bestCursor) : current;
+}
+
+/**
+ * The cursor after the browser reports what it has heard. The results hold everything since the recogniser started,
+ * the newest words last, whether they are final or still a guess.
+ */
+export function followResults(
+  script: string[],
+  cursor: number,
+  results: ArrayLike<{ [index: number]: { transcript: string } }>,
+  language: string,
+): number {
+  const heard = Array.from(results, (result) => result[0]?.transcript ?? "").join(" ");
+  return advanceCursor(script, cursor, tokenizeSpoken(heard, language), language);
 }
