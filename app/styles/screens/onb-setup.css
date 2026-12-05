@@ -1,6 +1,0 @@
-/* Rules of the OnbSetup.dc.html artboard. */
-.s30 .setup-pick{position:relative}
-.s30 .setup-select{appearance:none;-webkit-appearance:none;padding-right:44px}
-.s30 .setup-pick > .ic{position:absolute;right:16px;top:50%;margin-top:-8px;color:var(--ink-3);pointer-events:none}
-.s30 .setup-time{width:auto;min-height:44px;padding:10px 40px 10px 14px;font-weight:600}
-.s30 .setup-time + .ic{right:14px}

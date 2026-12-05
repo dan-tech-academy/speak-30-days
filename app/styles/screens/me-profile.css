@@ -1,0 +1,34 @@
+/* Rules of the MeProfile.dc.html artboard. */
+/* App only: this board shares selectors with a board of the other size, and both markups load on the same page, so its rules are scoped to its own root (.s30.phone or .s30:not(.phone)). */
+.s30.phone .me-sec{display:flex;flex-direction:column;gap:10px}
+.s30.phone .me-h{padding:0 20px}
+.s30.phone .me-kv{display:flex;flex-direction:column;gap:2px}
+.s30.phone .me-kv dt{font-size:13px;line-height:1.5;color:var(--ink-3)}
+.s30.phone .me-kv dd{font-size:15px;line-height:1.45;font-weight:500;color:var(--ink);text-wrap:pretty}
+.s30.phone .me-kv dd.me-none{font-weight:400;color:var(--ink-3)}
+.s30.phone .me-tags{display:flex;flex-wrap:wrap;gap:6px;padding-top:2px}
+.s30.phone .me-tags .chip{white-space:normal;padding:5px 10px;line-height:1.3}
+.s30.phone .me-tags + p{margin-top:8px}
+.s30.phone .me-story.is-shut{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
+.s30.phone .me-more{margin:-6px 0 -12px -12px}
+.s30.phone .me-t{font:600 15px/1.4 var(--f-text);color:var(--ink)}
+.s30.phone .me-act{margin-right:-12px;padding:0 12px}
+.s30.phone .card .me-time{gap:4px;padding:0 10px 0 14px;font-variant-numeric:tabular-nums}
+.s30.phone .me-switch{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;cursor:pointer}
+.s30.phone .me-mail{min-width:0;overflow-wrap:anywhere}
+.s30.phone .btn.me-out{margin:-14px 0 -14px -6px;color:var(--ink-2)}
+.s30.phone .appbar a.chip{position:relative}
+.s30.phone .appbar a.chip::after{content:"";position:absolute;inset:-9px -6px}
+.s30.phone .appbar a.brand{min-height:44px}
+.s30.phone .confirm-tile .input{background:var(--track)}
+.s30.phone .confirm-tile .pick:not(.is-on){background:var(--track)}
+.s30.phone .pf-sheet{max-height:100%}
+.s30.phone .pf-body{flex:1 1 auto;min-height:0;overflow-y:auto;margin:-4px -22px;padding:4px 22px}
+.s30.phone .pf-body.is-end{display:flex;flex-direction:column-reverse}
+.s30.phone .pf-body.is-end > *{flex-shrink:0}
+.s30.phone .pf-sheet textarea.input{field-sizing:content}
+.s30.phone .pf-count{text-align:right}
+.s30.phone .lg-alert{align-items:flex-start}
+.s30.phone .lg-alert .ic{margin-top:1px;color:var(--ink)}
+.s30.phone .confirm-tile .scale > :not(.is-on){background:var(--track)}
+.s30.phone .rt-hours{grid-template-columns:repeat(4,minmax(0,1fr))}
