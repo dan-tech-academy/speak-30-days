@@ -10,8 +10,11 @@ import { openPolarPortal } from "./pro-billing";
 import { PRO_AFTER_PORTAL_FAILURE } from "./pro-view";
 import { clearAllKept, deviceStorage } from "./session-prep-draft";
 
-// The line above "Sign out" when the session could not be ended; the no-break space keeps "Please retry." on one line.
+// The line under the email when the session could not be ended; the no-break space keeps "Please retry." on one line.
 const NOT_SIGNED_OUT = "Couldn’t sign out. Please retry.";
+
+// The line clears the touch area of "Sign out", which reaches 12.5px below the email.
+const LINE_GAP = { paddingTop: "12px" } as const;
 
 /** The reminder switch. The screen holds the setting, so both sizes of Me show the same position. */
 export function MeReminderSwitch({ on, onToggle }: { on: boolean; onToggle: () => void }) {
@@ -66,11 +69,11 @@ export function MeManageLink({ portal }: { portal: boolean }) {
 }
 
 /**
- * "Sign out": ends the session, then opens the home page. A full-width button on the phone, its own width
- * on a large screen. When the session could not be ended, the app's error line shows right above it until
- * the next try.
+ * The email under the name, with "Sign out" right beside it as an icon (owner, 2026-12-05). Sign out ends the
+ * session, then opens the home page. When the session could not be ended, the app's error line shows under the
+ * email until the next try; no board draws it, and the row has no room for it.
  */
-export function MeSignOut({ className }: { className: string }) {
+export function MeSignOut({ email }: { email: string }) {
   const signingOut = useRef(false);
   // Shown from the tap until the home page is in, or until the try fails.
   const [busy, setBusy] = useState(false);
@@ -98,11 +101,13 @@ export function MeSignOut({ className }: { className: string }) {
 
   return (
     <>
-      {failed && <ErrorLine>{NOT_SIGNED_OUT}</ErrorLine>}
-      <button className={className} type="button" aria-busy={busy || undefined} onClick={() => void signOut()}>
-        <SignOutIcon />
-        Sign out
-      </button>
+      <div className="row" style={{ "--gap": "0" }}>
+        <p className="caption me-mail">{email}</p>
+        <button className="btn btn-icon me-out" type="button" aria-label="Sign out" aria-busy={busy || undefined} onClick={() => void signOut()}>
+          <SignOutIcon className="is-s" />
+        </button>
+      </div>
+      {failed && <div style={LINE_GAP}><ErrorLine>{NOT_SIGNED_OUT}</ErrorLine></div>}
     </>
   );
 }

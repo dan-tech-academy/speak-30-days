@@ -583,14 +583,13 @@
 
 /* ───────── 9r. Me ───────── */
 /* The member's circle springs in (9f) and the initial lands in it, coming into focus; the name's words come into
-   focus (RevealText) and the email follows. A name just saved arrives the same way. On a large screen the
-   profile and the column beside it follow one another in, the reminder before the membership. */
+   focus (RevealText) and the email follows, with Sign out beside it. A name just saved arrives the same way. On a
+   large screen the profile and the column beside it follow one another in, the reminder before the membership. */
 .s30 .avatar > .m-letter { animation: m-letter var(--m-focus) var(--m-out) .3s backwards; }
-.s30 .avatar + .stack > .caption { animation: m-fade var(--m-item) ease .45s backwards; }
+.s30 .avatar + .stack > .row { animation: m-fade var(--m-item) ease .45s backwards; }
 .s30 .me-grid > * { animation: m-item var(--m-item) var(--m-out) var(--m-after) backwards; }
 .s30 .me-grid > :nth-child(2) { animation-delay: calc(var(--m-after) + var(--m-pair)); }
 .s30 .me-grid > .stack > :nth-child(2) { animation: m-item var(--m-item) var(--m-out) calc(var(--m-after) + var(--m-pair) * 2) backwards; }
-.s30 .me-grid ~ .me-out { animation-delay: calc(var(--m-after) + var(--m-pair) * 3); }
 /* Each value of the speaker profile comes into focus after its label (9f), and a value just saved does so again. */
 .s30 main .me-kv > dd { animation: m-word-in var(--m-focus) var(--m-out) .22s backwards; }
 .s30 main .me-kv:nth-child(2) > dd { animation-delay: calc(.22s + var(--m-step)); }
@@ -601,10 +600,12 @@
    activity indicator (3). */
 .s30 .m-shine { background: linear-gradient(105deg, currentColor 40%, color-mix(in srgb, currentColor 45%, #FFFFFF) 50%, currentColor 60%) 100% 0 / 300% 100% no-repeat; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: m-shine var(--m-again) var(--m-ease) var(--m-first) infinite; }
 .s30 .btn.m-shine:is([aria-busy="true"], [data-pending]) { background: none; }
-/* Signing out: the account steps back while the session ends, and comes forward again if it could not. Its fade
-   is a filter, since the blocks' arrival (9b) holds their opacity. */
-.s30 main:has(> .me-out) > :not(.me-out) { transition: filter .5s ease, scale var(--m-item) var(--m-out); }
-.s30 main:has(> .me-out[aria-busy="true"]) > :not(.me-out) { filter: opacity(.3) blur(3px); scale: .98; }
+/* Signing out: the account steps back while the session ends, and comes forward again if it could not. Sign out,
+   beside the email under the name, stays forward with its activity indicator; what steps back is every part of
+   the page that does not hold it, each beside a part that does (the email, the name, the avatar, the sections).
+   Its fade is a filter, since the blocks' arrival (9b) holds their opacity. */
+.s30 :is(main, main :has(.me-out)):has(.me-out) > :not(.me-out, :has(.me-out)) { transition: filter .5s ease, scale var(--m-item) var(--m-out); }
+.s30 :is(main, main :has(.me-out)):has(.me-out[aria-busy="true"]) > :not(.me-out, :has(.me-out)) { filter: opacity(.3) blur(3px); scale: .98; }
 @media (hover: hover) and (pointer: fine) {
   .s30 .me-out > svg { transition: translate .45s var(--m-out); }
   .s30 .me-out:hover > svg { translate: 3px 0; }

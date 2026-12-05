@@ -16,6 +16,18 @@ export const MAX_PROFILE_TEXT_LENGTH = 500;
 /** The longest stored profile, as JSON, that the profile API writes: far above what normalization writes. */
 export const MAX_PROFILE_JSON_LENGTH = 32_000;
 
+/** How few characters a text box has left before its limit when it starts showing its count: from 400 of 500. */
+const COUNT_LEFT = 100;
+
+/**
+ * The count under a text box of the profile, "460/500", or null while the box does not show it. It shows once 100
+ * characters or fewer are left, since only then does the limit it states matter, and so also under an older text
+ * that is over the limit ("620/500").
+ */
+export function textCount(length: number, max: number): string | null {
+  return max - length <= COUNT_LEFT ? `${length}/${max}` : null;
+}
+
 /** The audiences offered on Me and in setup's About step, in the order they are shown. */
 export const AUDIENCE_KEYS = ["social_media", "customers", "colleagues", "investors", "students", "recruiters", "peers"] as const;
 export type AudienceKey = (typeof AUDIENCE_KEYS)[number];

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   EMPTY_PROFILE, derivedAudience, derivedGoals, profileChanges, profileForAi, profileLines, profileProblems, profileSummary,
-  readProfile, trimProfile, type SpeakerProfile,
+  readProfile, textCount, trimProfile, type SpeakerProfile,
 } from "./profile-rules";
 
 // Dan's profile as the seed stores it, written before the picks.
@@ -264,5 +264,23 @@ describe("profileProblems", () => {
     }).map(({ field }) => field)).toEqual([
       "display_name", "profession", "audience.other", "audience.needs", "goal.other", "story", "belief", "improve",
     ]);
+  });
+});
+
+describe("textCount", () => {
+  it("shows nothing until 400 of 500 characters", () => {
+    expect(textCount(0, 500)).toBeNull();
+    expect(textCount(120, 500)).toBeNull();
+    expect(textCount(399, 500)).toBeNull();
+  });
+
+  it("counts from 400 characters up to the limit, as the board's 460/500", () => {
+    expect(textCount(400, 500)).toBe("400/500");
+    expect(textCount(460, 500)).toBe("460/500");
+    expect(textCount(500, 500)).toBe("500/500");
+  });
+
+  it("shows how far an older text is over the limit", () => {
+    expect(textCount(620, 500)).toBe("620/500");
   });
 });

@@ -5,6 +5,7 @@ import { EMPTY_PROFILE, PROFILE_PARTS } from "@/lib/profile-rules";
 import {
   emptyFieldMessage,
   meHeading,
+  meRows,
   meScreenView,
   PROFILE_FIELDS,
   problemMessage,
@@ -97,6 +98,75 @@ describe("meHeading", () => {
 
   it("keeps the old heading and takes the avatar letter from the email before there is a name", () => {
     expect(meHeading({ ...PROFILE, name: "" }, "mai@example.com")).toEqual({ name: "Your account", initial: "M" });
+  });
+});
+
+describe("meRows", () => {
+  it("shows the MeProfile board's rows in its order: chips for the picks, the needs under them, and an empty row", () => {
+    expect(meRows(PROFILE)).toEqual([
+      { key: "work", label: "Work", chips: [], lines: ["Software engineer for 8 years, building a reading app for kids."] },
+      {
+        key: "audience",
+        label: "Audience",
+        chips: ["Social media viewers", "Customers"],
+        lines: ["Developers who want to grow online, and parents of young readers."],
+      },
+      { key: "goal", label: "Goal", chips: ["Build a personal brand", "Create content"], lines: [] },
+      { key: "story", label: "Story", chips: [], lines: ["My first talk at a meetup: I froze for ten seconds, then told the room I was terrified."] },
+      {
+        key: "belief",
+        label: "Belief",
+        chips: [],
+        lines: ["Engineers who explain their work well get promoted faster than the ones who only write good code."],
+      },
+      { key: "improve", label: "To improve", chips: [], lines: [] },
+    ]);
+  });
+
+  it("puts the picks in the order shown and Other as one more chip after them", () => {
+    const rows = meRows({
+      ...PROFILE,
+      audience: { picks: ["peers", "customers"], other: " Parents of young readers ", needs: "" },
+      goal: { picks: ["job_interviews", "pitch"], other: "Grow my YouTube channel" },
+    });
+    expect(rows[1]).toEqual({ key: "audience", label: "Audience", chips: ["Customers", "Peers in my field", "Parents of young readers"], lines: [] });
+    expect(rows[2]).toEqual({
+      key: "goal",
+      label: "Goal",
+      chips: ["Pitch to customers and investors", "Job interviews", "Grow my YouTube channel"],
+      lines: [],
+    });
+  });
+
+  it("shows Other alone as a chip, and the needs alone as the text of an older profile", () => {
+    const rows = meRows({
+      ...PROFILE,
+      audience: { picks: [], other: "", needs: "Developers who build in public" },
+      goal: { picks: [], other: "Personal brand, tech videos" },
+    });
+    expect(rows[1]).toMatchObject({ chips: [], lines: ["Developers who build in public"] });
+    expect(rows[2]).toMatchObject({ chips: ["Personal brand, tech videos"], lines: [] });
+  });
+
+  it("keeps a list an item per line, without the blank lines", () => {
+    const rows = meRows({ ...PROFILE, story: "First talk.\n\n  The demo broke.  \r\nI told the story instead.\n", improve: "Fillers\nPace" });
+    expect(rows[3].lines).toEqual(["First talk.", "The demo broke.", "I told the story instead."]);
+    expect(rows[5].lines).toEqual(["Fillers", "Pace"]);
+  });
+
+  it("leaves every row empty before there is a profile, so each reads Not added yet", () => {
+    for (const row of meRows(EMPTY_PROFILE)) {
+      expect(row.chips).toEqual([]);
+      expect(row.lines).toEqual([]);
+    }
+    expect(meRows(EMPTY_PROFILE).map((row) => row.label)).toEqual(["Work", "Audience", "Goal", "Story", "Belief", "To improve"]);
+  });
+
+  it("treats text of spaces only as empty", () => {
+    expect(meRows({ ...PROFILE, work: "  \n ", belief: " " })).toEqual(expect.arrayContaining([
+      { key: "work", label: "Work", chips: [], lines: [] },
+      { key: "belief", label: "Belief", chips: [], lines: [] },
+    ]));
   });
 });
 

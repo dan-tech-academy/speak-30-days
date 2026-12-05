@@ -1,9 +1,8 @@
 "use client";
 
 import Link from "./ui/link";
-import { useCallback, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { formatHour } from "@/lib/format";
-import { profileSummary } from "@/lib/profile-rules";
 import { AppBar } from "./ui/app-bar";
 import { ChevronDownIcon } from "./ui/icons";
 import { Meter } from "./ui/meter";
@@ -13,12 +12,15 @@ import { TabBar } from "./ui/tab-bar";
 import { TopNav } from "./ui/top-nav";
 import { MeManageLink, MeReminderSwitch, MeSignOut } from "./me-actions";
 import { MeProfileDialog } from "./me-profile-dialog";
-import { meHeading, type MeProfile, type MeScreenView } from "./me-view";
+import { meHeading, meRows, type MeProfile, type MeRow, type MeScreenView } from "./me-view";
 import { ReminderTimeDialog } from "./reminder-time-dialog";
 import { useReminderSetting } from "./use-reminder-setting";
 
 type SheetKind = "profile" | "time";
 type Size = "phone" | "desk";
+
+// A row of the speaker profile with nothing in it.
+const NOT_ADDED = "Not added yet";
 
 /** What both sizes of the screen show and do; the screen holds it, so a resize shows the same state. */
 type MeState = {
@@ -35,9 +37,98 @@ type MeState = {
   saveHour: (hour: number) => void;
 };
 
-/** "Speaker profile" with Edit, and the Work, Audience and Goal rows. */
-function ProfileSection({ state, labelId }: { state: MeState; labelId: string }) {
-  const profile = profileSummary(state.profile);
+/**
+ * Whether a text runs past three lines: its height in full against its height shut. The class that shuts it is
+ * put back as it was before the browser paints.
+ */
+function runsLong(text: HTMLElement): boolean {
+  const shut = text.classList.contains("is-shut");
+  text.classList.add("is-shut");
+  const shutHeight = text.getBoundingClientRect().height;
+  text.classList.remove("is-shut");
+  const fullHeight = text.getBoundingClientRect().height;
+  if (shut) text.classList.add("is-shut");
+  return fullHeight > shutHeight + 1;
+}
+
+/**
+ * The text of a profile row, a line per item. Longer than three lines, it shows three and "Show more", then all
+ * of it and "Show less". It is measured where the window shows it: the markup of the other size, which is on
+ * the same page, measures nothing until a resize shows it. It is measured again whenever its size changes, as
+ * after a resize, and once the page's font is in.
+ */
+function RowText({ id, lines }: { id: string; lines: readonly string[] }) {
+  const text = useRef<HTMLParagraphElement>(null);
+  const [long, setLong] = useState(false);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const element = text.current;
+    if (!element) return undefined;
+    let live = true;
+    let frame = 0;
+    const measure = () => {
+      if (!live) return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (element.getClientRects().length > 0) setLong(runsLong(element));
+      });
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    void document.fonts?.ready.then(measure);
+    return () => {
+      live = false;
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  return (
+    <>
+      {/* Shut from the start, so a long text never shows in full before it is measured. */}
+      <p ref={text} id={id} className={open ? "me-story" : "me-story is-shut"}>
+        {lines.map((line, index) => <Fragment key={index}>{index > 0 && <br />}{line}</Fragment>)}
+      </p>
+      {long && (
+        <button className="btn btn-quiet btn-sm me-more" type="button" aria-controls={id} aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? "Show less" : "Show more"}
+        </button>
+      )}
+    </>
+  );
+}
+
+/**
+ * A row of the speaker profile: its label above the chips of the picks and Other, and the text under them, or
+ * "Not added yet". The value comes into focus after its label, and a value just saved does so again.
+ */
+function ProfileRow({ row, textId }: { row: MeRow; textId: string }) {
+  const value = [...row.chips, ...row.lines].join("\n");
+  return (
+    <div className="me-kv">
+      <dt>{row.label}</dt>
+      {value ? (
+        <dd key={value}>
+          {row.chips.length > 0 && (
+            <ul className="me-tags">
+              {row.chips.map((chip, index) => <li key={index} className="chip">{chip}</li>)}
+            </ul>
+          )}
+          {row.lines.length > 0 && <RowText id={textId} lines={row.lines} />}
+        </dd>
+      ) : (
+        <dd className="me-none">{NOT_ADDED}</dd>
+      )}
+    </div>
+  );
+}
+
+/**
+ * "Speaker profile" with Edit, and its rows: Work, Audience, Goal, Story, Belief and To improve. The ids of the
+ * rows' texts start with `idPrefix`, since the phone and large-screen markups are on the same page.
+ */
+function ProfileSection({ state, labelId, idPrefix }: { state: MeState; labelId: string; idPrefix: string }) {
   return (
     <section className="me-sec" aria-labelledby={labelId}>
       <div className="row between me-h" style={{ margin: "-10px 0" }}>
@@ -50,11 +141,8 @@ function ProfileSection({ state, labelId }: { state: MeState; labelId: string })
         )}
       </div>
       <div className="card" style={{ padding: "18px 20px" }}>
-        <dl className="stack" style={{ "--gap": "12px" }}>
-          {/* Each value comes into focus after its label, and a value just saved does so again. */}
-          <div className="me-kv"><dt>Work</dt><dd key={profile.work}>{profile.work}</dd></div>
-          <div className="me-kv"><dt>Audience</dt><dd key={profile.audience}>{profile.audience}</dd></div>
-          <div className="me-kv"><dt>Goal</dt><dd key={profile.goal}>{profile.goal}</dd></div>
+        <dl className="stack" style={{ "--gap": "16px" }}>
+          {meRows(state.profile).map((row) => <ProfileRow key={row.key} row={row} textId={`${idPrefix}-${row.key}`} />)}
         </dl>
       </div>
     </section>
@@ -128,8 +216,8 @@ function StorageLabel({ label }: { label: string }) {
 }
 
 /**
- * The avatar and the name. The initial lands in its circle and the name's words come into focus; both
- * are keyed by what they show, so a name just saved arrives again.
+ * The avatar, the name, and the email under it with Sign out beside it. The initial lands in its circle and the
+ * name's words come into focus; both are keyed by what they show, so a name just saved arrives again.
  */
 function AccountHeading({ state, desk }: { state: MeState; desk: boolean }) {
   const heading = meHeading(state.profile, state.view.email);
@@ -142,7 +230,7 @@ function AccountHeading({ state, desk }: { state: MeState; desk: boolean }) {
         <h1 className={desk ? "display" : "display d-m"} style={desk ? { fontSize: "40px" } : undefined}>
           <RevealText key={heading.name} text={heading.name} />
         </h1>
-        <p className="caption">{state.view.email}</p>
+        <MeSignOut email={state.view.email} />
       </div>
     </section>
   );
@@ -159,7 +247,10 @@ function MeSheets({ state, center }: { state: MeState; center: boolean }) {
   return null;
 }
 
-/** Me, MeEditProfile, MeReminderTime and MeFree: below 900px. */
+/**
+ * MeProfile: below 900px. Its sheets (MeProfileEdit, MeProfileEditMore, MeProfileEditError, the reminder time) rise
+ * from the bottom, and Free shows Go Pro.
+ */
 function PhoneMe({ state }: { state: MeState }) {
   return (
     <div className="s30 phone only-phone">
@@ -170,11 +261,9 @@ function PhoneMe({ state }: { state: MeState }) {
       <main className="screen" style={{ "--gap": "24px", paddingTop: "10px" }}>
         <AccountHeading state={state} desk={false} />
 
-        <ProfileSection state={state} labelId="me-profile" />
+        <ProfileSection state={state} labelId="me-profile" idPrefix="me" />
         <ReminderSection state={state} labelId="me-remind" />
         <MembershipSection state={state} labelId="me-plan" />
-
-        <MeSignOut className="btn btn-block me-out" />
       </main>
 
       <TabBar active="me" />
@@ -185,8 +274,8 @@ function PhoneMe({ state }: { state: MeState }) {
 }
 
 /**
- * DeskMe, DeskMeEditProfile, DeskMeReminderTime and DeskMeFree: from 900px. The section ids differ from
- * the phone markup's, which is on the same page.
+ * DeskMeProfile: from 900px, with its dialogs (DeskMeProfileEdit, DeskMeProfileEditMore, the reminder time) in the
+ * middle. The ids differ from the phone markup's, which is on the same page.
  */
 function DeskMe({ state }: { state: MeState }) {
   return (
@@ -200,15 +289,13 @@ function DeskMe({ state }: { state: MeState }) {
           <AccountHeading state={state} desk />
 
           <div className="me-grid">
-            <ProfileSection state={state} labelId="dme-profile" />
+            <ProfileSection state={state} labelId="dme-profile" idPrefix="dme" />
 
             <div className="stack" style={{ "--gap": "24px" }}>
               <ReminderSection state={state} labelId="dme-remind" />
               <MembershipSection state={state} labelId="dme-plan" />
             </div>
           </div>
-
-          <MeSignOut className="btn me-out" />
         </main>
 
         <MeSheets state={state} center />

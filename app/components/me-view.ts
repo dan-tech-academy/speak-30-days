@@ -2,8 +2,8 @@ import type { MeView } from "@/lib/journeys";
 import { isUnlimitedQuota } from "@/lib/billing/plans";
 import { formatBytes, formatLongDate } from "@/lib/format";
 import {
-  EMPTY_PROFILE, MAX_PROFILE_NAME_LENGTH, MAX_PROFILE_TEXT_LENGTH, PROFILE_PARTS, PROFILE_REFUSALS,
-  type ProfilePart, type ProfileProblem, type SpeakerProfile,
+  EMPTY_PROFILE, MAX_PROFILE_NAME_LENGTH, MAX_PROFILE_TEXT_LENGTH, PROFILE_PARTS, PROFILE_REFUSALS, audienceWords, derivedGoals,
+  profileLines, type ProfilePart, type ProfileProblem, type SpeakerProfile,
 } from "@/lib/profile-rules";
 
 /**
@@ -61,6 +61,32 @@ function firstLetter(text: string): string {
 /** The heading and the avatar letter: the speaker's name, or the email's first letter before there is a name. */
 export function meHeading(profile: MeProfile, email: string): { name: string; initial: string } {
   return { name: profile.name || UNNAMED, initial: firstLetter(profile.name || email) };
+}
+
+/** The rows of the speaker profile card on Me. */
+export type MeRowKey = "work" | "audience" | "goal" | "story" | "belief" | "improve";
+
+/**
+ * A row of the speaker profile card on Me: its label, the chips of the picks with Other as one more after them,
+ * and the text under them, a line per item. A row with neither reads "Not added yet".
+ */
+export type MeRow = { key: MeRowKey; label: string; chips: string[]; lines: string[] };
+
+/**
+ * The rows of the speaker profile card, in the order MeProfile draws them: Work; Audience, the picks in the
+ * order shown, Other and what those people need; Goal, the picks and Other; Story; Belief; To improve. A text
+ * keeps the person's lines and loses its blank ones, so a list shows an item per line.
+ */
+export function meRows(profile: MeProfile): MeRow[] {
+  const text = (key: MeRowKey, label: string, value: string): MeRow => ({ key, label, chips: [], lines: profileLines(value) });
+  return [
+    text("work", "Work", profile.work),
+    { key: "audience", label: "Audience", chips: audienceWords(profile.audience), lines: profileLines(profile.audience.needs) },
+    { key: "goal", label: "Goal", chips: derivedGoals(profile.goal), lines: [] },
+    text("story", "Story", profile.story),
+    text("belief", "Belief", profile.belief),
+    text("improve", "To improve", profile.improve),
+  ];
 }
 
 /**
