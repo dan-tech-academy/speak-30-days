@@ -118,6 +118,21 @@ describe("the daily reminder", () => {
     error.mockRestore();
   });
 
+  it("tries an address Cloudflare blocks once a day", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const tried: string[] = [];
+    const blocking = { send: async ({ to }: SentMail) => {
+      tried.push(to);
+      if (to === "dan@example.com") throw Object.assign(new Error("Recipient is suppressed"), { code: "E_RECIPIENT_SUPPRESSED" });
+    } };
+    const env = environment({ EMAIL: blocking as unknown as SendEmail });
+    expect(await runReminders(env, at("20:00"))).toMatchObject({ sent: 3, failed: 1 });
+    expect(await runReminders(env, at("20:15"))).toMatchObject({ sent: 0, failed: 0 });
+    await runReminders(env, at("20:00", "2026-11-30"));
+    expect(tried.filter((to) => to === "dan@example.com")).toHaveLength(2);
+    error.mockRestore();
+  });
+
   it("logs the mail instead of sending it in development", async () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
     await runReminders(environment({ APP_ENV: "development" }), at("20:00"));

@@ -1,6 +1,7 @@
 import { inReminderWindow, localHour, reminderDecision, reminderStopped, type ReminderJourney } from "./reminders";
 import { buildReminderEmail } from "./reminder-email";
 import { mailAddress } from "./mail-address";
+import { mailErrorCode } from "./mail-error";
 import { dateInTimezone } from "./progress";
 
 export type ReminderRunnerEnv = {
@@ -141,9 +142,13 @@ export async function runReminders(env: ReminderRunnerEnv, now: Date) {
       counts.sent += 1;
     } catch (error) {
       counts.failed += 1;
-      await env.DB.prepare(
-        "UPDATE users SET reminder_last_sent_date = ? WHERE id = ? AND reminder_last_sent_date = ?",
-      ).bind(user.reminder_last_sent_date, user.id, decision.local_date).run();
+      // A later run tries again today, except for an address Cloudflare blocks after a complaint or a bounce: some
+      // blocks end after a day or a week, so that one is tried again tomorrow.
+      if (mailErrorCode(error) !== "E_RECIPIENT_SUPPRESSED") {
+        await env.DB.prepare(
+          "UPDATE users SET reminder_last_sent_date = ? WHERE id = ? AND reminder_last_sent_date = ?",
+        ).bind(user.reminder_last_sent_date, user.id, decision.local_date).run();
+      }
       console.error("Reminder email failed", user.id, error);
     }
   }
